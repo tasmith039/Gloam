@@ -22,6 +22,7 @@ ZBT-2. With one of those, every light is Thread only.
 | `eave-lights.yaml` | The [eave lights](../hardware/eave-lights/README.md) controller: 81 bullets with Front and Garage partitions. Take its numbers from the run planner. |
 | `house-numbers.yaml` | The [lit house numbers](../hardware/house-numbers/README.md): a light per digit, and the street and backlight strips when the sign has them. Take its numbers from the sign designer. |
 | `grow-shelf.yaml` | The [grow light shelf](../hardware/grow-shelf/README.md): three dimmable levels on D3, D8 and D9, with the day schedule. Take its numbers from the shelf planner. |
+| `closet-light.yaml` | The [closet light](../hardware/closet-light/README.md): one 18650, the door contact on D1, the strip on D3, asleep between door openings. Take its numbers from the battery planner. |
 | `secrets.example.yaml` | The secrets the files use. Copy it to `secrets.yaml` (git-ignored) and fill it in. |
 | `packages/base.yaml` | Shared: the XIAO, the API, OTA, the antenna switch, diagnostics. |
 | `packages/thread.yaml`, `border_router.yaml` | The two network setups. |
@@ -30,6 +31,7 @@ ZBT-2. With one of those, every light is Thread only.
 | `packages/numbers.yaml` | The house numbers' chain: bullets, then any strip pixels, on D0. |
 | `packages/grow.yaml` | The grow shelf's day: lights-on time, day length and sunrise fade as Home Assistant entities, kept on the controller's own clock. |
 | `packages/grow_level.yaml` | One grow shelf level: a dimmable PWM light on a pin, capped at `max_power`, with its PPFD, light hours and DLI today. Included once per level with `vars`. |
+| `packages/closet.yaml` | The closet light: deep sleep woken by the door, the strip and its boost module, the battery level, check-ins and a Stay awake switch for updates. |
 | `packages/power_cap.h` | Keeps a light inside its power budget (see Power cap). |
 
 ## Setup
@@ -94,6 +96,8 @@ A sealed spotlight head stays near 2 W (`max_watts`); the eave lights and house 
 - **WW ring:** set `ww_max_power` to 2 W divided by your ring's watts. A 2 W ring stays at 100%.
 - **Grow shelf:** each level's `max_power` is the planner's cap: below 100% only when no GST supply covers the level at
   80%.
+- **Closet light:** `max_power` caps the strip at the boost module's 3 W. The battery planner works it out; it's 100%
+  up to about 380 mm of 8 W/m strip.
 
 ## Wiring the configs expect
 
@@ -102,6 +106,9 @@ A sealed spotlight head stays near 2 W (`max_watts`); the eave lights and house 
   - WW: the spare gate drives the TN0702's gate, through 100 ohm, with 10 k from the gate to ground.
 - Grow shelf: XIAO pads **D3, D8, D9** (and **D10** for a fourth level) through the board's J4 to the shelf's own
   driver: a 74HCT125 and a logic-level MOSFET per level, at 2 kHz PWM.
+- Closet light, on its own stripboard: **D0** the battery divider (two 1 MΩ), **D1** the door contact to GND with a
+  1 MΩ pull-up to 3V3 (it wakes the XIAO, so it must be one of GPIO0 to 7), **D2** the gate of the MOSFET that switches
+  the boost module, **D3** the strip's MOSFET at 2 kHz PWM. The cell is on the XIAO's BAT pads.
 - `base.yaml` sets the XIAO's antenna switch (GPIO3 and GPIO14). Leave those pins free.
 
 ## What's been tested
@@ -115,6 +122,8 @@ A sealed spotlight head stays near 2 W (`max_watts`); the eave lights and house 
 - The grow shelf's `grow-shelf.yaml` passes `esphome config` on ESPHome 2026.8.2, with `min_version` and OTA
   `encryption` taken out of a scratch copy for that older version (2026-12-07). It hasn't been checked on 2026.11,
   compiled or run on hardware yet.
+- The closet light's `closet-light.yaml` passes `esphome config` on ESPHome 2026.8.2 the same way (2026-12-07). It
+  hasn't been checked on 2026.11, compiled or run on hardware, and its sleep and wake timing is untried.
 
 WLED doesn't support Thread, so these are ESPHome lights only. Each light runs its effects on its own, so lights don't
 animate in step with each other.

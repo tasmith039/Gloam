@@ -1,0 +1,613 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Closet Light</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one-screen split - the 3D stage fills the left, a spec panel scrolls on the right; stacks on phones */
+:root {
+  --bg: #f1eee8;
+  --panel: #faf8f4;
+  --fg: #1f1c18;
+  --muted: #645d54;
+  --line: #dcd6cc;
+  --chip: #e8e3da;
+  --accent: #9a5a1c;
+  --accent-ink: #ffffff;
+  --scene: #e8e3da;
+  --hud: rgba(250, 248, 244, 0.86);
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #e6a55c; --accent-ink: #1d1206; --scene: #1b1815; --hud: rgba(24, 21, 18, 0.86); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+  --accent: #e6a55c; --accent-ink: #1d1206; --scene: #1b1815; --hud: rgba(24, 21, 18, 0.86); color-scheme: dark;
+}
+
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 14px; line-height: 1.5; overflow: hidden; }
+.app { display: grid; grid-template-columns: minmax(0, 1fr) 390px; height: 100%; }
+
+/* ---------- stage ---------- */
+.stage { position: relative; min-width: 0; background: var(--scene); overflow: hidden; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+.stage-top {
+  position: absolute; top: 14px; left: max(16px, env(safe-area-inset-left, 0px)); right: 16px;
+  display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; pointer-events: none;
+}
+.badge {
+  font: 500 12px/1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase;
+  padding: 6px 9px; border-radius: 999px; background: var(--hud); color: var(--fg); border: 1px solid var(--line);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.hint { margin: 0; font-size: 12px; color: var(--muted); }
+.engine {
+  pointer-events: auto; display: inline-flex; align-items: center; gap: 2px; padding: 3px 3px 3px 10px;
+  border-radius: 999px; background: var(--hud); border: 1px solid var(--line);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.engine-k { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+.engine button {
+  font: 500 12.5px/1 var(--font-body); padding: 6px 10px; border-radius: 999px; border: 0;
+  background: none; color: var(--fg); cursor: pointer;
+}
+.engine button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.engine button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+.swatches button {
+  width: 24px; height: 24px; padding: 0; border-radius: 50%; cursor: pointer;
+  background: var(--c); border: 1px solid var(--line); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+.swatches button[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+.swatches button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.tip {
+  position: absolute; pointer-events: none; z-index: 3; padding: 6px 9px; border-radius: 6px;
+  background: var(--fg); color: var(--bg); font-size: 12px; font-weight: 500; white-space: nowrap;
+  transform: translate(14px, 14px);
+}
+.tip small { display: block; font: 400 11px/1.3 var(--font-mono); opacity: 0.75; }
+.hud {
+  position: absolute; bottom: 16px; left: max(16px, env(safe-area-inset-left, 0px)); right: 16px;
+  display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center;
+  padding: 10px 12px; border-radius: 10px; background: var(--hud); border: 1px solid var(--line);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); max-width: 760px;
+}
+.ctl { display: grid; gap: 2px; min-width: 150px; flex: 1 1 150px; }
+.ctl span { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.ctl output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+.ctl input { width: 100%; accent-color: var(--accent); margin: 0; }
+.toggles { display: flex; flex-wrap: wrap; gap: 6px; }
+.toggles button {
+  font: 500 13px/1 var(--font-body); padding: 8px 11px; border-radius: 7px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--chip); color: var(--fg);
+}
+.toggles button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.toggles button:focus-visible, .part:focus-visible, .ctl input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.loading {
+  position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted);
+  font: 500 13px var(--font-mono); letter-spacing: 0.04em;
+}
+
+/* ---------- panel ---------- */
+.panel {
+  min-width: 0; overflow-y: auto; background: var(--panel); border-left: 1px solid var(--line);
+  padding-block: 26px 40px; padding-left: 24px; padding-right: max(24px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 28px;
+}
+.eyebrow { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font: 600 30px/1.1 var(--font-display); letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 10px 0 0; color: var(--muted); max-width: 62ch; }
+h2 { margin: 0 0 10px; font: 600 15px/1.2 var(--font-display); letter-spacing: 0.01em; text-wrap: balance; }
+h3 { margin: 14px 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+section > :last-child { margin-bottom: 0; }
+
+.specs { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 7px 14px; }
+.specs dt { color: var(--muted); font-size: 13px; }
+.specs dd { margin: 0; font: 400 13px/1.45 var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.path { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 10px; }
+.path li { counter-increment: step; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; }
+.path li::before {
+  content: counter(step); font: 500 12px/24px var(--font-mono); text-align: center;
+  width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line); color: var(--accent);
+}
+.path b { font-weight: 600; }
+.note { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--chip); font-size: 13px; color: var(--fg); }
+
+.parts { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.part {
+  width: 100%; text-align: left; cursor: pointer; border: 1px solid transparent; background: none; color: inherit;
+  display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline;
+  padding: 7px 8px; border-radius: 7px; font: inherit;
+}
+.part:hover { background: var(--chip); }
+.part.is-on { border-color: var(--accent); background: var(--chip); }
+.sw { width: 12px; height: 12px; border-radius: 3px; background: var(--sw); border: 1px solid var(--line); align-self: center; }
+.pl { font-weight: 500; }
+.pg { font: 400 12px var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.pn { grid-column: 2 / 4; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+
+.fig { margin: 0 0 16px; }
+.fig svg { display: block; width: 100%; max-width: 380px; height: auto; }
+.fig .bx { fill: var(--chip); stroke: var(--line); stroke-width: 1; }
+.fig .bx.hot { stroke: var(--accent); stroke-width: 1.5; }
+.fig .t { fill: var(--fg); font: 600 13px var(--font-body); }
+.fig .s { fill: var(--muted); font: 400 11.5px var(--font-body); }
+.fig .l { fill: var(--muted); font: 400 11px var(--font-mono); }
+.fig .pw { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+.fig .sg { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 3; fill: none; }
+.fig .ahp { fill: var(--muted); }
+.fig .ahs { fill: var(--accent); }
+.fig figcaption { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.todo { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
+.prose { margin: 0; max-width: 62ch; }
+.todo li::marker { color: var(--accent); }
+.foot { margin: 0; font-size: 12px; color: var(--muted); }
+.foot code { font-family: var(--font-mono); font-size: 11.5px; }
+
+@media (max-width: 860px) {
+  body { overflow: auto; }
+  .app { display: block; height: auto; }
+  .stage { height: 66svh; min-height: 380px; }
+  .panel { border-left: 0; border-top: 1px solid var(--line); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .hint { display: none; }
+  .hud { gap: 8px 12px; padding: 8px 10px; bottom: 10px; }
+  .ctl { min-width: 0; flex: 1 1 130px; }
+  .toggles button { padding: 7px 9px; font-size: 12.5px; }
+}
+</style>
+<style>
+.views { pointer-events: auto; display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--hud); border: 1px solid var(--line); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.views button { font: 500 12.5px/1 var(--font-body); padding: 6px 10px; border-radius: 999px; border: 0; background: none; color: var(--fg); cursor: pointer; }
+.views button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.views button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.links a { font: 500 13px/1 var(--font-body); padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); text-decoration: none; }
+.links a:hover { border-color: var(--accent); }
+.links a.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.later { font: 500 10.5px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin-left: 6px; }
+.status { pointer-events: auto; display: grid; gap: 2px; min-width: 210px; flex: 2 1 210px; font-size: 12px; color: var(--muted); }
+.status output { font: 500 13px/1.3 var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+.status .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.status .bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+</style>
+
+<div class="app">
+  <section class="stage" id="stage" aria-label="Interactive 3D model of the closet light">
+    <canvas id="view" tabindex="0"></canvas>
+    <div class="stage-top">
+      <span class="badge">Concept · not built yet</span>
+      <div class="views" id="views" role="group" aria-label="Camera"></div>
+      <p class="hint">Drag to orbit · scroll to zoom · right-drag to pan · click a part</p>
+    </div>
+    <div class="tip" id="tip" hidden></div>
+    <div class="hud">
+      <label class="ctl" for="explode"><span>Explode <output id="exOut">0 %</output></span>
+        <input id="explode" type="range" min="0" max="100" value="0"></label>
+      <div class="status" aria-live="polite"><span>The light</span><output id="statusOut"></output><span class="bar"><i id="levelBar"></i></span></div>
+      <div class="toggles">
+        <button id="tDoor" type="button" aria-pressed="true">Shut the door</button>
+        <button id="tDark" type="button" aria-pressed="false">Dark</button>
+        <button id="tLid" type="button" aria-pressed="false">Lid off</button>
+        <button id="tRoom" type="button" aria-pressed="true">Closet</button>
+        <button id="tReset" type="button">Reset view</button>
+      </div>
+    </div>
+    <div class="loading" id="loading">Building the model…</div>
+  </section>
+
+  <aside class="panel">
+    <header>
+      <p class="eyebrow">Gloam · open lighting · closet light</p>
+      <h1>Closet Light</h1>
+      <p class="lede">A battery light for a closet or a cabinet. A bar of warm-white LED strip runs from a small printed body under a shelf. A magnetic contact on the door wakes it: the light fades on as the door opens and off as it shuts, and in between the XIAO sleeps on a few microamps. One 18650 cell lasts months, and charges through the XIAO's USB-C. Home Assistant sees the door, the light and the battery over Thread.</p>
+      <div class="links">
+        <a class="primary" href="__PLANNER_URL__" target="_blank" rel="noopener">Battery planner</a>
+        <a href="__GUIDE_URL__" target="_blank" rel="noopener">Build guide</a>
+      </div>
+    </header>
+
+    <section>
+      <h2>At a glance</h2>
+      <dl class="specs" id="specs"></dl>
+    </section>
+
+    <section>
+      <h2>How it works</h2>
+      <ol class="path">
+        <li><span><b>Asleep.</b> With the door shut, the magnet holds the contact closed and the XIAO is in deep sleep. The boost module is cut off by its own MOSFET, so the whole light draws about 23 µA.</span></li>
+        <li><span><b>The door opens.</b> The contact opens, the door pin goes high and wakes the XIAO. The firmware turns the light on before anything else, so it's up within half a second.</span></li>
+        <li><span><b>It reports.</b> Then the XIAO joins Thread and tells Home Assistant the door is open, with the battery's level.</span></li>
+        <li><span><b>The door shuts.</b> The light fades out, the XIAO reports the door shut, and goes back to sleep. A door left open turns the light off after a few minutes, and the XIAO sleeps until it shuts.</span></li>
+        <li><span><b>Check-ins.</b> Twice a day it wakes for a few seconds on a timer to report the battery, so Home Assistant knows when it needs charging.</span></li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Inside the body</h2>
+      <ul class="todo">
+        <li><b>The cell.</b> One protected 18650 in a holder. Protected cells carry their own board that cuts off a flat or shorted cell. Get one about 69 mm long.</li>
+        <li><b>The XIAO ESP32-C6</b> on a strip of stripboard, its USB-C at the body's end. The cell goes to its battery pads, so it charges whenever the USB-C is plugged in.</li>
+        <li><b>Two IRLB8721 MOSFETs.</b> Q1 switches the boost module's ground, so it draws nothing while the light is off. Q2 dims the strip with PWM.</li>
+        <li><b>An MT3608 boost module</b> lifts the cell's 3.0 to 4.2 V to the strip's 5 V, so the light stays as bright as the cell runs down.</li>
+        <li><b>The door.</b> An MC-38 contact, wired: the switch on the frame, the magnet on the door. A 1 MΩ pull-up costs a few microamps while the door's shut.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>In Home Assistant</h2>
+      <ul class="todo">
+        <li><b>Door:</b> open or shut, and <b>Light:</b> the strip, dimmable. Set the brightness it comes on at; the light keeps it.</li>
+        <li><b>Battery</b> in volts and per cent, and <b>Battery low</b>.</li>
+        <li><b>Stay awake:</b> keeps it from sleeping, for an update over the air. Turn it off again after.</li>
+        <li>A sleeping device shows as unavailable between wake-ups: that's normal for a battery device in ESPHome.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Printing</h2>
+      <ul class="todo">
+        <li><b>PLA first.</b> <code>closet_light_pla_fit_check.3mf</code> holds the body's two ends and the far clip. Try the USB end against your XIAO on its pins, and the socket end against your channel.</li>
+        <li><b>Then PETG.</b> <code>closet_light_petg_set.3mf</code> is the body, the lid and the far clip on one plate.</li>
+        <li><b>No supports.</b> The body prints floor down, the lid face down. Press two M3 heat-set inserts into the bulkhead and the nose.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Parts</h2>
+      <h3>Printed</h3>
+      <ul class="parts" id="printed"></ul>
+      <h3>Bought or made</h3>
+      <ul class="parts" id="bought"></ul>
+    </section>
+
+    <section>
+      <h2>Still to decide</h2>
+      <ul class="todo">
+        <li><b>The current.</b> The battery life rests on estimates: about 70 mA awake with Thread's radio on, and Seeed's 15 µA asleep. Measure both with a USB power meter and a multimeter, and put them in the planner.</li>
+        <li><b>A quicker wake.</b> Most of the awake time is Thread rejoining after each sleep. A sleepy end device that stays attached might cost less over a day than rejoining. Worth measuring.</li>
+        <li><b>The XIAO's charging.</b> It charges the cell slowly. Check Seeed's wiki for its charge current; a separate USB-C charger board would be quicker.</li>
+        <li><b>A board.</b> The stripboard works, but a small PCB with SMD MOSFETs would make the body shorter.</li>
+      </ul>
+    </section>
+
+    <p class="foot">Generated by <code>hardware/closet-light/closet_light.py</code>. Dimensions in mm.</p>
+  </aside>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const MODEL = /*MODEL_JSON*/null;
+
+const MATS = {
+  printed_white: { color: '#ece9e2', roughness: 0.6 },
+  alu:           { color: '#c9ced3', roughness: 0.4, metalness: 0.9 },
+  strip:         { color: '#f3e6c4', roughness: 0.5 },
+  led:           { color: '#ffe6b0', roughness: 0.3 },
+  diffuser:      { color: '#f6f5f2', roughness: 0.4, opacity: 0.55 },
+  nylon:         { color: '#262626', roughness: 0.6 },
+  cable:         { color: '#232527', roughness: 0.6 },
+  cable_white:   { color: '#e8e8e4', roughness: 0.6 },
+  steel:         { color: '#a1a5ab', roughness: 0.35, metalness: 1 },
+  brass:         { color: '#c9a24a', roughness: 0.35, metalness: 1 },
+  pcb_strip:     { color: '#c08a4a', roughness: 0.5 },
+  pcb_black:     { color: '#1d1f1e', roughness: 0.45 },
+  module:        { color: '#2d4a6b', roughness: 0.5 },
+  fet:           { color: '#202224', roughness: 0.5 },
+  resistor:      { color: '#cbb98a', roughness: 0.5 },
+  holder:        { color: '#1c1c1c', roughness: 0.6 },
+  cell:          { color: '#2f6db5', roughness: 0.35 },
+  sensor:        { color: '#f2f2ef', roughness: 0.5 },
+  wall:          { color: '#ecebe6', roughness: 0.9 },
+  door:          { color: '#f6f4ef', roughness: 0.6 },
+  wood:          { color: '#c9a878', roughness: 0.7 },
+  chrome:        { color: '#c3c8ce', roughness: 0.28, metalness: 1 },
+  cloth_a:       { color: '#4f5d75', roughness: 0.95 },
+  cloth_b:       { color: '#b65c48', roughness: 0.95 },
+  cloth_c:       { color: '#d9cbb0', roughness: 0.95 },
+  cloth_d:       { color: '#2e3b33', roughness: 0.95 },
+  storage:       { color: '#cfc4b2', roughness: 0.85 },
+};
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (id) => document.getElementById(id);
+
+// ---------- panel ----------
+const state = { explode: 0, door: true, dark: false, lid: false, room: true, view: 'closet' };
+const VIEW_LABELS = { closet: 'Closet', light: 'The light', inside: 'Inside', sensor: 'Door contact' };
+const viewBtns = Object.keys(MODEL.views).map((k) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = VIEW_LABELS[k] || k; b.setAttribute('aria-pressed', String(k === state.view));
+  b.addEventListener('click', () => {
+    if (k === 'inside') {                                       // the lid faces the room: take it off, and the room away, to see in
+      if (!state.lid) $('tLid').click();
+      if (state.room) $('tRoom').click();
+    }
+    goView(k);
+  });
+  $('views').append(b);
+  return [k, b];
+});
+
+const rows = new Map();
+for (const p of MODEL.parts) {
+  if (p.kind === 'context') continue;
+  const li = document.createElement('li');
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'part'; b.dataset.key = p.group;
+  b.innerHTML = `<span class="sw"></span><span class="pl"></span><span class="pg"></span><span class="pn"></span>`;
+  b.querySelector('.sw').style.setProperty('--sw', MATS[p.mat].color);
+  b.querySelector('.pl').textContent = p.label;
+  b.querySelector('.pg').textContent = p.grams != null ? `${p.grams} g` : '';
+  b.querySelector('.pn').textContent = p.note;
+  b.addEventListener('click', () => select(selected === p.group ? null : p.group, true));
+  li.append(b);
+  $(p.kind === 'printed' ? 'printed' : 'bought').append(li);
+  rows.set(p.key, { btn: b, li, part: p });
+}
+
+const dl = $('specs');
+for (const [k, val] of MODEL.specs) {
+  const dt = document.createElement('dt'); dt.textContent = k;
+  const dd = document.createElement('dd'); dd.textContent = val;
+  dl.append(dt, dd);
+}
+
+// ---------- scene ----------
+const canvas = $('view');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+} catch (e) {
+  $('loading').textContent = 'This browser could not start WebGL, so the 3D model can’t be shown.';
+  throw e;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+RectAreaLightUniformsLib.init();
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envTex = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+scene.environment = envTex;
+
+const camera = new THREE.PerspectiveCamera(32, 1, 5, 30000);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = !reduceMotion;
+controls.dampingFactor = 0.09;
+controls.minDistance = 40;
+controls.maxDistance = 9000;
+
+const hemi = new THREE.HemisphereLight(0xfff8ef, 0x5a4a3a, 0.9);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff3e2, 1.6);
+sun.position.set(-1600, 2600, 2400);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -1800, right: 1800, top: 1800, bottom: -1800, near: 100, far: 8000 });
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.8;
+scene.add(sun);
+
+// model frame: Z up, inside a Y-up three.js scene. model (x, y, z) -> three (x, z, -y)
+const root = new THREE.Group();
+root.rotation.x = -Math.PI / 2;
+scene.add(root);
+const toThree = (p) => new THREE.Vector3(p[0], p[2], -p[1]);
+
+function decode(m) {
+  const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const q = new Uint16Array(bytes(m.pos).buffer);
+  const pos = new Float32Array(q.length);
+  for (let i = 0; i < q.length; i++) { const k = i % 3; pos[i] = m.lo[k] + (q[i] / 65535) * m.span[k]; }
+  const ib = bytes(m.idx).buffer;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setIndex(new THREE.BufferAttribute(m.wide ? new Uint32Array(ib) : new Uint16Array(ib), 1));
+  const out = toCreasedNormals(g, THREE.MathUtils.degToRad(34));
+  out.computeBoundingSphere();
+  return out;
+}
+
+// the door and its magnet swing about the hinge
+const hinge = new THREE.Group();
+root.add(hinge);
+let hingeSet = false;
+const items = [];
+for (const p of MODEL.parts) {
+  const geo = decode(p.mesh);
+  const d = MATS[p.mat];
+  const mat = new THREE.MeshStandardMaterial({ color: d.color, roughness: d.roughness, metalness: d.metalness || 0,
+    transparent: d.opacity != null, opacity: d.opacity ?? 1, depthWrite: d.opacity == null });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = !['room', 'front', 'storage'].includes(p.key) && d.opacity == null;
+  mesh.receiveShadow = true;
+  mesh.userData = { key: p.group, label: p.label, kind: p.kind };
+  if (p.pivot) {
+    if (!hingeSet) { hinge.position.set(...p.pivot); hingeSet = true; }
+    hinge.add(mesh);
+  } else root.add(mesh);
+  items.push({ p, mesh, mat, group: p.group, ex: new THREE.Vector3(...p.explode), base: mat.color.clone() });
+}
+
+// the strip lights the closet below it: an area light under the bar, facing down
+const L = MODEL.light;
+const area = new THREE.RectAreaLight(0xffd9a6, 0, L.w, L.d);
+area.position.copy(toThree(L.c));
+area.lookAt(toThree([L.c[0], L.c[1], L.c[2] - 500]));
+scene.add(area);
+const spill = new THREE.PointLight(0xffd9a6, 0, 2600, 1.6);
+spill.position.copy(toThree([L.c[0], L.c[1], L.c[2] - 60]));
+scene.add(spill);
+
+// ---------- picking, selection ----------
+const ray = new THREE.Raycaster();
+const ptr = new THREE.Vector2();
+let selected = null;
+function pick(ev) {
+  const r = canvas.getBoundingClientRect();
+  ptr.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hits = ray.intersectObjects(items.filter((i) => i.mesh.visible).map((i) => i.mesh), false);
+  return hits.length ? hits[0].object : null;
+}
+function select(group, fromList) {
+  selected = group;
+  for (const it of items) {
+    const on = !group || it.group === group;
+    it.mat.color.copy(it.base);
+    if (group && !on) it.mat.color.lerp(new THREE.Color(state.dark ? 0x111111 : 0xffffff), 0.55);
+    it.mat.emissive.setHex(group && on ? 0x3a2410 : 0x000000);
+  }
+  for (const r of rows.values()) r.btn.classList.toggle('is-on', r.part.group === group);
+  if (group && !fromList) [...rows.values()].find((r) => r.part.group === group)?.btn.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+  applyGlow();
+}
+let downAt = null;
+canvas.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerup', (e) => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) return;
+  const o = pick(e);
+  select(o && o.userData.kind !== 'context' ? (selected === o.userData.key ? null : o.userData.key) : null, false);
+});
+canvas.addEventListener('pointermove', (e) => {
+  const o = pick(e);
+  const tip = $('tip');
+  if (!o || o.userData.kind === 'context') { tip.hidden = true; return; }
+  const r = $('stage').getBoundingClientRect();
+  tip.hidden = false;
+  tip.style.left = `${e.clientX - r.left}px`; tip.style.top = `${e.clientY - r.top}px`;
+  tip.innerHTML = '';
+  tip.append(o.userData.label);
+  const s = document.createElement('small'); s.textContent = o.userData.kind; tip.append(s);
+});
+canvas.addEventListener('pointerleave', () => { $('tip').hidden = true; });
+
+// ---------- the door and the light: the firmware's timing ----------
+const B = MODEL.behaviour;
+const sim = { angle: 80, level: B.bright, openedAt: -1e9 };   // it opens with the door open and the light on
+function contactOpen() { return sim.angle > 2; }        // the magnet moves off the switch within a few degrees
+function step(dt) {
+  const target = state.door ? 80 : 0;
+  const rate = reduceMotion ? 1e6 : 110;                 // degrees a second
+  sim.angle += Math.sign(target - sim.angle) * Math.min(Math.abs(target - sim.angle), rate * dt);
+  const now = performance.now() / 1000;
+  if (contactOpen() && sim.openedAt == null) sim.openedAt = now;
+  if (!contactOpen()) sim.openedAt = null;
+  const awake = sim.openedAt != null && now - sim.openedAt > B.boot;
+  const want = awake ? B.bright : 0;
+  const k = reduceMotion ? 1 : dt / (want > sim.level ? B.fade_in : B.fade_out);
+  sim.level += Math.sign(want - sim.level) * Math.min(Math.abs(want - sim.level), B.bright * k);
+  hinge.rotation.z = THREE.MathUtils.degToRad(sim.angle);
+}
+function status() {
+  const pct = Math.round(sim.level * 100);
+  if (!contactOpen() && pct === 0) return `Door shut · asleep, ≈${B.sleep_ua} µA`;
+  if (contactOpen() && pct === 0) return 'Door open · waking';
+  if (!contactOpen()) return `Door shut · fading out, ${pct} %`;
+  return `Door open · on at ${pct} %, ${(B.watts * sim.level / B.bright).toFixed(1)} W`;
+}
+
+// ---------- state ----------
+function applyGlow() {
+  const u = sim.level;
+  for (const it of items) {
+    if (!it.p.glow) continue;
+    it.mat.emissive.setHex(u > 0 ? 0xffd9a6 : (selected === it.group ? 0x3a2410 : 0x000000));
+    it.mat.emissiveIntensity = u > 0 ? 0.3 + 1.6 * u : 1;
+  }
+  area.intensity = (state.dark ? 22 : 10) * u;
+  spill.intensity = (state.dark ? 1.3e6 : 0.4e6) * u;
+  const dark = state.dark;
+  scene.background = new THREE.Color(dark ? 0x0e0c0a : getComputedStyle(document.documentElement).getPropertyValue('--scene').trim() || '#e8e3da');
+  hemi.intensity = dark ? 0.02 : 0.9;
+  sun.intensity = dark ? 0 : 1.6;
+  scene.environment = dark ? null : envTex;
+  $('statusOut').textContent = status();
+  $('levelBar').style.width = `${Math.round(u * 100)}%`;
+}
+function applyState() {
+  for (const it of items) {
+    let on = state.room || it.p.kind !== 'context';
+    if (state.lid && it.group === 'lid') on = false;
+    it.mesh.visible = on;
+    it.mesh.position.copy(it.ex).multiplyScalar(state.explode);
+  }
+  applyGlow();
+}
+
+// ---------- camera ----------
+function goView(k, instant = false) {
+  state.view = k;
+  viewBtns.forEach(([key, b]) => b.setAttribute('aria-pressed', String(key === k)));
+  const [pos, tgt] = MODEL.views[k];
+  const to = { p: toThree(pos), t: toThree(tgt) };
+  if (instant || reduceMotion) { camera.position.copy(to.p); controls.target.copy(to.t); controls.update(); return; }
+  const from = { p: camera.position.clone(), t: controls.target.clone() };
+  const t0 = performance.now();
+  const go = (now) => {
+    const u = Math.min(1, (now - t0) / 700);
+    const e = u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
+    camera.position.lerpVectors(from.p, to.p, e);
+    controls.target.lerpVectors(from.t, to.t, e);
+    controls.update();
+    if (u < 1) requestAnimationFrame(go);
+  };
+  requestAnimationFrame(go);
+}
+
+$('explode').addEventListener('input', (e) => { state.explode = e.target.value / 100; $('exOut').textContent = `${e.target.value} %`; applyState(); });
+const toggle = (id, key, after) => $(id).addEventListener('click', (e) => {
+  state[key] = !state[key]; e.currentTarget.setAttribute('aria-pressed', String(state[key])); applyState();
+  if (after) after();
+});
+toggle('tDoor', 'door', () => { $('tDoor').textContent = state.door ? 'Shut the door' : 'Open the door'; });
+toggle('tDark', 'dark', () => { if (selected) select(selected, true); });
+toggle('tLid', 'lid');
+toggle('tRoom', 'room');
+$('tReset').addEventListener('click', () => { select(null, true); goView('closet'); });
+
+function resize() {
+  const r = $('stage').getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width / Math.max(r.height, 1);
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe($('stage'));
+resize();
+applyState();
+goView('closet', true);
+$('loading').remove();
+
+let last = performance.now();
+renderer.setAnimationLoop((now) => {
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  step(dt);
+  applyGlow();
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>

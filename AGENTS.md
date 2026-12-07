@@ -30,6 +30,7 @@ hardware/board-v2/      V2 control board in tscircuit (index.tsx, lib/, scripts/
 hardware/eave-lights/   eave_lights.py, build_guide.py, run planner
 hardware/house-numbers/ house_numbers.py, build_guide.py, sign designer
 hardware/grow-shelf/    grow_shelf.py, build_guide.py, shelf planner (indoors, PETG)
+hardware/closet-light/  closet_light.py, build_guide.py, battery planner (indoors, PETG, one 18650)
 firmware/               ESPHome packages/ and an example config per light
 tools/                  thread-dataset.mjs
 docs/ideas.md           light types and pages worth adding
@@ -57,7 +58,7 @@ Change a shared piece and rerun everything that uses it.
   bore and rod positions.
 - `house-numbers/build_guide.py` loads `eave-lights/build_guide.py` for its CSS, tick-box script and SVG helpers. It
   asserts on the eave script's progress line, so a change there can break the house numbers' guide.
-  `grow-shelf/build_guide.py` loads it the same way, for the same helpers.
+  `grow-shelf/build_guide.py` and `closet-light/build_guide.py` load it the same way, for the same helpers.
 - `grow-shelf/shelf_planner_template.html` re-does `grow_shelf.py`'s light sums (`ppfd_grid()`, `bar_ys()`) in
   JavaScript. Keep the two in step: at the defaults both give 156 µmol/m²/s.
 - `common/printfile.py` calls `set_circular_segments(48)` when it's imported, which changes the default resolution of
@@ -77,6 +78,7 @@ BOMs, Gerbers. Edit the generator or its `*_template.html`, never the output, th
 | eave-lights | `eave_lights.py --quick` | `eave_lights.py` |
 | house-numbers | `house_numbers.py --quick` | `house_numbers.py --gallery` (all six styles, the pages, previews and guide) |
 | grow-shelf | `grow_shelf.py --quick` | `grow_shelf.py` |
+| closet-light | `closet_light.py --quick` | `closet_light.py` |
 
 - Every model prints a `CHECK:` line to stderr for each fit problem; read them, don't rely on the exit code. The eave
   lights' and house numbers' `--quick` exit 1 on a problem; V2's `--quick` always exits 0; V1 has no `--quick` (any

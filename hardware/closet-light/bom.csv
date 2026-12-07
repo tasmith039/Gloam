@@ -1,0 +1,22 @@
+key,per,item,qty,spec,where,approx_usd,notes
+channel,light,Aluminium LED channel with opal diffuser,1,"17 x 7 mm U profile for 10 mm strip, 1 m length, clip-in diffuser and end caps",Amazon / AliExpress,4.00,"Cut 312 mm for a 300 mm bar: 12 mm goes into the body's socket. Hacksaw, then file the end. The diffuser hides the COB's dots."
+strip,light,5 V COB LED strip,0.3 m,"5 V, 2700 or 3000 K, CRI 90+, about 8 W/m, 8 mm wide, self-adhesive",Amazon / AliExpress,3.00,"5 V, not 12 V: the boost module makes 5 V. Cut at its marks, about 8 mm short of the bar, and stick it to clean aluminium."
+strip_lead,light,2-core 22 AWG wire,0.3 m,Red/black,Hardware store,0.20,From the strip's pads through the nose's hole to the board.
+cell,power,"18650 Li-ion cell, protected",1,"3000 mAh or so, with a protection board, button top, about 69 mm long",A battery shop you trust,7.00,"Protected cells cut off when flat, overloaded or shorted. Buy from a real battery dealer: fakes overstate their capacity and some leave out the protection."
+holder,power,18650 holder,1,"One cell, wire leads, about 77 x 21 mm",Amazon / DigiKey,1.00,Foam tape holds it down against the bulkhead. Check a protected cell fits it: some holders are short.
+xiao,power,Seeed XIAO ESP32-C6,1,With its pin headers,Seeed / DigiKey,5.50,"Its battery pads (BAT+ and BAT- on the underside) take the cell, and its USB-C charges it."
+boost,power,MT3608 boost module,1,"2 A, adjustable, about 36 x 17 mm",Amazon / AliExpress,1.00,"Set it to 5.0 V with its trimmer before it's wired to the strip: they come set to anything, and new ones are often set high."
+stripboard,board,Stripboard,1,"At least 58 x 20 mm (23 x 8 holes), 2.54 mm pitch",Amazon / hobby shop,1.00,Two 2.2 mm holes for the posts.
+mosfet,board,Infineon IRLB8721PBF,2,"30 V logic-level N-MOSFET, TO-220",DigiKey / Mouser,1.00,"Q1 switches the boost module's ground, Q2 the strip's. Lie them flat, legs bent down. No heat sink at this current."
+r_gate,board,100 Ω resistor,2,1/4 W,DigiKey / Mouser,0.05,Gate resistors.
+r_pd,board,100 kΩ resistor,2,1/4 W,DigiKey / Mouser,0.05,"Gate to source: they hold both MOSFETs off while the XIAO sleeps, when its pins float."
+r_meg,board,1 MΩ resistor,3,1/4 W,DigiKey / Mouser,0.05,"One is the door pull-up to 3V3; two make the battery divider, BAT+ to D0 to GND."
+c_100n,board,100 nF capacitor,2,"Ceramic, 2.54 mm lead spacing",DigiKey / Mouser,0.10,"Across the divider's lower 1 MΩ and across the door input, both to GND."
+board_screw,board,M2 x 6 self-tapping screw,2,For plastic,Amazon,0.05,The stripboard to its posts.
+reed,door,MC-38 wired door contact,1,"Surface-mount magnetic contact with wire leads: closed while its magnet is beside it (the door shut), open when the magnet moves away",Amazon / AliExpress,1.50,"Check with a meter: closed with the magnet within 15 mm, open when it's pulled away. Some are sold the other way round."
+door_wire,door,2-core thin wire,2 m,"26 AWG, white or to match the walls",Hardware store,0.50,To lengthen the contact's lead to the body. Twisted or 2-core is fine; the pull-up is filtered.
+cable_clips,door,Adhesive cable clips,6,Small,Hardware store,0.10,Along the walls.
+insert,fixing,M3 brass heat-set insert,2,4.6 mm OD x 5.7 mm (as V2),Amazon,0.10,One in the bulkhead and one in the nose.
+lid_screw,fixing,M3 x 8 stainless button-head screw,2,ISO 7380,Amazon / hardware store,0.10,
+wood_screw,fixing,#6 x 1/2 in countersunk wood screw,5,"Or 3.5 x 13 mm",Hardware store,0.05,"One in the tab, two in the ears, two in the far clip. Pilot holes first."
+foam_tape,fixing,Double-sided foam tape,1,About 1 mm thick,Hardware store,1.00,Under the boost module and the cell's holder.

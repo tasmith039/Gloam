@@ -2,8 +2,8 @@
 
 Light types that would build on what exists: the same board family, the same firmware packages and the same 12 V
 run. Designed so far: [Spotlight V1](../hardware/spotlight-v1/README.md), [Spotlight V2](../hardware/spotlight-v2/README.md),
-the [eave lights](../hardware/eave-lights/README.md), the [lit house numbers](../hardware/house-numbers/README.md) and
-the [grow light shelf](../hardware/grow-shelf/README.md).
+the [eave lights](../hardware/eave-lights/README.md), the [lit house numbers](../hardware/house-numbers/README.md),
+the [grow light shelf](../hardware/grow-shelf/README.md) and the [closet light](../hardware/closet-light/README.md).
 
 ## Next up: a portable workshop light (battery)
 
@@ -42,7 +42,6 @@ A handheld or stand-mounted work light that runs on a power-tool battery or 1865
 | **Garage parking guide** | A light bar on the garage wall that goes green, amber, then red as the car nears its stop. | A distance sensor on J4's I²C, a short pixel strip |
 | **Bench / desk task lamp** | Tunable white, high CRI (90+), on a printed articulated arm. | The workshop light, the warm-white MOSFET driver |
 | **Stair / hallway night path** | Low amber lights that come on ahead of you at night, from presence sensors. | The motion flood's sensor, the strip firmware |
-| **Closet / cabinet light** | Battery-powered and switched by a door sensor, sleeping in between; no wiring. | The workshop light's battery work |
 
 ## Pages worth adding
 

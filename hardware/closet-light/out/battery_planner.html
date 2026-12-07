@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Closet Light · Battery Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root {
+  --bg: #f1eee8; --panel: #faf8f4; --fg: #1f1c18; --muted: #645d54; --line: #dcd6cc; --chip: #e8e3da;
+  --accent: #9a5a1c; --accent-ink: #fff; --ok: #2f7d4f; --warn: #b7791f; --bad: #b3261e; --feed: #2f6fb3;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #e6a55c; --accent-ink: #1d1206; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #e6a55c; --accent-ink: #1d1206; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font-body); }
+.wrap { display: grid; grid-template-columns: 360px minmax(0, 1fr); min-height: 100vh; }
+aside { background: var(--panel); border-right: 1px solid var(--line); padding: 24px 22px 40px; display: grid; gap: 18px; align-content: start; }
+main { padding: 26px 28px 60px; display: grid; gap: 22px; align-content: start; min-width: 0; }
+.eyebrow { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font: 600 28px/1.1 var(--font-display); letter-spacing: -0.01em; }
+h2 { margin: 0 0 10px; font: 600 16px/1.2 var(--font-display); }
+h3 { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { margin: 8px 0 0; color: var(--muted); }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
+legend { padding: 0; margin-bottom: 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+label.f { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 10px; align-items: center; font-size: 13px; }
+label.f small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+input, select { font: 400 13px var(--font-mono); padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 100%; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.runs { display: grid; gap: 6px; }
+.run { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; align-items: center; }
+.run select { grid-column: 1 / 4; }
+.runs .hd { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; font-size: 11px; color: var(--muted); }
+.run + .run { border-top: 1px dashed var(--line); padding-top: 6px; }
+button { font: 500 13px/1 var(--font-body); padding: 8px 11px; border-radius: 7px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); cursor: pointer; }
+button.x { padding: 6px 0; width: 28px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.card .k { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.card .v { font: 600 24px/1.15 var(--font-display); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.card .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+section.ctl { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 14px; min-width: 0; }
+.ctl-h { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.ctl-h h2 { margin: 0; }
+.pill { font: 500 12px/1 var(--font-mono); padding: 5px 8px; border-radius: 999px; background: var(--chip); color: var(--fg); }
+.pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+svg.strip { width: 100%; height: auto; display: block; }
+svg .axis { stroke: var(--line); }
+svg .chain { stroke: var(--fg); stroke-width: 2; }
+svg .run-b { stroke: var(--muted); stroke-dasharray: 3 3; }
+svg .lbl { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg .lbl.f { fill: var(--feed); }
+svg .volt { fill: none; stroke: var(--accent); stroke-width: 2; }
+svg .lim { stroke: var(--bad); stroke-dasharray: 5 4; }
+svg .feed { fill: var(--feed); }
+svg .feedline { stroke: var(--feed); stroke-width: 1.5; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { font: 500 11px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+td.n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.warns { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.warns li.bad::marker { color: var(--bad); } .warns li.warn::marker { color: var(--warn); } .warns li.ok::marker { color: var(--ok); }
+pre { margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--chip); font: 400 12.5px/1.5 var(--font-mono); overflow-x: auto; }
+.copy { float: right; margin: -4px 0 6px 8px; }
+.note { font-size: 12.5px; color: var(--muted); margin: 0; }
+.links a { color: var(--accent); }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); } main { padding: 20px 16px 50px; } }
+</style>
+<style>
+svg.chart { width: 100%; height: auto; display: block; }
+svg.chart .grid { stroke: var(--line); }
+svg.chart .ax { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg.chart .ln { fill: none; stroke: var(--accent); stroke-width: 2.2; }
+svg.chart .pt { fill: var(--accent); }
+svg.chart .seg-light { fill: var(--accent); }
+svg.chart .seg-awake { fill: var(--feed); }
+svg.chart .seg-checks { fill: var(--warn); }
+svg.chart .seg-sleep { fill: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.yaml-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.sleep-row { display: grid; grid-template-columns: minmax(0, 1fr) 80px; gap: 8px; align-items: center; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside>
+    <header>
+      <p class="eyebrow">Gloam · closet light</p>
+      <h1>Battery planner</h1>
+      <p class="lede">Put in your cell, your strip and how often the door opens. It works out how long a charge lasts, where the charge goes, how bright it is, and the ESPHome settings. It updates as you type.</p>
+      <p class="note links"><a href="closet_light_viewer.html" target="_blank" rel="noopener">3D model</a> · <a href="closet_build_guide.html" target="_blank" rel="noopener">Build guide</a></p>
+    </header>
+
+    <fieldset>
+      <legend>The cell</legend>
+      <label class="f"><span>Capacity, mAh<small>a protected 18650</small></span><input id="mah" type="number" step="100" min="500" max="4000"></label>
+      <label class="f"><span>Usable, %<small>down to the cut-off, and ageing</small></span><input id="usable" type="number" step="1" min="50" max="100"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The light</legend>
+      <label class="f"><span>Bar length, mm<small>out of the body</small></span><input id="length" type="number" step="10" min="100"></label>
+      <label class="f">Strip<select id="strip"></select></label>
+      <label class="f"><span>Watts per metre<small>the strip's rating at 5 V</small></span><input id="wpm" type="number" step="0.5" min="1"></label>
+      <label class="f"><span>Lumens per watt<small>from its datasheet</small></span><input id="lmw" type="number" step="5" min="20"></label>
+      <label class="f"><span>Brightness, %<small>when the door opens</small></span><input id="bright" type="number" step="5" min="5" max="100"></label>
+      <label class="f"><span>Boost efficiency, %</span><input id="eff" type="number" step="1" min="50" max="98"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The door</legend>
+      <label class="f"><span>Openings a day</span><input id="opens" type="number" step="1" min="0" max="200"></label>
+      <label class="f"><span>Seconds open<small>each time, on average</small></span><input id="openS" type="number" step="5" min="1"></label>
+      <label class="f"><span>Left open, off after, min</span><input id="maxOn" type="number" step="1" min="1" max="60"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The XIAO</legend>
+      <label class="f"><span>Awake, mA<small>Thread's radio on; measure yours</small></span><input id="awakeMa" type="number" step="5" min="5"></label>
+      <label class="f"><span>Extra seconds awake<small>each opening: booting and reporting</small></span><input id="wakeS" type="number" step="1" min="0"></label>
+      <label class="f"><span>Check in every, h<small>to report the battery</small></span><input id="checkH" type="number" step="1" min="1" max="48"></label>
+      <label class="f"><span>Each check-in, s</span><input id="checkS" type="number" step="1" min="1"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Asleep, µA</legend>
+      <div id="sleepRows" style="display:grid;gap:6px"></div>
+    </fieldset>
+    <div style="display:flex;gap:8px"><button id="reset" type="button">Reset</button></div>
+  </aside>
+
+  <main>
+    <div class="cards" id="cards"></div>
+
+    <section class="ctl">
+      <div class="ctl-h"><h2>Where a day's charge goes</h2><span class="pill" id="dayPill"></span></div>
+      <svg class="chart" id="dayBar" viewBox="0 0 900 70" role="img" aria-label="A day's charge, split by what uses it"></svg>
+      <div class="legend" id="legend"></div>
+    </section>
+
+    <section class="ctl">
+      <div class="ctl-h"><h2>Days a charge, by openings a day</h2><span class="pill" id="daysPill"></span></div>
+      <svg class="chart" id="curve" viewBox="0 0 900 300" role="img" aria-label="Days a charge against openings a day"></svg>
+      <p class="note">With everything else as set. The dot is your door.</p>
+    </section>
+
+    <section class="ctl">
+      <h2>Checks</h2>
+      <ul class="warns" id="warns"></ul>
+    </section>
+
+    <section class="ctl">
+      <div class="yaml-h"><h2>ESPHome</h2><button id="copy" class="copy" type="button">Copy</button></div>
+      <p class="note">Put these in the <code>substitutions:</code> of <code>firmware/closet-light.yaml</code>.</p>
+      <pre id="yaml"></pre>
+    </section>
+
+    <section class="ctl">
+      <h2>How it works it out</h2>
+      <ul class="warns">
+        <li>The strip's watts are its watts per metre × its length: the bar's length less 8 mm for the end cap and the solder joint. At a brightness b it draws b × that, through the boost module at its efficiency, from the cell at 3.6 V: most of an 18650's discharge is near there.</li>
+        <li>Each opening the XIAO is awake for the time the door is open, plus the extra seconds: booting, joining Thread, and reporting after the door shuts. It's awake at the "awake" current, with the radio on, on top of the light.</li>
+        <li>Check-ins wake it on a timer to report the battery. Asleep, the XIAO, the battery divider, the door's pull-up and the cell's own protection board each draw a few microamps, all day.</li>
+        <li>Days a charge are the usable part of the cell ÷ a day's use. The cell's self-discharge, a few per cent a month, is left out.</li>
+        <li>The MT3608 module is good for about 3 W out from one cell. Over that, the firmware's power cap limits the brightness.</li>
+        <li>These are estimates. The awake current and the sleep current are the ones to measure: a USB power meter on the USB-C for the first, a multimeter in the cell's lead for the second.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script>
+const PLAN = {"cell_mah":3000.0,"usable":0.85,"cell_v":3.6,"boost_eff":0.85,"boost_max_w":3.0,"length":300.0,"trim":8.0,"bright":0.7,"opens":6,"open_s":30.0,"wake_s":6.0,"awake_ma":70.0,"check_h":12.0,"check_s":10.0,"max_on":5,"sleep":[{"what":"XIAO ESP32-C6 in deep sleep (Seeed's figure)","ua":15.0},{"what":"battery divider, 1 MΩ + 1 MΩ","ua":1.9},{"what":"door pull-up, 1 MΩ, through the shut contact","ua":3.3},{"what":"the cell's protection board","ua":3.0}],"strips":[{"key":"cob8","label":"5 V COB, 8 W/m","wpm":8.0,"lmw":100},{"key":"cob10","label":"5 V COB, 10 W/m","wpm":10.0,"lmw":100},{"key":"smd6","label":"5 V 2835, 60/m, 6 W/m","wpm":6.0,"lmw":110},{"key":"custom","label":"Something else","wpm":8.0,"lmw":90}],"max_length":800.0,"check":{"days":80.0,"mah_day":31.86}};
+const $ = (id) => document.getElementById(id);
+const KEY = 'closet-planner-v1';
+const DEF = {
+  mah: PLAN.cell_mah, usable: Math.round(PLAN.usable * 100), length: PLAN.length, strip: PLAN.strips[0].key,
+  wpm: PLAN.strips[0].wpm, lmw: PLAN.strips[0].lmw, bright: Math.round(PLAN.bright * 100), eff: Math.round(PLAN.boost_eff * 100),
+  opens: PLAN.opens, openS: PLAN.open_s, maxOn: PLAN.max_on, awakeMa: PLAN.awake_ma, wakeS: PLAN.wake_s,
+  checkH: PLAN.check_h, checkS: PLAN.check_s, sleep: PLAN.sleep.map((s) => s.ua),
+};
+let S;
+try { S = Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = structuredClone(DEF); }
+if (!Array.isArray(S.sleep) || S.sleep.length !== DEF.sleep.length) S.sleep = DEF.sleep.slice();
+
+for (const s of PLAN.strips) $('strip').add(new Option(s.label, s.key));
+const FIELDS = Object.keys(DEF).filter((k) => k !== 'sleep');
+PLAN.sleep.forEach((s, i) => {
+  const row = document.createElement('label');
+  row.className = 'sleep-row';
+  row.innerHTML = `<span></span><input type="number" step="0.1" min="0" id="sl${i}">`;
+  row.querySelector('span').textContent = s.what;
+  $('sleepRows').append(row);
+  row.querySelector('input').addEventListener('input', (e) => { S.sleep[i] = parseFloat(e.target.value) || 0; update(); });
+});
+function fill() {
+  for (const f of FIELDS) $(f).value = S[f];
+  S.sleep.forEach((v, i) => { $(`sl${i}`).value = v; });
+}
+for (const f of FIELDS) $(f).addEventListener('input', () => {
+  const el = $(f);
+  S[f] = el.type === 'number' ? parseFloat(el.value) : el.value;
+  if (f === 'strip') { const s = PLAN.strips.find((x) => x.key === S.strip); S.wpm = s.wpm; S.lmw = s.lmw; $('wpm').value = s.wpm; $('lmw').value = s.lmw; }
+  update();
+});
+$('reset').addEventListener('click', () => { S = structuredClone(DEF); fill(); update(); });
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('yaml').textContent); $('copy').textContent = 'Copied'; }
+  catch { $('copy').textContent = 'Select and copy'; }
+  setTimeout(() => { $('copy').textContent = 'Copy'; }, 1400);
+});
+
+// ---------- the sums: the same as closet_light.py's battery_plan() ----------
+function plan(opens = S.opens) {
+  const w = S.wpm * Math.max(0, S.length - PLAN.trim) / 1000;
+  const maxPower = Math.min(1, PLAN.boost_max_w / Math.max(w, 1e-9));
+  const b = Math.min(S.bright / 100, maxPower);
+  const ledMa = w * b / (S.eff / 100) / PLAN.cell_v * 1000;
+  const sleepUa = S.sleep.reduce((a, v) => a + v, 0);
+  const day = {
+    light: opens * S.openS / 3600 * ledMa,
+    awake: opens * (S.openS + S.wakeS) / 3600 * S.awakeMa,
+    checks: 24 / S.checkH * S.checkS / 3600 * S.awakeMa,
+    sleep: sleepUa / 1000 * 24,
+  };
+  const total = day.light + day.awake + day.checks + day.sleep;
+  return { w, maxPower, b, ledMa, sleepUa, day, total, days: S.mah * (S.usable / 100) / total,
+           lumens: w * b * S.lmw, peakA: w * maxPower / (S.eff / 100) / 3.0 };
+}
+
+const SEGS = [['light', 'The light'], ['awake', 'Awake while open'], ['checks', 'Check-ins'], ['sleep', 'Asleep']];
+function drawDay(p) {
+  let x = 0;
+  const out = [];
+  for (const [k] of SEGS) {
+    const w = 900 * p.day[k] / p.total;
+    out.push(`<rect class="seg-${k}" x="${x.toFixed(1)}" y="8" width="${Math.max(0, w - 1).toFixed(1)}" height="40" rx="4"/>`);
+    if (w > 70) out.push(`<text class="ax" x="${(x + 8).toFixed(1)}" y="64">${Math.round(100 * p.day[k] / p.total)} %</text>`);
+    x += w;
+  }
+  $('dayBar').innerHTML = out.join('');
+  $('legend').innerHTML = SEGS.map(([k, t]) => `<span><i class="seg-${k}" style="background:var(${k === 'light' ? '--accent' : k === 'awake' ? '--feed' : k === 'checks' ? '--warn' : '--muted'})"></i>${t}: ${p.day[k].toFixed(1)} mAh</span>`).join('');
+  $('dayPill').textContent = `${p.total.toFixed(1)} mAh a day`;
+}
+function drawCurve(p) {
+  const W = 900, H = 300, l = 54, r = 20, t = 16, b = 34;
+  const maxO = Math.max(20, Math.ceil(S.opens * 1.5 / 5) * 5);
+  const pts = [];
+  for (let o = 1; o <= maxO; o++) pts.push([o, plan(o).days]);
+  const top = Math.max(...pts.map((q) => q[1]), p.days) * 1.08;
+  const X = (o) => l + (o - 1) / (maxO - 1) * (W - l - r), Y = (d) => H - b - d / top * (H - t - b);
+  const out = [];
+  const step = top > 400 ? 100 : top > 150 ? 50 : top > 60 ? 20 : 10;
+  for (let d = 0; d <= top; d += step) out.push(`<line class="grid" x1="${l}" x2="${W - r}" y1="${Y(d)}" y2="${Y(d)}"/><text class="ax" x="${l - 8}" y="${Y(d) + 4}" text-anchor="end">${d}</text>`);
+  for (let o = 5; o <= maxO; o += 5) out.push(`<text class="ax" x="${X(o)}" y="${H - 12}" text-anchor="middle">${o}</text>`);
+  out.push(`<text class="ax" x="${W - r}" y="${H - 12}" text-anchor="end">openings a day</text>`);
+  out.push(`<path class="ln" d="${pts.map((q, i) => `${i ? 'L' : 'M'}${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join('')}"/>`);
+  if (S.opens >= 1 && S.opens <= maxO) out.push(`<circle class="pt" cx="${X(S.opens)}" cy="${Y(p.days)}" r="5"/>`);
+  $('curve').innerHTML = out.join('');
+  $('daysPill').textContent = `${Math.round(p.days)} days at ${S.opens} a day`;
+}
+
+function update() {
+  localStorage.setItem(KEY, JSON.stringify(S));
+  const p = plan();
+  const f0 = (v) => Math.round(v).toString();
+  const months = p.days / 30.4;
+  const cards = [
+    ['A charge lasts', `${f0(p.days)} days`, months >= 1.5 ? `about ${months.toFixed(1)} months` : `${(p.days / 7).toFixed(1)} weeks`],
+    ['A day uses', `${p.total.toFixed(1)} mAh`, `${(100 * p.day.light / p.total).toFixed(0)} % of it the light`],
+    ['The light', `≈${f0(p.lumens)} lm`, `${(p.w * p.b).toFixed(1)} W at ${f0(100 * p.b)} %`],
+    ['From the cell', `${f0(p.ledMa)} mA`, `lit, at 3.6 V · ${p.peakA.toFixed(2)} A at full, 3.0 V`],
+    ['Asleep', `${p.sleepUa.toFixed(0)} µA`, `${(p.day.sleep).toFixed(2)} mAh a day`],
+    ['Charging', `≈${(S.mah * S.usable / 100 / 100).toFixed(0)} h`, 'from flat, if the XIAO charges at 100 mA'],
+  ];
+  $('cards').innerHTML = cards.map(([k, v, s]) => `<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+  drawDay(p);
+  drawCurve(p);
+
+  const W = [];
+  const add = (cls, t) => W.push(`<li class="${cls}">${t}</li>`);
+  if (p.maxPower < 1) add('warn', `${p.w.toFixed(1)} W of strip is more than the boost module's ${PLAN.boost_max_w} W: the firmware caps it at ${f0(100 * p.maxPower)} %. Use a shorter bar or a lower-power strip.`);
+  if (S.length > PLAN.max_length) add('warn', `A ${S.length} mm bar is long for one cell. Check the closet's width, and the far clip needs the shelf under it.`);
+  if (p.days < 30) add('bad', `Under a month a charge. Turn the brightness down, shorten the bar, or check the awake current.`);
+  else if (p.days < 60) add('warn', 'Under two months a charge. The light is most of it: a lower brightness lasts longer.');
+  else add('ok', `About ${f0(p.days)} days a charge. Home Assistant's Battery low says when to charge it.`);
+  if (p.day.awake > p.day.light) add('warn', 'More charge goes on being awake than on the light. Measure the awake current: if it really is this high, check-ins and openings cost more than the light does.');
+  if (p.lumens < 80) add('warn', `≈${f0(p.lumens)} lm is dim for a closet. 150–300 lm lights a small one well.`);
+  if (S.maxOn > 15) add('warn', `A door left open keeps the light on ${S.maxOn} min: a long time on one cell.`);
+  $('warns').innerHTML = W.join('');
+
+  $('yaml').textContent = ['substitutions:', `  brightness: "${(Math.round(100 * p.b) / 100).toFixed(2)}"`, `  max_power: "${f0(100 * p.maxPower)}%"`,
+    `  max_on: "${S.maxOn}min"`, `  check_in: "${S.checkH}h"`].join('\n');
+}
+
+fill();
+update();
+</script>
+</body>
+</html>

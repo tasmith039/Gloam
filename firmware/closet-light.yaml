@@ -1,0 +1,23 @@
+# Closet light (hardware/closet-light): a battery light with a door contact, asleep between openings. Thread only,
+# as an end device. It needs a Thread border router in reach: a Gloam spotlight set up as one, or one you have.
+#
+# Set up for the battery planner's default: a 300 mm bar of 8 W/m 5 V COB strip at 70 %, a 3000 mAh 18650, six
+# openings a day. Put the planner's substitutions in for yours.
+#
+# The first time, flash it over USB (esphome run closet-light.yaml) with the door open or the contact unplugged:
+# after a power-up it stays awake for 5 minutes, so Home Assistant can find it. After that, turn on Stay awake in
+# Home Assistant before an update over the air.
+
+substitutions:
+  name: closet-light
+  friendly_name: Closet Light
+  api_key: !secret closet_light_api_key
+  brightness: "0.7"
+  max_power: "100%"
+  max_on: 5min
+  check_in: 12h
+
+packages:
+  base: !include packages/base.yaml
+  network: !include packages/thread.yaml
+  closet: !include packages/closet.yaml

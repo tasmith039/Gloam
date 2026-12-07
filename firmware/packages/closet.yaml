@@ -1,0 +1,203 @@
+# The closet light (hardware/closet-light): a battery light that sleeps until its door opens.
+#
+# The XIAO spends its life in deep sleep. The door contact (MC-38 on D1, a 1 MΩ pull-up on the board) is closed
+# while the door is shut, which holds D1 low. The door opening lets D1 go high, which wakes the XIAO: the light
+# comes on first, then it joins Thread and reports. When the door shuts the light fades out, it reports that, and
+# it sleeps again. A door left open turns the light off after max_on, and the XIAO sleeps until the door shuts
+# (INVERT_WAKEUP). A timer wakes it every check_in to report the battery.
+#
+# Pins: D0 the battery divider (1 MΩ + 1 MΩ), D1 the door, D2 Q1 (the boost module's ground), D3 Q2 (the strip).
+# The device file sets name, friendly_name and api_key, and can set any of the substitutions below; the battery
+# planner gives them.
+
+substitutions:
+  brightness: "0.7"                 # the light's brightness when the door opens, until it's changed in Home Assistant
+  max_power: "100%"                 # caps the strip, if it's more than the boost module's 3 W
+  max_on: 5min                      # a door left open: the light goes off after this
+  check_in: 12h                     # wakes this often to report the battery
+  report_for: 4s                    # stays up this long after the door shuts, so Home Assistant hears it
+
+esphome:
+  on_boot:
+    - priority: 600                 # the door sensor is set up by now; the network isn't, and needn't be
+      then:
+        - if:
+            condition:
+              binary_sensor.is_on: door
+            then:
+              - script.execute: door_opened      # woken by the door: light first
+            else:
+              - script.execute: check_in         # woken by the timer, or just powered up
+
+api:
+  reboot_timeout: 0s                # it's asleep most of the time: never reboot for want of Home Assistant
+
+openthread:
+  device_type: MTD                  # an end device: it sleeps, so it can't route for the others
+
+deep_sleep:
+  id: sleeper
+  sleep_duration: ${check_in}
+  wakeup_pin:
+    number: D1
+    allow_other_uses: true
+  wakeup_pin_mode: INVERT_WAKEUP    # if the door's still open when it sleeps, wake when it shuts instead
+
+power_supply:
+  - id: boost_power
+    pin: D2                         # Q1: the boost module draws nothing while the light is off
+    enable_time: 20ms
+    keep_on_time: 1s
+
+output:
+  - platform: ledc
+    id: strip_pwm
+    pin: D3                         # Q2
+    frequency: 2000Hz
+    power_supply: boost_power
+    max_power: ${max_power}
+
+light:
+  - platform: monochromatic
+    id: strip
+    name: Light
+    output: strip_pwm
+    restore_mode: ALWAYS_OFF
+    default_transition_length: 400ms
+    on_state:
+      - lambda: |-
+          // the brightness someone sets in Home Assistant while it's on is the one it comes on at next time
+          if (id(strip).remote_values.is_on())
+            id(door_brightness) = id(strip).remote_values.get_brightness();
+
+globals:
+  - id: door_brightness
+    type: float
+    restore_value: true             # kept in flash, so it survives deep sleep
+    initial_value: ${brightness}
+
+binary_sensor:
+  - platform: gpio
+    id: door
+    name: Door
+    device_class: door
+    pin:
+      number: D1
+      mode: INPUT                   # the 1 MΩ pull-up is on the board: the internal one would cost 70 µA
+      allow_other_uses: true
+    filters:
+      - delayed_on_off: 30ms
+    on_press:
+      - script.execute: door_opened
+    on_release:
+      - script.execute: door_shut
+  - platform: template
+    name: Battery low
+    device_class: battery
+    lambda: return id(battery_level).state < 20;
+
+sensor:
+  - platform: adc
+    id: battery_v
+    name: Battery
+    pin: D0
+    attenuation: 12db
+    samples: 8
+    update_interval: 60s
+    accuracy_decimals: 2
+    entity_category: diagnostic
+    filters:
+      - multiply: 2.0               # the 1 MΩ + 1 MΩ divider
+    on_value:
+      - component.update: battery_level
+  - platform: template
+    id: battery_level
+    name: Battery level
+    unit_of_measurement: "%"
+    device_class: battery
+    accuracy_decimals: 0
+    update_interval: never
+    lambda: |-
+      // a Li-ion cell's resting voltage against its charge, near enough
+      const float v = id(battery_v).state;
+      const float pts[][2] = {{3.30, 0}, {3.50, 8}, {3.60, 20}, {3.70, 40}, {3.80, 58},
+                              {3.90, 72}, {4.00, 84}, {4.10, 95}, {4.15, 100}};
+      if (isnan(v)) return NAN;
+      if (v <= pts[0][0]) return 0.0f;
+      for (int i = 1; i < 9; i++)
+        if (v < pts[i][0])
+          return pts[i - 1][1] + (v - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]) * (pts[i][1] - pts[i - 1][1]);
+      return 100.0f;
+
+switch:
+  - platform: template
+    id: stay_awake
+    name: Stay awake                # for an update over the air; turn it off after
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    entity_category: config
+    on_turn_off:
+      - if:
+          condition:
+            binary_sensor.is_off: door
+          then:
+            - script.execute: go_to_sleep
+
+script:
+  - id: door_opened
+    mode: restart
+    then:
+      - script.stop: door_shut
+      - script.stop: check_in
+      - light.turn_on:
+          id: strip
+          brightness: !lambda return id(door_brightness);
+          transition_length: 400ms
+      - component.update: battery_v
+      - delay: ${max_on}
+      - light.turn_off:
+          id: strip
+          transition_length: 1s
+      - delay: 1500ms
+      - script.execute: go_to_sleep        # wakes again when the door shuts
+  - id: door_shut
+    mode: restart
+    then:
+      - script.stop: door_opened
+      - light.turn_off:
+          id: strip
+          transition_length: 1s
+      - delay: ${report_for}
+      - script.execute: go_to_sleep
+  - id: check_in
+    mode: single
+    then:
+      - if:
+          condition:
+            # powered up or reset, not woken from sleep: stay up for a while, so it can be added to Home Assistant
+            lambda: return esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_UNDEFINED;
+          then:
+            - delay: 5min
+      - wait_until:
+          condition:
+            api.connected:
+          timeout: 40s
+      - component.update: battery_v
+      - delay: ${report_for}
+      - if:
+          condition:
+            binary_sensor.is_off: door
+          then:
+            - script.execute: go_to_sleep
+  - id: go_to_sleep
+    mode: single
+    then:
+      - if:
+          condition:
+            or:
+              - switch.is_on: stay_awake
+              - light.is_on: strip
+          then:
+            - logger.log: "Staying awake"
+          else:
+            - deep_sleep.enter: sleeper    # deep_sleep.prevent wouldn't stop this, so the check is here
