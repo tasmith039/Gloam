@@ -1,0 +1,56 @@
+# Eave lights: one long chain of 12 V WS2811 bullets under the soffit, its data through the control board's
+# 74HCT125 (hardware/eave-lights). The device file sets the chain's length and the supply's budget, and adds a
+# partition for each run, so each side of the house is a light of its own in Home Assistant. The run planner
+# (hardware/eave-lights/out/run_planner.html) writes those lines.
+
+substitutions:
+  signal_pin: D0                    # XIAO pad wired to the board's 74HCT125
+  pixel_count: "100"
+  pixel_colors: RGB                 # if red shows as green or blue, try GRB or BRG
+  channel_watts: "20.0"             # one colour at full on every point: 0.2 W x pixel_count for the bullets
+  max_watts: "80"                   # the supply's budget at the cap: 80 % of its rating, less the board
+
+esphome:
+  includes:
+    - packages/power_cap.h
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: eave
+    name: None                      # the whole chain takes the device's name
+    pin: ${signal_pin}
+    chipset: WS2811
+    num_leds: ${pixel_count}
+    channel_colors: ${pixel_colors}
+    restore_mode: RESTORE_DEFAULT_OFF
+    default_transition_length: 1s
+    on_state:
+      - lambda: spotlight::cap_power(id(eave), ${channel_watts}, 3, ${max_watts});
+    effects:
+      - addressable_rainbow:
+      - addressable_color_wipe:
+          name: Holiday wipe
+          colors:
+            - red: 100%
+              green: 0%
+              blue: 0%
+              num_leds: 3
+            - red: 0%
+              green: 100%
+              blue: 0%
+              num_leds: 3
+            - red: 100%
+              green: 100%
+              blue: 100%
+              num_leds: 3
+      - addressable_color_wipe:
+          name: Colour wipe
+      - addressable_scan:
+          name: Scan
+          scan_width: 3
+      - addressable_twinkle:
+      - addressable_random_twinkle:
+      - addressable_fireworks:
+      - addressable_flicker:
+          name: Candle
+      - pulse:

@@ -1,0 +1,69 @@
+# Shared by every light: the XIAO ESP32-C6, the Home Assistant API, OTA updates and
+# diagnostics. The device file sets `name`, `friendly_name` and `api_key` (its own secret in
+# secrets.yaml), and adds a network package (thread.yaml or border_router.yaml)
+# and a light package (rgbw.yaml, ww.yaml or pixel.yaml).
+
+substitutions:
+  antenna: ALWAYS_OFF               # ALWAYS_ON switches to an antenna on the XIAO's u.FL connector
+  ota_plaintext: "false"            # "true" only for a board's first install over stock firmware (ESPHome Web),
+                                    # which can't take an encrypted upload; set it back afterwards
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  min_version: 2026.11.0            # border router mode needs 2026.11
+
+esp32:
+  board: seeed_xiao_esp32c6
+  framework:
+    type: esp-idf                   # Thread needs ESP-IDF
+
+logger:
+
+api:
+  encryption:
+    key: ${api_key}
+
+ota:
+  - platform: esphome
+    encryption:                     # uses the api key
+      allow_plaintext_upload: ${ota_plaintext}
+
+safe_mode:
+
+network:
+  enable_ipv6: true                 # Thread is IPv6 only
+
+switch:
+  # The XIAO's antenna switch. GPIO3 low powers it; GPIO14 picks the antenna
+  # (low = the built-in ceramic one).
+  - platform: gpio
+    id: rf_switch_power
+    pin: RF_SWITCH_EN
+    restore_mode: ALWAYS_OFF
+    internal: true
+  - platform: gpio
+    id: rf_antenna_select
+    pin: RF_ANT_SELECT
+    restore_mode: ${antenna}
+    internal: true
+
+sensor:
+  - platform: internal_temperature
+    name: Board temperature
+    entity_category: diagnostic
+  - platform: openthread_info
+    parent_average_rssi:
+      name: Thread signal           # to the light it relays through; blank on a router
+      entity_category: diagnostic
+
+text_sensor:
+  - platform: openthread_info
+    role:
+      name: Thread role             # leader, router or child
+      entity_category: diagnostic
+
+button:
+  - platform: restart
+    name: Restart
+    entity_category: config

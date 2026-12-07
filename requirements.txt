@@ -1,0 +1,5 @@
+# The enclosure models (hardware/*/*.py). Python 3.11 or newer.
+manifold3d>=3.5
+numpy>=2.0
+matplotlib>=3.9    # text outlines and section drawings
+pyvista>=0.44      # preview renders

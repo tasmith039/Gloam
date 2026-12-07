@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><!--TITLE--></title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* VOICE: the board's circuit read out loud, a block at a time, by someone who drew it by hand
+   IDEA: a drafted schematic sheet: power flows left to right, the XIAO in the middle, the outputs on the right
+   PICTURE: the schematic itself, large; pick a part, a wire or a signal and it lights while the rest steps back
+   COLOUR and TYPE: mask green strip, ink on paper, one amber highlight (signal colours on the signal page); IBM Plex
+   LAYOUT: green strip; the sheet left and sticky, the blocks or signals right; stacked under 900px */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f2f2ee,#101311);--surface:light-dark(#ffffff,#171b19);--ink:light-dark(#17201a,#e5eae6);
+  --muted:light-dark(#56615a,#9ba79f);--rule:light-dark(#d9dcd5,#29302c);--paper:light-dark(#fbfbf8,#141815);
+  --wire:light-dark(#3d4a42,#b7c2bb);--grid:light-dark(#ecece6,#1c211e);
+  --mask:#1d5a37;--mask-ink:#f4f3ec;--hl:#e0920a;--hl-ink:#1d1504;--sig:#e0920a;--sig-ink:#1d1504;
+  --sans:"IBM Plex Sans",system-ui,sans-serif;--cond:"IBM Plex Sans Condensed","Arial Narrow",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--sig);outline-offset:2px}
+.strip{background:var(--mask);color:var(--mask-ink);padding:18px max(3vw,16px) 16px}
+.strip h1{font:600 clamp(26px,3.2vw,38px)/1.05 var(--cond);margin:0;text-wrap:balance}
+.strip p{margin:6px 0 0;font-size:15px;opacity:.86}
+.wrap{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);align-items:start}
+.stage{position:sticky;top:84px;height:calc(100vh - 84px);display:flex;flex-direction:column;background:var(--paper)}
+@media(min-width:901px){.strip{position:sticky;top:0;z-index:5;height:84px;overflow:hidden}}
+.fig{position:relative;flex:1;overflow:auto;padding:8px}
+#sch{display:block;width:100%;height:100%;min-width:760px}
+.card{position:absolute;left:12px;bottom:12px;max-width:min(400px,calc(100% - 24px));background:var(--surface);
+  border:1px solid var(--rule);border-radius:6px;padding:10px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 18px rgb(0 0 0/.12)}
+.card b{font-family:var(--mono)}
+.card .m{color:var(--muted)}
+.tools{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:10px 14px;border-top:1px solid var(--rule);background:var(--bg)}
+.tools p{margin:0;font-size:13px;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:6px;overflow:hidden;background:var(--surface)}
+.seg button{min-height:44px;padding:0 14px;border:0;background:none;cursor:pointer;font-size:14px}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed=true]{background:var(--mask);color:var(--mask-ink)}
+.panel{padding:18px clamp(16px,2.4vw,32px) 56px;border-left:1px solid var(--rule);background:var(--surface);min-height:100vh}
+.k{margin:0;font-size:13px;color:var(--muted)}
+h2{font:600 clamp(24px,2.4vw,30px)/1.1 var(--cond);margin:4px 0 6px}
+.what{margin:0 0 14px;max-width:62ch}
+.list{list-style:none;margin:0 0 18px;padding:0;border-top:1px solid var(--rule)}
+.list li{border-bottom:1px solid var(--rule)}
+.list button{width:100%;display:grid;grid-template-columns:2em minmax(0,1fr);gap:8px;text-align:left;border:0;background:none;
+  cursor:pointer;padding:10px 6px;line-height:1.45}
+.list .n{font:600 13px/1.9 var(--mono);color:var(--muted)}
+.list b{font-weight:600}
+.list .sub{display:block;margin-top:4px;font:500 12px/1.3 var(--mono);color:var(--muted)}
+.list button[aria-pressed=true]{background:color-mix(in srgb,var(--sig) 15%,transparent)}
+.list button[aria-pressed=true] .n{color:var(--sig)}
+.sigs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:0 0 20px;padding:0;list-style:none}
+.sigs button{width:100%;min-height:44px;display:flex;align-items:center;gap:10px;padding:0 12px;border:1px solid var(--rule);
+  border-radius:6px;background:var(--surface);cursor:pointer;text-align:left;font-size:14px;font-weight:500}
+.sigs i{width:14px;height:14px;border-radius:50%;flex:none}
+.sigs button[aria-pressed=true]{border-color:var(--sig);box-shadow:inset 0 0 0 1px var(--sig);background:color-mix(in srgb,var(--sig) 12%,var(--surface))}
+.refs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}
+.ref{font:600 13px/1 var(--mono);padding:7px 9px;border-radius:4px;background:color-mix(in srgb,var(--sig) 16%,var(--surface));
+  border:1px solid color-mix(in srgb,var(--sig) 45%,var(--rule));cursor:pointer;min-height:32px}
+.ref[aria-pressed=true]{background:var(--sig);color:var(--sig-ink);border-color:var(--sig)}
+.hint{margin:16px 0 0;color:var(--muted);font-size:14px;max-width:62ch}
+a{color:inherit}
+/* the drawing */
+#sch text{font-family:var(--sans);fill:var(--ink)}
+#sch .ref{font:600 13px var(--mono)}
+#sch .val{font-size:11px;fill:var(--muted)}
+#sch .pin{font:500 10.5px var(--mono)}
+#sch .num{font:500 9px var(--mono);fill:var(--muted)}
+#sch .rail{font:600 11px var(--mono)}
+#sch .pm{font-size:12px;font-weight:600}
+#sch .s{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+#sch .fill{fill:var(--ink)}
+#sch .fillbg{fill:var(--paper)}
+#sch .shunt rect{fill:none;stroke:var(--muted);stroke-width:1.4;stroke-dasharray:3 2}
+#sch .w{stroke:var(--wire);stroke-width:1.8;stroke-linecap:round}
+#sch .j{fill:var(--wire)}
+#sch .hit{fill:transparent;cursor:pointer}
+#sch .w,#sch .flag{cursor:pointer}
+#sch .w,#sch .j,#sch .p,#sch .flag{transition:opacity .2s}
+#sch.dim .w:not(.on),#sch.dim .j:not(.on),#sch.dim .flag:not(.on){opacity:.18}
+#sch.dim .p:not(.on){opacity:.28}
+#sch .w.on{stroke:var(--sig);stroke-width:3.2}
+#sch .j.on{fill:var(--sig)}
+#sch .flag.on .s{stroke:var(--sig);stroke-width:2.4}
+#sch .flag.on text{fill:var(--sig)}
+#sch .p.on .s{stroke:var(--sig)}
+#sch .p.on .fill{fill:var(--sig)}
+#sch .p.sel .fillbg{fill:color-mix(in srgb,var(--sig) 14%,var(--paper))}
+#sch .dot{fill:var(--sig);stroke:var(--paper);stroke-width:1.2}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.stage{position:relative;top:auto;height:auto}
+  .fig{height:auto}.panel{border-left:0;min-height:0}}
+</style>
+</head>
+<body>
+<header class="strip">
+  <h1 id="h1"></h1>
+  <p id="sub"></p>
+</header>
+<main class="wrap">
+  <section class="stage" aria-label="The schematic">
+    <div class="fig" id="fig">
+<!--SVG-->
+      <div class="card" id="card" hidden></div>
+    </div>
+    <div class="tools" id="tools">
+      <p id="tip">Click a part or a wire. Rail labels (+12V, +5V, +3V3) and ground symbols with the same name are joined.</p>
+    </div>
+  </section>
+  <section class="panel" id="panel"></section>
+</main>
+<script>
+{
+const MODE = /*MODE*/, D = /*DATA*/null
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c])
+const $ = id => document.getElementById(id), sch = $("sch")
+const NET = Object.fromEntries(D.nets.map(n => [n.key, n]))
+const BLOCKS = D.blocks, M = D.meta
+const links = ls => ls.map(l => `<a href="${esc(l.url)}">${esc(l.label)}</a>`).join(" and ")
+const S = {block: null, part: null, net: null, sig: D.signals.some(x => x.id === "data") ? "data" : D.signals[0].id, hop: null, ref: null}
+
+function light(nets, refs, color) {
+  document.documentElement.style.setProperty("--sig", color || "#e0920a")
+  const lum = c => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255); return .2126 * r + .7152 * g + .0722 * b }
+  document.documentElement.style.setProperty("--sig-ink", lum(color || "#e0920a") > .5 ? "#1d1504" : "#fff")
+  const N = new Set(nets), R = new Set(refs), any = N.size || R.size
+  sch.classList.toggle("dim", !!any)
+  for (const el of sch.querySelectorAll("[data-net]")) el.classList.toggle("on", N.has(el.dataset.net))
+  for (const el of sch.querySelectorAll(".p")) el.classList.toggle("on", R.has(el.dataset.ref))
+}
+function card(html) { const c = $("card"); c.hidden = !html; c.innerHTML = html || "" }
+function partCard(ref, pinsOn) {
+  const p = D.info[ref] || {label: ref, spec: "", note: ""}
+  const nets = D.nets.filter(n => n.ports.some(q => q.split(".")[0] === ref))
+  return `<b>${esc(ref)}</b> · ${esc(p.label)}<br><span class="m">${esc(p.spec)}</span><br>${esc(p.note)}`
+    + (pinsOn ? `<br><span class="m">On this signal: ${esc(pinsOn)}</span>` : `<br><span class="m">Joins: ${esc(nets.map(n => n.name).join(", "))}</span>`)
+}
+function netCard(k) {
+  const n = NET[k]
+  return `<b>${esc(n.name)}</b><br><span class="m">${n.ports.length} pins:</span> ${esc(n.ports.join(", "))}`
+}
+
+// ---------------------------------------------------------------- schematic mode
+function renderSchematic() {
+  const b = S.block === null ? null : BLOCKS[S.block]
+  $("panel").innerHTML = `<p class="k">How it works</p><h2>Block by block</h2>
+    <p class="what">${esc(M.intro)} Pick a block, or click any part or wire in the drawing.</p>
+    <ol class="list">${BLOCKS.map((x, i) => `<li><button data-block="${i}" aria-pressed="${S.block === i}"><span class="n">${i + 1}</span><span><b>${esc(x.name)}</b><br>${esc(x.say)}<span class="sub">${x.refs.join(" ")}</span></span></button></li>`).join("")}</ol>
+    <p class="hint">Also see ${links(M.links)}. ${esc(M.note)}</p>`
+  if (S.part) { light(D.nets.filter(n => n.ports.some(q => q.split(".")[0] === S.part)).map(n => n.key), [S.part]); card(partCard(S.part)) }
+  else if (S.net) { light([S.net], [...new Set(NET[S.net].ports.map(q => q.split(".")[0]))]); card(netCard(S.net)) }
+  else if (b) { light(D.nets.filter(n => n.name !== "Ground" && n.ports.some(q => b.refs.includes(q.split(".")[0]))).map(n => n.key), b.refs); card(`<b>${esc(b.name)}</b><br>${esc(b.say)}`) }
+  else { light([], []); card("") }
+}
+
+// ---------------------------------------------------------------- signals mode
+const pool = []
+function renderSignals() {
+  const s = D.signals.find(x => x.id === S.sig)
+  $("panel").innerHTML = `<p class="k">Pick a signal</p>
+    <ul class="sigs">${D.signals.map(x => `<li><button data-sig="${x.id}" aria-pressed="${x.id === S.sig}"><i style="background:${x.color}"></i>${esc(x.name)}</button></li>`).join("")}</ul>
+    <h2>${esc(s.name)}</h2><p class="what">${esc(s.what)}</p>
+    <p class="k">Hop by hop: pick one to light just that stretch</p>
+    <ol class="list">${s.hops.map((h, i) => `<li><button data-hop="${i}" aria-pressed="${S.hop === i}"><span class="n">${i + 1}</span><span>${esc(h.say)}<span class="sub">${esc(h.nets.map(k => NET[k].name).join(" · "))} → ${esc(h.refs.join(" "))}</span></span></button></li>`).join("")}</ol>
+    <p class="k">Parts it touches</p>
+    <div class="refs">${(S.hop === null ? s.refs : s.hops[S.hop].refs).map(r => `<button class="ref" data-ref="${r}" aria-pressed="${S.ref === r}">${esc(r)}</button>`).join("")}</div>
+    <p class="hint">The dots move the way current or data flows, away from each hop's source. A rail label (+12V, +5V) joins
+    every other label with its name, so a signal can jump across the sheet there. Also see ${links(M.sigLinks)}.</p>`
+  const hops = S.hop === null ? s.hops : [s.hops[S.hop]]
+  const refs = S.ref ? [S.ref] : [...new Set(hops.flatMap(h => h.refs))]
+  light(hops.flatMap(h => h.nets), refs, s.color)
+  if (S.ref) {
+    const pinsOn = [...new Set(hops.flatMap(h => h.nets).flatMap(k => NET[k].ports).filter(q => q.split(".")[0] === S.ref).map(q => q.split(".")[1]))].join(", ")
+    card(partCard(S.ref, pinsOn))
+  } else card("")
+  window.FLOW = hops.flatMap(h => h.segs)
+}
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches, GAP = 26, SPEED = 60
+function frame(t) {
+  const segs = window.FLOW || [], g = $("flow"), ph = still ? GAP / 2 : (t / 1000 * SPEED) % GAP
+  let i = 0
+  for (const [x1, y1, x2, y2, d1, d2] of segs) {
+    const L = d2 - d1
+    for (let d = Math.ceil((d1 - ph) / GAP) * GAP + ph; d <= d2; d += GAP) {
+      const k = L > 1e-6 ? (d - d1) / L : 0
+      let c = pool[i]
+      if (!c) { c = document.createElementNS("http://www.w3.org/2000/svg", "circle"); c.setAttribute("r", "3.6"); c.setAttribute("class", "dot"); g.append(c); pool.push(c) }
+      c.setAttribute("cx", (x1 + (x2 - x1) * k).toFixed(1)); c.setAttribute("cy", (y1 + (y2 - y1) * k).toFixed(1)); c.style.display = ""
+      i++
+    }
+  }
+  for (; i < pool.length; i++) pool[i].style.display = "none"
+  if (!still) requestAnimationFrame(frame)
+}
+
+// ---------------------------------------------------------------- events
+const render = () => MODE === "signals" ? renderSignals() : renderSchematic()
+document.addEventListener("click", e => {
+  const b = e.target.closest("button")
+  if (b) {
+    if (b.dataset.block !== undefined) { const i = +b.dataset.block; S.block = S.block === i ? null : i; S.part = S.net = null }
+    else if (b.dataset.sig) { S.sig = b.dataset.sig; S.hop = S.ref = null }
+    else if (b.dataset.hop !== undefined) { const i = +b.dataset.hop; S.hop = S.hop === i ? null : i; S.ref = null }
+    else if (b.dataset.ref) S.ref = S.ref === b.dataset.ref ? null : b.dataset.ref
+    else return
+    return render()
+  }
+  if (!e.target.closest("#sch")) return
+  const p = e.target.closest(".p"), w = e.target.closest("[data-net]")
+  if (MODE === "signals") { if (p) { S.ref = S.ref === p.dataset.ref ? null : p.dataset.ref; render() } return }
+  if (p) { S.part = S.part === p.dataset.ref ? null : p.dataset.ref; S.net = null }
+  else if (w) { S.net = S.net === w.dataset.net ? null : w.dataset.net; S.part = null }
+  else { S.part = S.net = null; S.block = null }
+  render()
+})
+$("h1").textContent = MODE === "signals" ? M.sigTitle : M.title
+$("sub").textContent = MODE === "signals" ? M.sigSub : M.sub
+if (MODE === "signals") {
+  $("tip").textContent = "Pick a signal on the right. Click a part to see which of its pins the signal uses."
+  requestAnimationFrame(frame)
+}
+render()
+}
+</script>
+</body>
+</html>

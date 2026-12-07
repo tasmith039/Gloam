@@ -1,0 +1,20 @@
+[
+ {"id": "in", "name": "12 V in", "color": "#e5484d", "what": "The light's cable, through the fuse and the bridge to the 12 V rail and on to the pixels.", "hops": [
+  {"at": ["J1.POS"], "from": ["J1.POS"], "say": "The cable's + wire comes up through the card into I2 and goes through F1, the polyfuse, which trips on a short."},
+  {"at": ["F1.OUT"], "from": ["F1.OUT"], "say": "Fused, it meets the bridge: D1's anode and D3's cathode."},
+  {"at": ["J1.NEG"], "from": ["J1.NEG"], "say": "The cable's − wire comes up into H9, the bridge's other input. Either wire can be the + one: the bridge sorts it out."},
+  {"at": ["U1.VIN"], "from": ["D1.K", "D2.K"], "say": "The bridge's + side is the 12 V rail. C1 smooths it, U1 takes it, and it goes back down through the card at A9 to the pixels."}
+ ]},
+ {"id": "v5", "name": "5 V", "color": "#f2a20c", "what": "U1's 5 V, for the level shifter and the XIAO.", "hops": [
+  {"at": ["U1.VOUT"], "from": ["U1.VOUT"], "say": "U1, the R-78E, makes 5 V. It runs along the 5 V bus to U3 (C2 decouples it there) and down through the card at B8 to the XIAO's 5V pin. U3's unused gates 3 and 4 are tied to it."}
+ ]},
+ {"id": "data", "name": "Pixel data", "color": "#3e8ef7", "what": "The XIAO's D0, lifted to 5 V and sent down the string.", "hops": [
+  {"at": ["U2.D0"], "from": ["U2.D0"], "say": "The XIAO sends the pixel data on D0, at 3.3 V. Its wire comes up through the card into J16, U3's input 1A."},
+  {"at": ["U3.1Y"], "from": ["U3.1Y"], "say": "U3's gate 1 sends it on at 5 V, which the pixels read reliably."},
+  {"at": ["R1.2"], "from": ["R1.2"], "say": "Through R1 (330 Ω), and down through the card at I10 to the first pixel's data in."},
+  {"at": ["P1.DOUT", "P2.DOUT", "P3.DOUT", "P4.DOUT"], "from": ["P1.DOUT", "P2.DOUT", "P3.DOUT", "P4.DOUT"], "say": "Each pixel keeps its own colour and passes the rest on, P1 to P5."}
+ ]},
+ {"id": "gnd", "name": "Ground", "color": "#8b8d98", "what": "The return for everything.", "hops": [
+  {"at": ["U1.GND"], "from": ["D3.A", "D4.A"], "say": "Ground is the bridge's − side. C1, U1, C2, U3 (and its unused gate 2), the XIAO and the pixels all return to it, along the ground bus and the strips."}
+ ]}
+]

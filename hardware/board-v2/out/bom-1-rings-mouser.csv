@@ -1,0 +1,22 @@
+Mfr Part Number,Manufacturer,Mouser Part Number,Quantity,Description,Customer Part Number
+1755736,Phoenix Contact,,1,"Pluggable header, 2-pos, 5.08 mm, vertical",SPOT-V2 J1
+1757019,Phoenix Contact,,1,"Plug for J1, 2-pos, 5.08 mm, screw",SPOT-V2 J1
+MF-R075,Bourns,,1,"PTC resettable fuse, 0.75 A hold, 1.5 A trip, radial",SPOT-V2 F1
+1N5819,STMicroelectronics,511-1N5819,5,"Schottky diode, 40 V, 1 A, DO-41",SPOT-V2 D1 D2 D3 D4 D6
+P6KE20CA,Littelfuse,,1,"TVS diode, 600 W, bidirectional, 17.1 V standoff, DO-15",SPOT-V2 D5
+EEU-FR1E471,Panasonic,,1,"Electrolytic, 470 uF 25 V, 105 C, 10 x 12.5 mm, 5 mm leads",SPOT-V2 C1
+EEU-FR1E331,Panasonic,,1,"Electrolytic, 330 uF 25 V, 105 C, 8 x 11.5 mm, 3.5 mm leads",SPOT-V2 C3
+C322C104K5R5TA,KEMET,,2,"Ceramic, 100 nF 50 V X7R, 5.08 mm leads",SPOT-V2 C2 C4
+MBB02070C6800FC100,Vishay,,1,"Resistor, 680 ohm 1 %, 0.6 W metal film, 0207",SPOT-V2 R1
+BAT43-TAP,Vishay,,1,"Schottky diode, 30 V, 200 mA, DO-35 glass",SPOT-V2 D7
+RNF14FTD10K0,Stackpole Electronics,,1,"Resistor, 10 kohm 1 %, 1/4 W metal film",SPOT-V2 R2
+CF14JT10K0,Stackpole Electronics,,1,"Resistor, 10 kohm 5 %, 1/4 W",SPOT-V2 R4
+TSR 2-2450N,TRACO Power,,1,"Switching regulator, 5 V 2 A, 7805 pinout, SIP-3",SPOT-V2 U1
+SN74HCT125N,Texas Instruments,,1,"Quad buffer 74HCT125, DIP-14",SPOT-V2 U2
+113991254,Seeed Technology,,1,Seeed XIAO ESP32-C6,SPOT-V2 U3
+PPTC071LFBN-RC,Sullins Connector Solutions,,2,"Female header, 7-pos, 2.54 mm, 8.5 mm tall",SPOT-V2 U3
+1715734,Phoenix Contact,,1,"Screw terminal block, 3-pos, 5.08 mm",SPOT-V2 J2
+B2B-XH-A(LF)(SN),JST Sales America,,1,"JST XH header, 2-pos, 2.5 mm, vertical",SPOT-V2 J3
+XHP-2,JST Sales America,,1,"JST XH housing, 2-pos",SPOT-V2 J3
+SXH-001T-P0.6,JST Sales America,,6,"JST XH crimp contact, 28-22 AWG",SPOT-V2 J3
+215274-3607,Molex,538-215274-3607,1,"NTC thermistor, 10k 1 %, B 3964, epoxy bead, 100 mm cable",SPOT-V2 NTC

@@ -1,0 +1,25 @@
+# WW ring: a plain 12 V warm-white ring, dimmed by the TN0702 MOSFET on its - lead. The
+# XIAO's PWM reaches the MOSFET gate through a spare 74HCT125 gate, at 5 V.
+
+substitutions:
+  signal_pin: D0                    # XIAO pad wired to the driver board
+  ww_max_power: 100%                # set to 2 W / your ring's watts (a 3 W ring: 67%)
+
+output:
+  - platform: ledc
+    id: ring_pwm
+    pin: ${signal_pin}
+    frequency: 20kHz                # above hearing, so the ring doesn't whine
+    max_power: ${ww_max_power}
+
+light:
+  - platform: monochromatic
+    id: spot
+    name: None                      # the light takes the device's name
+    output: ring_pwm
+    restore_mode: RESTORE_DEFAULT_OFF
+    effects:
+      - pulse:
+      - flicker:
+          name: Candle
+          intensity: 6%

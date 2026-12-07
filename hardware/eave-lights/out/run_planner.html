@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eave Lights · Run Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root {
+  --bg: #eef0ea; --panel: #f8f9f5; --fg: #1b201c; --muted: #5b645c; --line: #d5dad0; --chip: #e2e6dc;
+  --accent: #9c5b19; --accent-ink: #fff; --ok: #2f7d4f; --warn: #b7791f; --bad: #b3261e; --feed: #2f6fb3;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #101411; --panel: #151a16; --fg: #e4e8e1; --muted: #98a197; --line: #273029; --chip: #1e2520;
+    --accent: #e39d4c; --accent-ink: #1b1207; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #101411; --panel: #151a16; --fg: #e4e8e1; --muted: #98a197; --line: #273029; --chip: #1e2520;
+    --accent: #e39d4c; --accent-ink: #1b1207; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font-body); }
+.wrap { display: grid; grid-template-columns: 360px minmax(0, 1fr); min-height: 100vh; }
+aside { background: var(--panel); border-right: 1px solid var(--line); padding: 24px 22px 40px; display: grid; gap: 18px; align-content: start; }
+main { padding: 26px 28px 60px; display: grid; gap: 22px; align-content: start; min-width: 0; }
+.eyebrow { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font: 600 28px/1.1 var(--font-display); letter-spacing: -0.01em; }
+h2 { margin: 0 0 10px; font: 600 16px/1.2 var(--font-display); }
+h3 { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { margin: 8px 0 0; color: var(--muted); }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
+legend { padding: 0; margin-bottom: 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+label.f { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 10px; align-items: center; font-size: 13px; }
+label.f small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+input, select { font: 400 13px var(--font-mono); padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 100%; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.runs { display: grid; gap: 6px; }
+.run { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; align-items: center; }
+.run select { grid-column: 1 / 4; }
+.runs .hd { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; font-size: 11px; color: var(--muted); }
+.run + .run { border-top: 1px dashed var(--line); padding-top: 6px; }
+button { font: 500 13px/1 var(--font-body); padding: 8px 11px; border-radius: 7px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); cursor: pointer; }
+button.x { padding: 6px 0; width: 28px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.card .k { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.card .v { font: 600 24px/1.15 var(--font-display); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.card .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+section.ctl { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 14px; min-width: 0; }
+.ctl-h { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.ctl-h h2 { margin: 0; }
+.pill { font: 500 12px/1 var(--font-mono); padding: 5px 8px; border-radius: 999px; background: var(--chip); color: var(--fg); }
+.pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+svg.strip { width: 100%; height: auto; display: block; }
+svg .axis { stroke: var(--line); }
+svg .chain { stroke: var(--fg); stroke-width: 2; }
+svg .run-b { stroke: var(--muted); stroke-dasharray: 3 3; }
+svg .lbl { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg .lbl.f { fill: var(--feed); }
+svg .volt { fill: none; stroke: var(--accent); stroke-width: 2; }
+svg .lim { stroke: var(--bad); stroke-dasharray: 5 4; }
+svg .feed { fill: var(--feed); }
+svg .feedline { stroke: var(--feed); stroke-width: 1.5; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { font: 500 11px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+td.n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.warns { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.warns li.bad::marker { color: var(--bad); } .warns li.warn::marker { color: var(--warn); } .warns li.ok::marker { color: var(--ok); }
+pre { margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--chip); font: 400 12.5px/1.5 var(--font-mono); overflow-x: auto; }
+.copy { float: right; margin: -4px 0 6px 8px; }
+.note { font-size: 12.5px; color: var(--muted); margin: 0; }
+.links a { color: var(--accent); }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); } main { padding: 20px 16px 50px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside>
+    <header>
+      <p class="eyebrow">Gloam · eave lights</p>
+      <h1>Run planner</h1>
+      <p class="lede">Enter your eaves as runs. It works out the light points, strings, where to inject power and how to fuse it, the supply, the parts to print, and the ESPHome segments. It updates as you type.</p>
+      <p class="note links"><a href="eave_lights_viewer.html" target="_blank" rel="noopener">3D model</a> · <a href="eave_build_guide.html" target="_blank" rel="noopener">Build guide</a></p>
+    </header>
+
+    <fieldset>
+      <legend>Runs, in data order</legend>
+      <div class="runs" id="runs"></div>
+      <div style="display:flex;gap:8px"><button id="addRun" type="button">Add a run</button><button id="reset" type="button">Reset</button></div>
+      <p class="note">“Continues” chains the data from the run before, across a jumper of the given length; corners and gaps are fine. “New controller” starts a box of its own.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Light points</legend>
+      <label class="f">Type<select id="type"></select></label>
+      <label class="f"><span>Supply volts</span><input id="volts" type="number" step="1" min="5"></label>
+      <label class="f"><span>Watts each<small>at full white</small></span><input id="watts" type="number" step="0.05" min="0.05"></label>
+      <label class="f"><span>Pitch, mm<small id="leadNote"></small></span><input id="pitch" type="number" step="5" min="60"></label>
+      <label class="f"><span>Points per string</span><input id="perString" type="number" step="1" min="1"></label>
+      <label class="f"><span>String wire</span><select id="strAwg"></select></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Power</legend>
+      <label class="f"><span>Feed wire<small>2-core, box to each injection point</small></span><select id="feedAwg"></select></label>
+      <label class="f"><span>Most drop, %<small>at the dimmest point, full white</small></span><input id="maxDrop" type="number" step="1" min="2" max="30"></label>
+      <label class="f"><span>Brightness cap, %<small>the firmware's power cap</small></span><input id="cap" type="number" step="5" min="10" max="100"></label>
+      <label class="f"><span>Supply load, %<small>of its rating, at the cap</small></span><input id="headroom" type="number" step="5" min="50" max="100"></label>
+      <label class="f"><span>Inject at string joints<small>where the strings' spare power leads are</small></span><select id="snap"><option value="1">Yes</option><option value="0">Anywhere</option></select></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Controller box</legend>
+      <label class="f"><span>Box to soffit, m<small>up the wall</small></span><input id="drop" type="number" step="0.1" min="0"></label>
+      <label class="f"><span>Box to first point, m<small>along the eave</small></span><input id="horiz" type="number" step="0.1" min="0"></label>
+    </fieldset>
+  </aside>
+
+  <main>
+    <div class="cards" id="cards"></div>
+    <div id="controllers" style="display:grid;gap:22px"></div>
+    <section class="ctl">
+      <h2>Shopping and printing</h2>
+      <table id="bom"></table>
+      <p class="note">Strings are counted per controller. Feed wire includes the run up the wall. Screws are #6 stainless: two per base, one per clip.</p>
+    </section>
+    <section class="ctl">
+      <h2>How it works it out</h2>
+      <ul class="warns">
+        <li>Each light point draws its full-white watts × the cap, at the supply's volts, wherever it is. Both conductors drop voltage (+ and −), so the drop is twice one wire's.</li>
+        <li>The string's wire between two points is the pitch plus 20 mm. A jumper between runs adds its length of the same wire.</li>
+        <li>Power comes in at the start, from the box, on the run-start cable. Then it adds feeds, spread evenly and snapped to string joints, until every point stays within the drop. The first extra feed goes at the far end. Each feed's length runs from the box along the eave to its point.</li>
+        <li>Fuses are the next ATM size above 1.25 × the feed's current. Wire ratings are conservative for bundled PVC hook-up wire: 22 AWG 3 A, 20 AWG 5 A, 18 AWG 7 A, 16 AWG 10 A, 14 AWG 15 A, 12 AWG 20 A.</li>
+        <li>WS2811 data runs at 800 kHz, so a frame of N points takes about N × 30 µs.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script>
+const PLAN = {"pitch":280.0,"cap_len":46.0,"clip_gap":200.0,"batch":[15,14,12],"grams":{"base":2.62,"cap":13.48,"clip":0.43},"types":[{"key":"bullet12","label":"12 V WS2811 bullets (RGB)","volts":12,"watts":0.6},{"key":"rgbw12","label":"12 V RGBW puck board (later, estimate)","volts":12,"watts":1.0},{"key":"rgbw24","label":"24 V RGBW puck board, WS2814 (later, estimate)","volts":24,"watts":1.0},{"key":"custom","label":"Something else","volts":12,"watts":0.5}],"supplies":[{"model":"LPV-60-12","volts":12,"watts":60},{"model":"LPV-100-12","volts":12,"watts":102},{"model":"LPV-150-12","volts":12,"watts":120},{"model":"HLG-240H-12","volts":12,"watts":192},{"model":"HLG-320H-12","volts":12,"watts":264},{"model":"LPV-60-24","volts":24,"watts":60},{"model":"LPV-100-24","volts":24,"watts":100.8},{"model":"LPV-150-24","volts":24,"watts":151.2},{"model":"HLG-240H-24","volts":24,"watts":240},{"model":"HLG-320H-24","volts":24,"watts":320}]};
+PLAN.clipsPerSpan = (pitch) => Math.max(0, Math.ceil((pitch - PLAN.cap_len) / PLAN.clip_gap) - 1);
+const $ = (id) => document.getElementById(id);
+const OHM_M = { 12: 0.00521, 14: 0.00829, 16: 0.0132, 18: 0.0210, 20: 0.0333, 22: 0.0530 };
+const AMPS = { 12: 20, 14: 15, 16: 10, 18: 7, 20: 5, 22: 3 };
+const FUSES = [1, 2, 3, 4, 5, 7.5, 10, 15, 20, 25, 30];
+const TYPES = PLAN.types;
+const SUPPLIES = PLAN.supplies;
+const KEY = 'eave-planner-v1';
+
+const DEF = {
+  runs: [{ name: 'Front', len: 15, start: 'box', gap: 0 }, { name: 'Garage', len: 7.5, start: 'continue', gap: 1.5 },
+         { name: 'Back', len: 18, start: 'new', gap: 0 }],
+  type: TYPES[0].key, volts: TYPES[0].volts, watts: TYPES[0].watts, pitch: PLAN.pitch, perString: 50, strAwg: 20,
+  feedAwg: 14, maxDrop: 10, cap: 100, headroom: 80, snap: '1', drop: 2.5, horiz: 1.0,
+};
+let S;
+try { S = Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = structuredClone(DEF); }
+
+// ---------- inputs ----------
+for (const t of TYPES) $('type').add(new Option(t.label, t.key));
+for (const a of [22, 20, 18]) $('strAwg').add(new Option(`${a} AWG`, a));
+for (const a of [16, 14, 12]) $('feedAwg').add(new Option(`${a} AWG`, a));
+const FIELDS = ['type', 'volts', 'watts', 'pitch', 'perString', 'strAwg', 'feedAwg', 'maxDrop', 'cap', 'headroom', 'snap', 'drop', 'horiz'];
+function fill() { for (const f of FIELDS) $(f).value = S[f]; drawRuns(); }
+for (const f of FIELDS) $(f).addEventListener('input', () => {
+  const el = $(f);
+  S[f] = el.type === 'number' ? parseFloat(el.value) : (f.endsWith('Awg') ? +el.value : el.value);
+  if (f === 'type') { const t = TYPES.find((x) => x.key === S.type); S.volts = t.volts; S.watts = t.watts; $('volts').value = t.volts; $('watts').value = t.watts; }
+  update();
+});
+$('addRun').addEventListener('click', () => { S.runs.push({ name: `Run ${S.runs.length + 1}`, len: 10, start: 'continue', gap: 1 }); drawRuns(); update(); });
+$('reset').addEventListener('click', () => { S = structuredClone(DEF); fill(); update(); });
+
+function drawRuns() {
+  const box = $('runs'); box.replaceChildren();
+  const hd = document.createElement('div'); hd.className = 'hd';
+  hd.innerHTML = '<span>Name</span><span>Length m</span><span>Jumper m</span><span></span>';
+  box.append(hd);
+  S.runs.forEach((r, i) => {
+    const row = document.createElement('div'); row.className = 'run';
+    const name = Object.assign(document.createElement('input'), { value: r.name, ariaLabel: 'Run name' });
+    const len = Object.assign(document.createElement('input'), { type: 'number', step: '0.5', min: '0.3', value: r.len, ariaLabel: 'Run length in metres' });
+    const gap = Object.assign(document.createElement('input'), { type: 'number', step: '0.5', min: '0', value: r.gap, ariaLabel: 'Jumper before this run, metres' });
+    const del = Object.assign(document.createElement('button'), { type: 'button', className: 'x', textContent: '×', ariaLabel: `Remove ${r.name}` });
+    const start = document.createElement('select'); start.ariaLabel = 'Where its data comes from';
+    if (i === 0) start.add(new Option('Starts at the box', 'box'));
+    else { start.add(new Option('Continues from the run before', 'continue')); start.add(new Option('New controller', 'new')); }
+    start.value = i === 0 ? 'box' : (r.start === 'box' ? 'continue' : r.start);
+    gap.disabled = i === 0 || start.value === 'new';
+    name.addEventListener('input', () => { r.name = name.value; update(); });
+    len.addEventListener('input', () => { r.len = parseFloat(len.value) || 0; update(); });
+    gap.addEventListener('input', () => { r.gap = parseFloat(gap.value) || 0; update(); });
+    start.addEventListener('input', () => { r.start = start.value; gap.disabled = start.value === 'new'; update(); });
+    del.addEventListener('click', () => { if (S.runs.length > 1) { S.runs.splice(i, 1); drawRuns(); update(); } });
+    row.append(name, len, gap, del, start);
+    box.append(row);
+  });
+}
+
+// ---------- the sums ----------
+function solve(n, segR, feeds, I) {
+  // drop d on one rail; (G_f + sum G_s) d_i - sum G_s d_j = I. Tridiagonal (Thomas).
+  const a = new Float64Array(n), b = new Float64Array(n), c = new Float64Array(n), r = new Float64Array(n).fill(I);
+  for (let i = 0; i < n; i++) {
+    if (i > 0) { const g = 1 / segR[i - 1]; a[i] = -g; b[i] += g; }
+    if (i < n - 1) { const g = 1 / segR[i]; c[i] = -g; b[i] += g; }
+  }
+  for (const f of feeds) b[f.at] += 1 / f.R;
+  for (let i = 1; i < n; i++) { const m = a[i] / b[i - 1]; b[i] -= m * c[i - 1]; r[i] -= m * r[i - 1]; }
+  const d = new Float64Array(n);
+  d[n - 1] = r[n - 1] / b[n - 1];
+  for (let i = n - 2; i >= 0; i--) d[i] = (r[i] - c[i] * d[i + 1]) / b[i];
+  return d;
+}
+
+function controllers() {
+  const out = [];
+  let cur = null;
+  S.runs.forEach((r, i) => {
+    const pts = Math.max(1, Math.floor((r.len * 1000) / S.pitch) + 1);
+    if (i === 0 || r.start === 'new') { cur = { runs: [], n: 0 }; out.push(cur); }
+    cur.runs.push({ ...r, from: cur.n, pts, gapBefore: cur.runs.length ? r.gap : 0 });
+    cur.n += pts;
+  });
+  return out;
+}
+
+function plan(ctl) {
+  const n = ctl.n, V = S.volts, I = (S.watts * S.cap / 100) / V;
+  const pitchM = S.pitch / 1000, lead = pitchM + 0.02;
+  const rs = OHM_M[S.strAwg], rf = OHM_M[S.feedAwg];
+  const segR = new Float64Array(Math.max(n - 1, 1));
+  const pos = new Float64Array(n);         // metres along the eave from the first point
+  for (const run of ctl.runs) {
+    for (let k = 0; k < run.pts; k++) {
+      const i = run.from + k;
+      if (i === 0) continue;
+      const jumper = k === 0 ? run.gapBefore : 0;
+      segR[i - 1] = (lead + jumper) * rs;
+      pos[i] = pos[i - 1] + (k === 0 ? jumper + pitchM : pitchM);
+    }
+  }
+  const up = S.drop + S.horiz;
+  const startR = Math.max(up, 0.3) * OHM_M[18];        // the run-start cable: 18 AWG 3-core
+  const valid = [];
+  for (let i = S.perString; i < n; i += S.perString) valid.push(i);
+  valid.push(n - 1);
+  const snapTo = (t) => (S.snap === '1' ? valid.reduce((best, v) => (Math.abs(v - t) < Math.abs(best - t) ? v : best), valid[0]) : t);
+  const limit = S.maxDrop / 100 * V;
+  let best = null;
+  for (let k = 0; k <= Math.min(40, n - 1); k++) {
+    const at = new Set();
+    for (let j = 1; j <= k; j++) at.add(snapTo(Math.round(j * (n - 1) / k)));
+    at.delete(0);
+    const feeds = [{ at: 0, R: startR, len: up, start: true }];
+    for (const p of [...at].sort((x, y) => x - y)) { const len = up + pos[p] + 0.5; feeds.push({ at: p, R: len * rf, len }); }
+    const d = n > 1 ? solve(n, segR, feeds, I) : new Float64Array([I * startR]);
+    const worst = 2 * Math.max(...d);
+    best = { feeds, d, worst, k };
+    if (worst <= limit) break;
+  }
+  const { feeds, d } = best;
+  for (const f of feeds) {
+    f.amps = d[f.at] / f.R;
+    f.fuse = FUSES.find((x) => x >= Math.max(1.25 * f.amps, 2)) ?? 30;
+  }
+  let segMax = 0;
+  for (let i = 0; i < n - 1; i++) segMax = Math.max(segMax, Math.abs(d[i + 1] - d[i]) / segR[i]);
+  const watts = n * S.watts * S.cap / 100 + 1.5;
+  const need = watts / (S.headroom / 100);
+  const list = SUPPLIES.filter((s) => s.volts === V).sort((a, b) => a.watts - b.watts);
+  const supply = list.find((s) => s.watts >= need);
+  const fps = 1 / (n * 30e-6 + 300e-6);
+  return { n, I, V, pos, feeds, d, worst: best.worst, ok: best.worst <= limit, segMax, watts, need, supply, list, fps, up, valid };
+}
+
+// ---------- drawing ----------
+function strip(ctl, p) {
+  const W = 900, H = 210, L = 46, R = 20, T = 34, B = 40;
+  const total = Math.max(p.pos[p.n - 1], 0.5);
+  const x = (m) => L + (m / total) * (W - L - R);
+  const vMin = p.V * (1 - Math.max(S.maxDrop, p.worst / p.V * 100) / 100 * 1.15);
+  const y = (v) => T + 20 + (1 - (v - vMin) / (p.V - vMin)) * (H - T - B - 20);
+  const g = [];
+  g.push(`<line class="axis" x1="${L}" x2="${W - R}" y1="${y(p.V)}" y2="${y(p.V)}"/>`);
+  g.push(`<line class="lim" x1="${L}" x2="${W - R}" y1="${y(p.V * (1 - S.maxDrop / 100))}" y2="${y(p.V * (1 - S.maxDrop / 100))}"/>`);
+  g.push(`<text class="lbl" x="${L - 6}" y="${y(p.V) + 4}" text-anchor="end">${p.V} V</text>`);
+  g.push(`<text class="lbl" x="${L - 6}" y="${y(p.V * (1 - S.maxDrop / 100)) + 4}" text-anchor="end">${(p.V * (1 - S.maxDrop / 100)).toFixed(1)}</text>`);
+  g.push(`<line class="chain" x1="${x(0)}" x2="${x(total)}" y1="${T}" y2="${T}"/>`);
+  for (const run of ctl.runs) {
+    const x0 = x(p.pos[run.from]), x1 = x(p.pos[run.from + run.pts - 1]);
+    g.push(`<line class="run-b" x1="${x0}" x2="${x0}" y1="${T - 8}" y2="${H - B}"/>`);
+    g.push(`<text class="lbl" x="${(x0 + x1) / 2}" y="${T - 12}" text-anchor="middle">${esc(run.name)} · ${run.pts}</text>`);
+  }
+  let path = '';
+  const step = Math.max(1, Math.floor(p.n / 400));
+  for (let i = 0; i < p.n; i += step) path += `${i ? 'L' : 'M'}${x(p.pos[i]).toFixed(1)},${y(p.V - 2 * p.d[i]).toFixed(1)}`;
+  path += `L${x(p.pos[p.n - 1]).toFixed(1)},${y(p.V - 2 * p.d[p.n - 1]).toFixed(1)}`;
+  g.push(`<path class="volt" d="${path}"/>`);
+  p.feeds.forEach((f, k) => {
+    const fx = x(p.pos[f.at]);
+    g.push(`<line class="feedline" x1="${fx}" x2="${fx}" y1="${T}" y2="${H - B + 6}"/>`);
+    g.push(`<circle class="feed" cx="${fx}" cy="${T}" r="5"/>`);
+    g.push(`<text class="lbl f" x="${fx}" y="${H - B + 20}" text-anchor="middle">${f.start ? 'start' : 'F' + k}</text>`);
+  });
+  g.push(`<text class="lbl" x="${W - R}" y="${H - 6}" text-anchor="end">${total.toFixed(1)} m · the orange line is the voltage at each point, full white</text>`);
+  return `<svg class="strip" viewBox="0 0 ${W} ${H}" role="img" aria-label="Voltage along the chain">${g.join('')}</svg>`;
+}
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = (v, d = 1) => (Math.round(v * 10 ** d) / 10 ** d).toLocaleString();
+
+function update() {
+  localStorage.setItem(KEY, JSON.stringify(S));
+  $('leadNote').textContent = `strings need leads of ${S.pitch + 20} mm or more`;
+  const ctls = controllers();
+  const plans = ctls.map(plan);
+  const N = plans.reduce((s, p) => s + p.n, 0);
+  const strings = ctls.reduce((s, c) => s + Math.ceil(c.n / S.perString), 0);
+  const feedsN = plans.reduce((s, p) => s + p.feeds.length - 1, 0);
+  const watts = plans.reduce((s, p) => s + p.watts, 0);
+  const clipsPer = PLAN.clipsPerSpan(S.pitch);
+  const spans = ctls.reduce((s, c) => s + c.n - c.runs.length, 0);
+  const clips = spans * clipsPer;
+  const perPlate = PLAN.batch[Math.min(clipsPer, PLAN.batch.length - 1)];
+  const plates = Math.ceil(N / perPlate);
+  const grams = N * (PLAN.grams.base + PLAN.grams.cap) + clips * PLAN.grams.clip;
+  const card = (k, v, s) => `<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+  $('cards').innerHTML = [
+    card('Light points', N, `${(S.pitch / 10).toFixed(1)} cm apart · ${fmt(S.runs.reduce((s, r) => s + r.len, 0))} m of eave`),
+    card('Strings', strings, `${S.perString} points each · leads ≥ ${S.pitch + 20} mm`),
+    card('Controllers', ctls.length, `${feedsN} feed${feedsN === 1 ? '' : 's'} besides the run starts`),
+    card('Power', `${fmt(watts, 0)} W`, `at full white${S.cap < 100 ? `, capped at ${S.cap} %` : ''} · ${fmt(watts / S.volts, 1)} A`),
+    card('To print', `${plates} plate${plates === 1 ? '' : 's'}`, `${perPlate} pucks a plate · ≈${fmt(grams / 1000, 2)} kg ASA`),
+  ].join('');
+
+  $('controllers').innerHTML = plans.map((p, ci) => {
+    const ctl = ctls[ci];
+    const warns = [];
+    const pct = (p.worst / p.V) * 100;
+    if (!p.ok) warns.push(['bad', `Even with ${p.feeds.length - 1} feeds the dimmest point is ${fmt(pct)} % down. Use heavier feed wire, 24 V points, or split this into two controllers.`]);
+    if (p.segMax > AMPS[S.strAwg]) warns.push(['bad', `One stretch of the string carries ${fmt(p.segMax)} A, over the ${AMPS[S.strAwg]} A that ${S.strAwg} AWG takes. Add a feed or use ${S.strAwg === 22 ? 20 : 18} AWG strings.`]);
+    for (const f of p.feeds) if (f.fuse > AMPS[S.feedAwg]) warns.push(['bad', `${f.start ? 'The run start' : 'A feed'} needs a ${f.fuse} A fuse, more than ${S.feedAwg} AWG takes. Use heavier feed wire.`]);
+    for (const f of p.feeds) if (f.fuse > 2 * AMPS[S.strAwg]) warns.push(['warn', `The ${f.fuse} A fuse at ${f.start ? 'the run start' : 'a feed'} is more than twice the string wire's rating. Feed each direction through its own fuse.`]);
+    if (p.feeds.length - 1 > 2) warns.push(['warn', `${p.feeds.length - 1} feeds: the box has fuses and bus ports for two. Split the run into two controllers, use heavier feed wire, or add a WAGO and a fuse holder per extra feed (the spare glands take two more).`]);
+    if (!p.supply) warns.push(['bad', `It needs about ${fmt(p.need, 0)} W of supply, more than the biggest listed (${p.list.at(-1)?.watts ?? 0} W). Split the feeds between two supplies (join their grounds, never their +), or lower the cap.`]);
+    if (p.up > 8) warns.push(['warn', `The first point is ${fmt(p.up)} m from the box: too far for the data. Move the box closer or put a spare bullet just outside it to repeat the signal.`]);
+    else if (p.up > 2) warns.push(['warn', `The first point is ${fmt(p.up)} m from the box. Fit R1 at 220 Ω (0.6 W) on the board instead of 680 Ω.`]);
+    else warns.push(['ok', `The first point is ${fmt(p.up)} m from the box: the board's 680 Ω R1 is fine.`]);
+    if (p.fps < 30) warns.push(['warn', `${p.n} points refresh about ${fmt(p.fps, 0)} times a second. Split into two controllers for smooth effects.`]);
+    if (p.ok) warns.push(['ok', `Dimmest point ${fmt(p.V - p.worst, 2)} V (${fmt(pct)} % down) at full white.`]);
+    const rows = p.feeds.map((f, k) => `<tr><td>${f.start ? 'Run start (3-core: data from J2, 12 V and GND from the box)' : `Feed ${k}`}</td><td class="n">${f.at + 1}</td><td class="n">${fmt(p.pos[f.at])} m</td><td class="n">${fmt(f.len)} m</td><td class="n">${fmt(f.amps, 2)} A</td><td class="n">${f.fuse} A</td></tr>`).join('');
+    const sup = p.supply ? `${p.supply.model} (${p.supply.watts} W)` : 'two supplies';
+    const yaml = esphome(ctl, p, ci);
+    return `<section class="ctl">
+      <div class="ctl-h"><h2>Controller ${ci + 1}</h2>
+        <span class="pill">${p.n} points</span><span class="pill">${fmt(p.watts, 0)} W</span>
+        <span class="pill ${p.supply ? 'ok' : 'bad'}">${sup}</span>
+        <span class="pill ${p.ok ? 'ok' : 'bad'}">${fmt((p.worst / p.V) * 100)} % drop</span>
+        <span class="pill">${fmt(p.fps, 0)} fps</span></div>
+      ${strip(ctl, p)}
+      <table><thead><tr><th>Power in</th><th>At point</th><th>Along</th><th>Wire</th><th>Current</th><th>Fuse</th></tr></thead><tbody>${rows}
+        <tr><td>The board (J1)</td><td class="n">–</td><td class="n">–</td><td class="n">in the box</td><td class="n">0.1 A</td><td class="n">1 A</td></tr></tbody></table>
+      <ul class="warns">${warns.map(([c, t]) => `<li class="${c}">${t}</li>`).join('')}</ul>
+      <div><h3>ESPHome: <code>eave-lights${ci ? '-' + (ci + 1) : ''}.yaml</code></h3><button class="copy" type="button" data-copy="${ci}">Copy</button><pre id="yaml${ci}">${esc(yaml)}</pre></div>
+    </section>`;
+  }).join('');
+  document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', () => {
+    navigator.clipboard?.writeText($(`yaml${b.dataset.copy}`).textContent); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy'), 1200);
+  }));
+
+  const feedM = plans.reduce((s, p) => s + p.feeds.slice(1).reduce((a, f) => a + f.len, 0), 0);
+  const fuseList = {};
+  for (const p of plans) for (const f of p.feeds) fuseList[f.fuse] = (fuseList[f.fuse] || 0) + 1;
+  const supplies = plans.map((p) => (p.supply ? p.supply.model : '2 supplies')).reduce((m, s) => ((m[s] = (m[s] || 0) + 1), m), {});
+  const bom = [
+    ['Puck bases (printed)', N], ['Bullet caps (printed)', N], ['Cable clips (printed)', clips],
+    ['Plates of pucks (eave_lights_asa_batch.3mf)', plates],
+    [`${S.volts} V strings of ${S.perString}, leads ≥ ${S.pitch + 20} mm`, strings],
+    ['#6 stainless flat-head screws', 2 * N + clips],
+    [`Feed wire, ${S.feedAwg} AWG 2-core`, `${fmt(feedM * 1.1, 0)} m (with 10 %)`],
+    ['Run-start cables, 3-core 18 AWG', `${ctls.length} × ${fmt(plans[0].up + 0.5)} m`],
+    ['ATM fuses', Object.entries(fuseList).map(([a, k]) => `${k} × ${a} A`).join(', ') + `, ${ctls.length} × 1 A (boards)`],
+    ['Supplies', Object.entries(supplies).map(([m, k]) => `${k} × ${m}`).join(', ')],
+    ['Controller boxes with V2 boards', ctls.length],
+  ];
+  $('bom').innerHTML = `<thead><tr><th>Item</th><th>How many</th></tr></thead><tbody>${bom.map(([a, b]) => `<tr><td>${esc(a)}</td><td class="n">${esc(b)}</td></tr>`).join('')}</tbody>`;
+}
+
+function esphome(ctl, p, ci) {
+  const name = `eave-lights${ci ? '-' + (ci + 1) : ''}`;
+  const friendly = `Eave Lights${ci ? ' ' + (ci + 1) : ''}`;
+  const channel = (p.n * S.watts / 3).toFixed(1);
+  const max = p.supply ? (p.supply.watts * S.headroom / 100 - 1.5).toFixed(0) : (p.need * S.headroom / 100).toFixed(0);
+  const lines = [
+    `substitutions:`,
+    `  name: ${name}`,
+    `  friendly_name: ${friendly}`,
+    `  api_key: !secret ${name.replace(/-/g, '_')}_api_key`,
+    `  pixel_count: "${p.n}"`,
+    `  channel_watts: "${channel}"   # one colour at full on every point`,
+    `  max_watts: "${max}"   # ${S.headroom} % of the supply, less the board`,
+    ``,
+    `packages:`,
+    `  base: !include packages/base.yaml`,
+    `  network: !include packages/thread.yaml`,
+    `  light: !include packages/eave.yaml`,
+    ``,
+    `light:`,
+  ];
+  for (const r of ctl.runs) {
+    lines.push(`  - platform: partition`, `    name: ${r.name}`, `    segments:`, `      - id: eave`, `        from: ${r.from}`, `        to: ${r.from + r.pts - 1}`);
+  }
+  return lines.join('\n');
+}
+
+fill();
+update();
+</script>
+</body>
+</html>

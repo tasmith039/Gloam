@@ -1,0 +1,19 @@
+# macOS
+.DS_Store
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Node
+node_modules/
+.tscircuit/
+
+# ESPHome: your own secrets and build files
+firmware/secrets.yaml
+firmware/.esphome/
+firmware/build/
+
+# Intermediate dumps the house numbers gallery writes
+hardware/house-numbers/out/styles/

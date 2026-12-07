@@ -1,0 +1,32 @@
+# Pixel insert: five 12 mm WS2811 bullet pixels on 12 V, with their data through the
+# 74HCT125 on the driver board.
+
+substitutions:
+  signal_pin: D0                    # XIAO pad wired to the driver board
+  pixel_count: "5"
+  pixel_colors: RGB                 # if red shows as green or blue, try GRB or BRG
+  channel_watts: "1.0"              # one colour on all five pixels at full; all three is about 3 W
+  max_watts: "2.0"                  # what the sealed head can shed; check it on the bench
+
+esphome:
+  includes:
+    - packages/power_cap.h
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: spot
+    name: None                      # the light takes the device's name
+    pin: ${signal_pin}
+    chipset: WS2811
+    num_leds: ${pixel_count}
+    channel_colors: ${pixel_colors}
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_state:
+      - lambda: spotlight::cap_power(id(spot), ${channel_watts}, 3, ${max_watts});
+    effects:
+      - pulse:
+      - flicker:
+          name: Candle
+          intensity: 6%
+      - addressable_rainbow:
+      - addressable_twinkle:

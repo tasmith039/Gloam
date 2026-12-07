@@ -1,0 +1,10 @@
+Digi-Key Part Number,Manufacturer,Manufacturer Part Number,Quantity,Customer Reference,Description
+1597-113991254-ND,Seeed Technology,113991254,1,spotlight-xiao,Seeed XIAO ESP32-C6
+945-2201-ND,RECOM Power,R-78E5.0-1.0,1,spotlight-reg5,5 V switching regulator
+296-8386-5-ND,Texas Instruments,SN74HCT125N,1,spotlight-buffer,Level shifter (74HCT125)
+399-4264-ND,KEMET,C320C104K5R5TA,1,spotlight-c_dec,0.1 µF ceramic capacitor
+CF14JT330RCT-ND,Stackpole Electronics,CF14JT330R,1,spotlight-r_data,330 Ω resistor
+MF-R050-ND,Bourns,MF-R050,1,spotlight-fuse,Resettable fuse 0.5 A
+1N5819-TPCT-ND,Micro Commercial Co,1N5819-TP,4,spotlight-diode,Schottky diode 1N5819
+P14418-ND,Panasonic,EEU-FR1E471L,1,spotlight-c_bulk_px,470 µF capacitor
+,MG Chemicals,422C-55MLCA,1,spotlight-coating,Conformal coating

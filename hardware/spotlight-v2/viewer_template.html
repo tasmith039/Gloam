@@ -1,0 +1,737 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Landscape Spotlight V2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one-screen split - the 3D stage fills the left, a spec panel scrolls on the right; stacks on phones */
+:root {
+  --bg: #eef0ea;
+  --panel: #f8f9f5;
+  --fg: #1b201c;
+  --muted: #5b645c;
+  --line: #d5dad0;
+  --chip: #e2e6dc;
+  --accent: #9c5b19;
+  --accent-ink: #ffffff;
+  --scene: #e3e7dd;
+  --hud: rgba(248, 249, 245, 0.86);
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101411; --panel: #151a16; --fg: #e4e8e1; --muted: #98a197; --line: #273029; --chip: #1e2520;
+    --accent: #e39d4c; --accent-ink: #1b1207; --scene: #192019; --hud: rgba(21, 26, 22, 0.86); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101411; --panel: #151a16; --fg: #e4e8e1; --muted: #98a197; --line: #273029; --chip: #1e2520;
+  --accent: #e39d4c; --accent-ink: #1b1207; --scene: #192019; --hud: rgba(21, 26, 22, 0.86); color-scheme: dark;
+}
+
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 14px; line-height: 1.5; overflow: hidden; }
+.app { display: grid; grid-template-columns: minmax(0, 1fr) 390px; height: 100%; }
+
+/* ---------- stage ---------- */
+.stage { position: relative; min-width: 0; background: var(--scene); overflow: hidden; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+.stage-top {
+  position: absolute; top: 14px; left: max(16px, env(safe-area-inset-left, 0px)); right: 16px;
+  display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; pointer-events: none;
+}
+.badge {
+  font: 500 12px/1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase;
+  padding: 6px 9px; border-radius: 999px; background: var(--hud); color: var(--fg); border: 1px solid var(--line);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.hint { margin: 0; font-size: 12px; color: var(--muted); }
+.engine {
+  pointer-events: auto; display: inline-flex; align-items: center; gap: 2px; padding: 3px 3px 3px 10px;
+  border-radius: 999px; background: var(--hud); border: 1px solid var(--line);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.engine-k { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+.engine button {
+  font: 500 12.5px/1 var(--font-body); padding: 6px 10px; border-radius: 999px; border: 0;
+  background: none; color: var(--fg); cursor: pointer;
+}
+.engine button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.engine button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+.swatches button {
+  width: 24px; height: 24px; padding: 0; border-radius: 50%; cursor: pointer;
+  background: var(--c); border: 1px solid var(--line); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+.swatches button[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+.swatches button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.tip {
+  position: absolute; pointer-events: none; z-index: 3; padding: 6px 9px; border-radius: 6px;
+  background: var(--fg); color: var(--bg); font-size: 12px; font-weight: 500; white-space: nowrap;
+  transform: translate(14px, 14px);
+}
+.tip small { display: block; font: 400 11px/1.3 var(--font-mono); opacity: 0.75; }
+.hud {
+  position: absolute; bottom: 16px; left: max(16px, env(safe-area-inset-left, 0px)); right: 16px;
+  display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center;
+  padding: 10px 12px; border-radius: 10px; background: var(--hud); border: 1px solid var(--line);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); max-width: 760px;
+}
+.ctl { display: grid; gap: 2px; min-width: 150px; flex: 1 1 150px; }
+.ctl span { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.ctl output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+.ctl input { width: 100%; accent-color: var(--accent); margin: 0; }
+.toggles { display: flex; flex-wrap: wrap; gap: 6px; }
+.toggles button {
+  font: 500 13px/1 var(--font-body); padding: 8px 11px; border-radius: 7px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--chip); color: var(--fg);
+}
+.toggles button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.toggles button:focus-visible, .part:focus-visible, .ctl input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.loading {
+  position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted);
+  font: 500 13px var(--font-mono); letter-spacing: 0.04em;
+}
+
+/* ---------- panel ---------- */
+.panel {
+  min-width: 0; overflow-y: auto; background: var(--panel); border-left: 1px solid var(--line);
+  padding-block: 26px 40px; padding-left: 24px; padding-right: max(24px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 28px;
+}
+.eyebrow { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font: 600 30px/1.1 var(--font-display); letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 10px 0 0; color: var(--muted); max-width: 62ch; }
+h2 { margin: 0 0 10px; font: 600 15px/1.2 var(--font-display); letter-spacing: 0.01em; text-wrap: balance; }
+h3 { margin: 14px 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+section > :last-child { margin-bottom: 0; }
+
+.specs { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 7px 14px; }
+.specs dt { color: var(--muted); font-size: 13px; }
+.specs dd { margin: 0; font: 400 13px/1.45 var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.path { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 10px; }
+.path li { counter-increment: step; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; }
+.path li::before {
+  content: counter(step); font: 500 12px/24px var(--font-mono); text-align: center;
+  width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line); color: var(--accent);
+}
+.path b { font-weight: 600; }
+.note { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--chip); font-size: 13px; color: var(--fg); }
+
+.parts { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.part {
+  width: 100%; text-align: left; cursor: pointer; border: 1px solid transparent; background: none; color: inherit;
+  display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline;
+  padding: 7px 8px; border-radius: 7px; font: inherit;
+}
+.part:hover { background: var(--chip); }
+.part.is-on { border-color: var(--accent); background: var(--chip); }
+.sw { width: 12px; height: 12px; border-radius: 3px; background: var(--sw); border: 1px solid var(--line); align-self: center; }
+.pl { font-weight: 500; }
+.pg { font: 400 12px var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.pn { grid-column: 2 / 4; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+
+.fig { margin: 0 0 16px; }
+.fig svg { display: block; width: 100%; max-width: 380px; height: auto; }
+.fig .bx { fill: var(--chip); stroke: var(--line); stroke-width: 1; }
+.fig .bx.hot { stroke: var(--accent); stroke-width: 1.5; }
+.fig .t { fill: var(--fg); font: 600 13px var(--font-body); }
+.fig .s { fill: var(--muted); font: 400 11.5px var(--font-body); }
+.fig .l { fill: var(--muted); font: 400 11px var(--font-mono); }
+.fig .pw { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+.fig .sg { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 3; fill: none; }
+.fig .ahp { fill: var(--muted); }
+.fig .ahs { fill: var(--accent); }
+.fig figcaption { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.todo { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
+.prose { margin: 0; max-width: 62ch; }
+.todo li::marker { color: var(--accent); }
+.foot { margin: 0; font-size: 12px; color: var(--muted); }
+.foot code { font-family: var(--font-mono); font-size: 11.5px; }
+
+@media (max-width: 860px) {
+  body { overflow: auto; }
+  .app { display: block; height: auto; }
+  .stage { height: 66svh; min-height: 380px; }
+  .panel { border-left: 0; border-top: 1px solid var(--line); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .hint { display: none; }
+  .hud { gap: 8px 12px; padding: 8px 10px; bottom: 10px; }
+  .ctl { min-width: 0; flex: 1 1 130px; }
+  .toggles button { padding: 7px 9px; font-size: 12.5px; }
+}
+</style>
+
+<div class="app">
+  <section class="stage" id="stage" aria-label="Interactive 3D model of the spotlight">
+    <canvas id="view" tabindex="0"></canvas>
+    <div class="stage-top">
+      <span class="badge">V2 concept · not printed yet</span>
+      <div class="engine" id="engine" role="group" aria-label="Light engine"><span class="engine-k">Inside</span></div>
+      <p class="hint">Drag to orbit · scroll to zoom · right-drag to pan · click a part</p>
+    </div>
+    <div class="tip" id="tip" hidden></div>
+    <div class="hud">
+      <label class="ctl" for="explode"><span>Explode <output id="exOut">0 %</output></span>
+        <input id="explode" type="range" min="0" max="100" value="0"></label>
+      <label class="ctl" for="aim"><span>Aim <output id="aimOut">30°</output></span>
+        <input id="aim" type="range" min="-15" max="90" step="15" value="30"></label>
+      <div class="toggles">
+        <button id="tCut" type="button" aria-pressed="false">Cutaway</button>
+        <button id="tLamp" type="button" aria-pressed="false">Lamp on</button>
+        <button id="tGround" type="button" aria-pressed="true">Ground</button>
+        <button id="tReset" type="button">Reset view</button>
+      </div>
+      <div class="swatches" id="swatches" role="group" aria-label="Light colour" hidden></div>
+    </div>
+    <div class="loading" id="loading">Building the model…</div>
+  </section>
+
+  <aside class="panel">
+    <header>
+      <p class="eyebrow">Gloam · spotlight V2</p>
+      <h1>Landscape Spotlight V2</h1>
+      <p class="lede">The waterproof 12 V garden light, rebuilt round the wish list. A hexagonal body holds a cartridge cut across the tube in slices: desiccant, a custom PCB with the ESP32 in a socket, an insulating divider, and seven bullet pixels or five concentric rings on an aluminium cup that carries their heat to the walls. The whole cartridge slides out of the front. A concept model: the PCB is only an outline so far.</p>
+    </header>
+
+    <section>
+      <h2>At a glance</h2>
+      <dl class="specs" id="specs"></dl>
+    </section>
+
+    <section>
+      <h2>How water stays out</h2>
+      <ol class="path">
+        <li><span><b>Rain hits the glass and bezel.</b> Six grooves under the bezel let it run off the glass when the light points up.</span></li>
+        <li><span><b>The O-ring under the glass stops it.</b> The bezel holds the glass down on a 70 × 2 O-ring in the seat plate, squeezed 25 %. Turn on Cutaway to see it.</span></li>
+        <li><span><b>The gasket under the seat plate stops it going round.</b> A 2 mm cord lies in a hex groove in the body's flange. The six screws that clamp both seals sit outside them, in brass inserts.</span></li>
+        <li><span><b>Nothing gets in the back.</b> It is printed closed with the body. The only openings are the cable gland and a breather vent, whose membrane passes air but not water, so the head doesn't draw damp air past the seals as it cools at night.</span></li>
+      </ol>
+      <p class="note">Print the body, seat plate and bezel solid (6+ walls, 100 % infill) so the walls don't leak. Leave a drip loop in the cable.</p>
+    </section>
+
+    <section id="secInside">
+      <h2>Inside</h2>
+      <figure class="fig">
+        <svg viewBox="0 0 340 186" role="img" aria-label="The inside, front to back: the glass on its O-ring; the lights on the aluminium cup; the 8 mm divider; the PCB with the XIAO in its socket and the terminal blocks; and the desiccant tray. Everything but the glass is the cartridge, which slides out of the front.">
+          <rect class="bx" x="6" y="4" width="284" height="30" rx="7"/>
+          <text class="t" x="16" y="24">Glass</text>
+          <text class="s" x="280" y="24" text-anchor="end">frosted, on its O-ring</text>
+          <rect class="bx hot" x="6" y="40" width="284" height="30" rx="7"/>
+          <text class="t" x="16" y="60">Lights</text>
+          <text class="s" x="280" y="60" text-anchor="end">bullets or rings, on aluminium</text>
+          <rect class="bx" x="6" y="76" width="284" height="30" rx="7"/>
+          <text class="t" x="16" y="96">Divider</text>
+          <text class="s" x="280" y="96" text-anchor="end">8 mm at 10 % infill</text>
+          <rect class="bx" x="6" y="112" width="284" height="30" rx="7"/>
+          <text class="t" x="16" y="132">PCB</text>
+          <text class="s" x="280" y="132" text-anchor="end">XIAO in a socket, terminals</text>
+          <rect class="bx" x="6" y="148" width="284" height="30" rx="7"/>
+          <text class="t" x="16" y="168">Desiccant</text>
+          <text class="s" x="280" y="168" text-anchor="end">2 × 5 g silica gel</text>
+          <polyline class="pw" points="298,42 306,42 306,176 298,176"/>
+          <text class="l" x="0" y="0" transform="translate(322 109) rotate(-90)" text-anchor="middle">cartridge</text>
+        </svg>
+        <figcaption>Front at the top. The cartridge is threaded on four M3 rods and slides out in one piece.</figcaption>
+      </figure>
+      <ul class="todo">
+        <li><b>Out the front in one piece.</b> Take out the six screws and lift off the bezel, glass and seat plate, and the whole hex opening is free. Pull the input plug off the PCB and slide the cartridge out by its collar.</li>
+        <li><b>Four rods.</b> The tray, PCB, divider and cup are threaded on four M3 rods with spacers between, with nuts in the tray's feet and on the cup plate. The white collar sits loose in front and stops 0.8 mm short of the seat plate, so the stack can never hold the seat plate off its gasket.</li>
+        <li><b>Heat goes to the walls.</b> The lights sit on the cup's plate, and its six flaps lie along the walls of the light chamber, so the heat goes out through the walls and the ribs round them. The divider is mostly air, so little of it reaches the PCB. Still cap the power in firmware, and check the temperature on the bench.</li>
+        <li><b>Bullets or rings.</b> The same cartridge takes either; only the cup's holes and the wiring change. Seven 12 V WS2811 bullets clip into 12 mm holes at a 17 mm pitch. Or five WS2812B rings (1 + 8 + 12 + 16 + 24, 61 LEDs, up to 66 mm across) stick on with thermal tape, each with its wires through a hole under its pads. The rings run on 5 V, so the PCB's buck is sized for about 3 A.</li>
+        <li><b>The PCB.</b> A hexagon 74 mm across the flats, across the tube. On its back face, a pluggable 2-pole terminal block for the 12 V, right over the gland, and the power parts. On its front, the XIAO ESP32-C6 in female headers, so it comes out for flashing, and a 3-pole screw terminal block for the lights.</li>
+        <li><b>Antenna.</b> The aluminium blocks the radio to the front, so the antenna sits behind it: an FPC antenna stuck to the back of the divider, on the XIAO's U.FL socket, with plastic walls all round.</li>
+        <li><b>Desiccant.</b> Two 5 g silica gel packs in the tray, and four small holes in the divider so they dry the light chamber too. Swap them whenever the cartridge is out.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Making the cup</h2>
+      <p class="prose">Print the cup template for your lights, lay it on 1 mm soft aluminium (1050 or 5052) and scribe round it. Punch through its holes and drill them; open the bullet holes to 12 mm with a step drill. Cut the short slit beside each end of every flap, then bend each flap back over a block's edge on the line between its notches, a few degrees past square so it springs onto the wall.</p>
+    </section>
+
+    <section>
+      <h2>Printing</h2>
+      <ul class="todo">
+        <li><b>PLA first, to check the fits.</b> Plate 1 is the body's flange on its own with the seat plate and bezel: try the gasket, the inserts, the glass and O-ring, and the screws without printing the whole body. Plate 2 is the body, plate 3 the cartridge's printed parts, plate 4 V1's stake and knob, plates 5 and 6 the two cup templates, and plate 7 a sample lens in translucent PETG to try the glow.</li>
+        <li><b>ASA for the real parts,</b> as V1. The body, seat plate and bezel solid; the divider at 10 % infill (set in the file).</li>
+        <li><b>No supports.</b> The body prints back down, and its flange stands on a 45 degree chamfer.</li>
+        <li><b>Inserts.</b> 4.0 mm holes, 9 mm deep, for 4.6 mm × 5.7 mm M3 heat-set inserts.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Parts</h2>
+      <h3>Printed</h3>
+      <ul class="parts" id="printed"></ul>
+      <h3>Bought</h3>
+      <ul class="parts" id="bought"></ul>
+    </section>
+
+    <section>
+      <h2>Still to decide</h2>
+      <ul class="todo">
+        <li><b>The PCB.</b> Circuit and layout: input protection, the buck, the level shifter, the socket and terminal blocks. The model only reserves its space.</li>
+        <li><b>Rings.</b> The concentric set's sizes are placeholders until the rings are in hand.</li>
+        <li><b>Antenna.</b> The FPC behind the divider, or a true external antenna on an SMA bulkhead in the back.</li>
+        <li><b>Vent.</b> Check the M12 vent's locknut against the tray's collar (modelled at 17 mm).</li>
+        <li><b>Power cap.</b> How much the cup and walls can shed. Measure it on the bench before setting the firmware's limit.</li>
+      </ul>
+    </section>
+
+    <p class="foot">Generated by <code>hardware/spotlight-v2/spotlight_v2.py</code>. Dimensions in mm. V1 is in <code>hardware/spotlight-v1</code>.</p>
+  </aside>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const MODEL = /*MODEL_JSON*/null;
+
+const MATS = {
+  printed:        { color: '#4a4037', roughness: 0.62 },
+  printed_light:  { color: '#dcd5c5', roughness: 0.7 },
+  printed_stake:  { color: '#38413a', roughness: 0.72 },
+  printed_accent: { color: '#b8722c', roughness: 0.55 },
+  glass:          { color: '#cfeaf2', roughness: 0.04, glass: true },
+  glass_frost:    { color: '#eef3f3', roughness: 0.55, glass: true, frost: true },
+  rubber:         { color: '#141414', roughness: 0.9 },
+  aluminium:      { color: '#c3c7cc', roughness: 0.32, metalness: 1 },
+  led:            { color: '#f6f1e4', roughness: 0.25 },
+  ceramic:        { color: '#f1eee6', roughness: 0.5 },
+  nylon:          { color: '#1e1e1e', roughness: 0.6 },
+  steel:          { color: '#a1a5ab', roughness: 0.35, metalness: 1 },
+  pcb:            { color: '#1f5a40', roughness: 0.45 },
+  module:         { color: '#2d4a6b', roughness: 0.5 },
+  wire_red:       { color: '#b3261e', roughness: 0.55 },
+  wire_black:     { color: '#2a2a2a', roughness: 0.55 },
+  wire_signal:    { color: '#d4a017', roughness: 0.5 },
+  wire_5v:        { color: '#e0791a', roughness: 0.55 },
+  wire_d0:        { color: '#2f6fb3', roughness: 0.55 },
+  phosphor:       { color: '#f2c14e', roughness: 0.45 },
+  pcb_black:      { color: '#1d1f1e', roughness: 0.45 },
+};
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (id) => document.getElementById(id);
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+// ---------- panel ----------
+const WARM = '#ffd9a8';
+const COLOURS = [['Warm white', WARM], ['Amber', '#ffa64d'], ['Red', '#ff5a4a'], ['Green', '#53e07e'],
+  ['Blue', '#5b7cff'], ['Violet', '#b86bff']];
+const state = { variant: MODEL.variants[0].key, explode: 0, aim: 30, cut: false, lamp: false, ground: true, colour: WARM };
+const inVariant = (p) => p.variant == null || p.variant.includes(state.variant);
+const COLOUR_VARIANTS = ['bullets', 'rings'];      // the ones that can show colour
+const POD_VARIANTS = MODEL.variants.filter((v) => v.pod).map((v) => v.key);   // not a light: no aim, lamp or cable
+const isPod = () => POD_VARIANTS.includes(state.variant);
+
+const swatchBtns = COLOURS.map(([name, hex]) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.title = name; b.setAttribute('aria-label', name); b.dataset.hex = hex;
+  b.style.setProperty('--c', hex);
+  b.addEventListener('click', () => {
+    state.colour = hex; state.lamp = true;
+    $('tLamp').setAttribute('aria-pressed', 'true');
+    renderPanel(); applyState();
+  });
+  $('swatches').append(b);
+  return b;
+});
+
+const engineBtns = MODEL.variants.map((v) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = v.label; b.dataset.variant = v.key;
+  b.addEventListener('click', () => setVariant(v.key));
+  $('engine').append(b);
+  return b;
+});
+
+const rows = new Map();          // group -> { btn, li, part }
+for (const p of MODEL.parts) {
+  if (!p.note) continue;
+  const li = document.createElement('li');
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'part'; b.dataset.key = p.group;
+  b.innerHTML = '<span class="sw"></span><span class="pl"></span><span class="pg"></span><span class="pn"></span>';
+  b.querySelector('.sw').style.setProperty('--sw', MATS[p.mat].color);
+  b.querySelector('.pl').textContent = p.label;
+  b.querySelector('.pg').textContent = p.grams ? `${p.grams} g` : '';
+  b.querySelector('.pn').textContent = p.note;
+  b.addEventListener('click', () => select(selected === p.group ? null : p.group, false));
+  li.append(b);
+  $(p.kind === 'printed' ? 'printed' : 'bought').append(li);
+  rows.set(p.group, { btn: b, li, part: p });
+}
+
+function renderPanel() {
+  const v = MODEL.variants.find((x) => x.key === state.variant);
+  $('specs').replaceChildren(...v.specs.flatMap(([k, val]) => {
+    const dt = document.createElement('dt'); dt.textContent = k;
+    const dd = document.createElement('dd'); dd.textContent = val;
+    return [dt, dd];
+  }));
+  for (const r of rows.values()) r.li.hidden = !inVariant(r.part);
+  for (const b of engineBtns) b.setAttribute('aria-pressed', String(b.dataset.variant === state.variant));
+  $('secInside').hidden = isPod();
+  $('swatches').hidden = !COLOUR_VARIANTS.includes(state.variant);
+  $('tLamp').hidden = isPod();
+  $('aim').closest('label').hidden = isPod();
+  for (const b of swatchBtns) b.setAttribute('aria-pressed', String(b.dataset.hex === state.colour));
+}
+
+// ---------- scene ----------
+const canvas = $('view');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+} catch (e) {
+  $('loading').textContent = 'This browser could not start WebGL, so the 3D model can’t be shown.';
+  throw e;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.localClippingEnabled = true;
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+
+const camera = new THREE.PerspectiveCamera(32, 1, 2, 6000);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = !reduceMotion;
+controls.dampingFactor = 0.09;
+controls.minDistance = 90;
+controls.maxDistance = 1600;
+
+const hemi = new THREE.HemisphereLight(0xf3f6ff, 0x5a4a3a, 0.9);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff3e2, 2.4);
+sun.position.set(260, 520, 320);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -260, right: 260, top: 260, bottom: -260, near: 50, far: 1600 });
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.6;
+scene.add(sun);
+
+// model frame: Z up (as in the generator) inside a Y-up three.js scene
+const root = new THREE.Group();
+root.rotation.x = -Math.PI / 2;
+scene.add(root);
+const headTilt = new THREE.Group();
+root.add(headTilt);
+const headFrame = new THREE.Group();
+headFrame.matrixAutoUpdate = false;
+const H = MODEL.head_to_world;
+headFrame.matrix.set(...H[0], ...H[1], ...H[2], 0, 0, 0, 1);
+headTilt.add(headFrame);
+
+const clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);    // cutaway keeps x < 0
+
+function decode(m) {
+  const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const q = new Uint16Array(bytes(m.pos).buffer);
+  const pos = new Float32Array(q.length);
+  for (let i = 0; i < q.length; i++) { const k = i % 3; pos[i] = m.lo[k] + (q[i] / 65535) * m.span[k]; }
+  const ib = bytes(m.idx).buffer;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setIndex(new THREE.BufferAttribute(m.wide ? new Uint32Array(ib) : new Uint16Array(ib), 1));
+  const out = toCreasedNormals(g, THREE.MathUtils.degToRad(34));
+  out.computeBoundingSphere();
+  return out;
+}
+
+function makeMaterial(key) {
+  const d = MATS[key];
+  if (d.glass) {
+    return new THREE.MeshPhysicalMaterial({ color: d.color, roughness: d.roughness, metalness: 0, transparent: true,
+      opacity: d.frost ? 0.84 : 0.32, clearcoat: d.frost ? 0 : 1, clearcoatRoughness: 0.05, depthWrite: false });
+  }
+  return new THREE.MeshStandardMaterial({ color: d.color, roughness: d.roughness, metalness: d.metalness || 0 });
+}
+
+const items = [];
+for (const p of MODEL.parts) {
+  const geo = decode(p.mesh);
+  const mat = makeMaterial(p.mat);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = !MATS[p.mat].glass;
+  mesh.receiveShadow = true;
+  const capColor = new THREE.Color(MATS[p.mat].color).multiplyScalar(0.62);
+  const cap = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: capColor, side: THREE.BackSide, clippingPlanes: [clipPlane] }));
+  cap.visible = false;
+  const group = p.group;
+  mesh.userData = { key: group, label: p.label, kind: p.kind };
+  const parent = p.frame === 'head' ? headFrame : root;
+  parent.add(mesh); parent.add(cap);
+  items.push({ p, mesh, cap, mat, group, ex: new THREE.Vector3(...p.explode), base: mat.color.clone() });
+}
+
+// ground with a soft edge
+const fade = document.createElement('canvas');
+fade.width = fade.height = 256;
+{
+  const g = fade.getContext('2d');
+  const grd = g.createRadialGradient(128, 128, 30, 128, 128, 128);
+  grd.addColorStop(0, '#fff'); grd.addColorStop(0.55, '#fff'); grd.addColorStop(1, '#000');
+  g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
+}
+const groundMat = new THREE.MeshStandardMaterial({ color: 0x6a5846, roughness: 1, transparent: true,
+  alphaMap: new THREE.CanvasTexture(fade), depthWrite: false });
+const ground = new THREE.Mesh(new THREE.CircleGeometry(700, 96), groundMat);
+ground.position.z = MODEL.ground_z;
+ground.receiveShadow = true;
+ground.renderOrder = -1;
+root.add(ground);
+
+// cable from the gland, drooping to the ground
+const cableMat = makeMaterial('nylon');
+const cable = new THREE.Mesh(new THREE.BufferGeometry(), cableMat);
+cable.castShadow = true;
+root.add(cable);
+
+// lamp: spot light, a glow inside the shroud, and a faint visible beam
+const spot = new THREE.SpotLight(0xffdcae, 5, 0, THREE.MathUtils.degToRad(19), 0.5, 0);
+spot.position.set(0, 0, MODEL.lens_top_head + 2);
+spot.target.position.set(0, 0, 1000);
+headFrame.add(spot, spot.target);
+const glow = new THREE.PointLight(0xffd9a8, 0.9, 90, 0);
+glow.position.set(0, 0, MODEL.lens_top_head + 8);
+headFrame.add(glow);
+function makeBeam(halfDeg, beamLen, gain) {
+const half = THREE.MathUtils.degToRad(halfDeg);
+const beamGeo = new THREE.CylinderGeometry(MODEL.aperture_r, MODEL.aperture_r + beamLen * Math.tan(half), beamLen, 64, 1, true);
+beamGeo.translate(0, -beamLen / 2, 0);
+beamGeo.rotateX(-Math.PI / 2);
+const beam = new THREE.Mesh(beamGeo, new THREE.ShaderMaterial({
+  uniforms: { len: { value: beamLen }, tint: { value: new THREE.Color(0xffd7a0) }, gain: { value: gain } },
+  vertexShader: `varying float vT; varying vec3 vN; varying vec3 vV;
+    uniform float len;
+    void main(){ vT = clamp(position.z / len, 0.0, 1.0);
+      vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = normalize(-mv.xyz); vN = normalize(normalMatrix * normal);
+      gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `varying float vT; varying vec3 vN; varying vec3 vV; uniform vec3 tint;
+    uniform float gain;
+    void main(){ float a = pow(1.0 - vT, 2.2) * pow(abs(dot(vN, vV)), 1.6) * gain;
+      gl_FragColor = vec4(tint * a, 1.0); }`,
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+}));
+beam.position.z = MODEL.lens_top_head + 1;
+headFrame.add(beam);
+return beam;
+}
+const beamSpot = makeBeam(18, 900, 0.32);
+const beamWash = makeBeam(52, 420, 0.28);
+
+// ---------- state ----------
+let selected = null, hovered = null, dirty = true;
+
+function updateCable() {
+  const gl = items.find((it) => it.p.key === 'gland');
+  const tip = new THREE.Vector3(...MODEL.gland_tip_head).add(gl.ex.clone().multiplyScalar(state.explode));
+  scene.updateMatrixWorld(true);
+  const toRoot = (v) => root.worldToLocal(headFrame.localToWorld(v.clone()));
+  const p0 = toRoot(tip);
+  const p1 = toRoot(tip.clone().add(new THREE.Vector3(0, 0, -28)));
+  const gz = MODEL.ground_z;
+  const back = Math.min(p1.y, p0.y) - 30;
+  const pts = [p0, p1,
+    new THREE.Vector3(p1.x * 0.5, back, Math.max(gz + 24, (p1.z + gz) / 2)),
+    new THREE.Vector3(0, back - 25, gz + 3),
+    new THREE.Vector3(0, back - 45, gz - 25)];
+  cable.geometry.dispose();
+  cable.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 80, 3, 12, false);
+}
+
+function applyState() {
+  headTilt.rotation.x = THREE.MathUtils.degToRad(state.aim);
+  for (const it of items) {
+    const on = inVariant(it.p);
+    it.mesh.visible = on;
+    it.mesh.position.copy(it.ex).multiplyScalar(state.explode);
+    it.cap.position.copy(it.mesh.position);
+    it.mat.clippingPlanes = state.cut ? [clipPlane] : [];
+    it.cap.visible = on && state.cut && !MATS[it.p.mat].glass;
+  }
+  ground.visible = state.ground;
+  cable.visible = !isPod();
+  const night = state.lamp && !isPod();
+  const wash = state.variant !== 'mr16';
+  const lampCol = new THREE.Color(COLOUR_VARIANTS.includes(state.variant) ? state.colour : WARM);
+  spot.visible = glow.visible = night;
+  beamSpot.visible = night && !wash;
+  beamWash.visible = night && wash;
+  spot.angle = THREE.MathUtils.degToRad(wash ? 62 : 19);
+  spot.penumbra = wash ? 0.85 : 0.5;
+  spot.intensity = wash ? 4.5 : 5;
+  spot.color.copy(lampCol);
+  glow.color.copy(lampCol);
+  for (const b of [beamSpot, beamWash]) b.material.uniforms.tint.value.copy(lampCol);
+  for (const it of items) {
+    if (!it.p.glow) continue;
+    it.mat.emissive.copy(night ? lampCol : new THREE.Color(0));
+    it.mat.emissiveIntensity = night ? it.p.glow : 0;
+  }
+  hemi.intensity = night ? 0.12 : 0.9;
+  sun.intensity = night ? 0.25 : 2.4;
+  sun.color.set(night ? 0x9fb4d6 : 0xfff3e2);
+  for (const it of items) if ('envMapIntensity' in it.mat) it.mat.envMapIntensity = night ? 0.12 : 1;
+  groundMat.color.set(night ? 0x3a3128 : 0x6a5846);
+  scene.background = new THREE.Color(night ? '#0b1016' : (css('--scene') || '#e3e7dd'));
+  updateCable();
+  paintHighlight();
+  dirty = true;
+}
+
+function paintHighlight() {
+  const accent = new THREE.Color(css('--accent') || '#9c5b19');
+  for (const it of items) {
+    if (it.p.glow && state.lamp) continue;
+    const on = it.group === selected || it.group === hovered;
+    it.mat.emissive?.copy(on ? accent : new THREE.Color(0));
+    if (it.mat.emissive) it.mat.emissiveIntensity = on ? (it.group === selected ? 0.35 : 0.2) : 0;
+  }
+  dirty = true;
+}
+
+function select(key, fromScene) {
+  selected = key;
+  for (const [k, r] of rows) r.btn.classList.toggle('is-on', k === key);
+  if (key && fromScene && matchMedia('(min-width: 861px)').matches) rows.get(key)?.btn.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+  paintHighlight();
+}
+
+function setVariant(v) {
+  if (v === state.variant) return;
+  const wasPod = isPod();
+  state.variant = v;
+  const sel = rows.get(selected);
+  if (sel && !inVariant(sel.part)) select(null, false);
+  renderPanel();
+  applyState();
+  if (wasPod !== isPod()) fitView();
+}
+
+// ---------- view ----------
+const VIEW_34 = new THREE.Vector3(0.78, 0.36, -0.52).normalize();   // front three-quarter
+const VIEW_SIDE = new THREE.Vector3(1, 0.12, -0.08).normalize();    // square on to the cut
+function fitView(dir = VIEW_34) {
+  const box = new THREE.Box3();
+  // frame the head, or the parts that belong to this version only (the tee pod)
+  for (const it of items) {
+    if (it.mesh.visible && (it.p.frame === 'head' || it.p.variant?.includes(state.variant))) box.expandByObject(it.mesh);
+  }
+  box.expandByPoint(new THREE.Vector3(0, MODEL.ground_z + 10, 0));
+  const sphere = box.getBoundingSphere(new THREE.Sphere());
+  // fit into the part of the stage above the control bar
+  const r = canvas.getBoundingClientRect();
+  const hudTop = document.querySelector('.hud').getBoundingClientRect().top;
+  const covered = Math.max(0, Math.min(r.height * 0.5, r.bottom - hudTop + 8));
+  const h = Math.max(1, r.height), effH = Math.max(1, h - covered);
+  const vfov = THREE.MathUtils.degToRad(camera.fov);
+  const vEff = 2 * Math.atan(Math.tan(vfov / 2) * effH / h);
+  const hEff = 2 * Math.atan(Math.tan(vfov / 2) * r.width / h);
+  const dist = (sphere.radius * 1.1) / Math.sin(Math.min(vEff, hEff) / 2);
+  controls.target.copy(sphere.center);
+  camera.position.copy(sphere.center).addScaledVector(dir, dist);
+  controls.update();
+  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+  const shift = (covered / 2) * (2 * dist * Math.tan(vfov / 2) / h);
+  controls.target.addScaledVector(up, -shift);
+  camera.position.addScaledVector(up, -shift);
+  controls.update();
+  dirty = true;
+}
+
+function resize() {
+  const r = canvas.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width / Math.max(1, r.height);
+  camera.updateProjectionMatrix();
+  dirty = true;
+}
+new ResizeObserver(resize).observe(canvas);
+
+// ---------- picking ----------
+const ray = new THREE.Raycaster();
+const tip = $('tip');
+const ndc = new THREE.Vector2();
+let lastPick = 0, downAt = null;
+function pick(ev) {
+  const r = canvas.getBoundingClientRect();
+  ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObjects(items.filter((it) => it.mesh.visible).map((it) => it.mesh), false);
+  const hit = hits.find((h) => !state.cut || h.point.x <= 0);
+  return hit ? { obj: hit.object, x: ev.clientX - r.left, y: ev.clientY - r.top } : null;
+}
+canvas.addEventListener('pointermove', (ev) => {
+  if (ev.buttons || ev.pointerType === 'touch') return;
+  const now = performance.now();
+  if (now - lastPick < 70) return;
+  lastPick = now;
+  const h = pick(ev);
+  const key = h ? h.obj.userData.key : null;
+  if (h) {
+    tip.innerHTML = '';
+    tip.append(h.obj.userData.label);
+    const s = document.createElement('small'); s.textContent = h.obj.userData.kind; tip.append(s);
+    tip.style.left = h.x + 'px'; tip.style.top = h.y + 'px';
+  }
+  tip.hidden = !h;
+  canvas.style.cursor = h ? 'pointer' : '';
+  if (key !== hovered) { hovered = key; paintHighlight(); }
+});
+canvas.addEventListener('pointerleave', () => { tip.hidden = true; if (hovered) { hovered = null; paintHighlight(); } });
+canvas.addEventListener('pointerdown', (ev) => { downAt = [ev.clientX, ev.clientY]; });
+canvas.addEventListener('pointerup', (ev) => {
+  if (!downAt || Math.hypot(ev.clientX - downAt[0], ev.clientY - downAt[1]) > 5) return;
+  const h = pick(ev);
+  select(h ? h.obj.userData.key : null, true);
+});
+
+// ---------- controls ----------
+$('explode').addEventListener('input', (e) => { state.explode = e.target.value / 100; $('exOut').textContent = `${e.target.value} %`; applyState(); });
+$('aim').addEventListener('input', (e) => { state.aim = +e.target.value; $('aimOut').textContent = `${e.target.value}°`; applyState(); });
+for (const [id, key] of [['tCut', 'cut'], ['tLamp', 'lamp'], ['tGround', 'ground']]) {
+  $(id).addEventListener('click', (e) => {
+    state[key] = !state[key];
+    e.currentTarget.setAttribute('aria-pressed', String(state[key]));
+    applyState();
+    if (key === 'cut') fitView(state.cut ? VIEW_SIDE : VIEW_34);
+  });
+}
+$('tReset').addEventListener('click', () => fitView(state.cut ? VIEW_SIDE : VIEW_34));
+const themeChanged = () => applyState();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeChanged);
+new MutationObserver(themeChanged).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+controls.addEventListener('change', () => { dirty = true; });
+
+// ---------- go ----------
+resize();
+renderPanel();
+applyState();
+fitView();
+$('loading').hidden = true;
+renderer.setAnimationLoop(() => {
+  const moved = controls.update();
+  if (moved || dirty) { renderer.render(scene, camera); dirty = false; }
+});
+</script>

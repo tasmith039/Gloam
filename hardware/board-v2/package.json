@@ -1,0 +1,22 @@
+{
+  "name": "landscape-spotlight-v2-board",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsci dev index.tsx",
+    "build": "tsx scripts/build.tsx",
+    "drc": "tsx scripts/drc.ts",
+    "review": "tsx scripts/review.ts",
+    "page": "tsx scripts/board-page.ts",
+    "bom": "tsx scripts/bom.ts",
+    "signals": "tsx scripts/signal-page.ts",
+    "schematic": "tsx scripts/schematic-page.ts"
+  },
+  "dependencies": {
+    "circuit-json-to-gerber": "^0.0.128",
+    "jszip": "^3.10.2",
+    "react": "^19.3.1",
+    "tscircuit": "^0.0.3313",
+    "tsx": "^4.23.15"
+  }
+}

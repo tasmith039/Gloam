@@ -1,0 +1,236 @@
+[
+  {
+    "name": "J1",
+    "x": 0,
+    "y": -20,
+    "rotation": 0,
+    "layer": "bottom",
+    "width": 7.68,
+    "height": 2.6000000000000014
+  },
+  {
+    "name": "F1",
+    "x": 12,
+    "y": -12,
+    "rotation": 0,
+    "layer": "top",
+    "width": 6.879999999999999,
+    "height": 1.8000000000000007
+  },
+  {
+    "name": "D5",
+    "x": 26.35,
+    "y": -12,
+    "rotation": 0,
+    "layer": "top",
+    "width": 14.900000000000006,
+    "height": 2.1999999999999993
+  },
+  {
+    "name": "D1",
+    "x": 31.08,
+    "y": -6,
+    "rotation": 0,
+    "layer": "top",
+    "width": 12.159999999999997,
+    "height": 2
+  },
+  {
+    "name": "D2",
+    "x": 31.08,
+    "y": -2,
+    "rotation": 0,
+    "layer": "top",
+    "width": 12.159999999999997,
+    "height": 2
+  },
+  {
+    "name": "D3",
+    "x": 31.08,
+    "y": 2,
+    "rotation": 0,
+    "layer": "top",
+    "width": 12.159999999999997,
+    "height": 2
+  },
+  {
+    "name": "D4",
+    "x": 31.08,
+    "y": 6,
+    "rotation": 0,
+    "layer": "top",
+    "width": 12.159999999999997,
+    "height": 2
+  },
+  {
+    "name": "C1",
+    "x": 18.5,
+    "y": 11,
+    "rotation": 0,
+    "layer": "top",
+    "width": 6.799999999999999,
+    "height": 1.8000000000000007
+  },
+  {
+    "name": "U1",
+    "x": 18.5,
+    "y": 22,
+    "rotation": 0,
+    "layer": "top",
+    "width": 6.979999999999997,
+    "height": 1.8999999999999986
+  },
+  {
+    "name": "D6",
+    "x": 10.5,
+    "y": 5.08,
+    "rotation": 90,
+    "layer": "top",
+    "width": 2,
+    "height": 12.16
+  },
+  {
+    "name": "JP1",
+    "x": 24.54,
+    "y": -18,
+    "rotation": 0,
+    "layer": "top",
+    "width": 6.780000000000001,
+    "height": 1.7000000000000028
+  },
+  {
+    "name": "C3",
+    "x": 13.5,
+    "y": -21,
+    "rotation": 0,
+    "layer": "top",
+    "width": 5.299999999999999,
+    "height": 1.7999999999999972
+  },
+  {
+    "name": "J2",
+    "x": 0,
+    "y": -29,
+    "rotation": 0,
+    "layer": "top",
+    "width": 17.740000000000002,
+    "height": 2.5
+  },
+  {
+    "name": "Q1",
+    "x": -7.5,
+    "y": -16.2,
+    "rotation": 0,
+    "layer": "top",
+    "width": 2.1000000000000005,
+    "height": 7.18
+  },
+  {
+    "name": "R3",
+    "x": -4,
+    "y": -10.399999999999999,
+    "rotation": 90,
+    "layer": "top",
+    "width": 1.8000000000000007,
+    "height": 11.959999999999999
+  },
+  {
+    "name": "R4",
+    "x": -17,
+    "y": 0,
+    "rotation": 90,
+    "layer": "top",
+    "width": 1.7999999999999972,
+    "height": 11.96
+  },
+  {
+    "name": "R5",
+    "x": -32.3,
+    "y": -5.08,
+    "rotation": 90,
+    "layer": "top",
+    "width": 1.7999999999999972,
+    "height": 11.96
+  },
+  {
+    "name": "U3",
+    "x": 0,
+    "y": 8.000000000000002,
+    "rotation": 0,
+    "layer": "top",
+    "width": 16.94,
+    "height": 16.94
+  },
+  {
+    "name": "U2",
+    "x": -25,
+    "y": 0,
+    "rotation": 0,
+    "layer": "top",
+    "width": 9.219999999999999,
+    "height": 16.84
+  },
+  {
+    "name": "C2",
+    "x": -17.5,
+    "y": 11,
+    "rotation": 0,
+    "layer": "top",
+    "width": 6.68,
+    "height": 1.6000000000000014
+  },
+  {
+    "name": "R1",
+    "x": -16.92,
+    "y": -24,
+    "rotation": 0,
+    "layer": "top",
+    "width": 11.959999999999997,
+    "height": 1.7999999999999972
+  },
+  {
+    "name": "D7",
+    "x": -18.69,
+    "y": -26.8,
+    "rotation": 0,
+    "layer": "top",
+    "width": 9.22,
+    "height": 1.6000000000000014
+  },
+  {
+    "name": "J4",
+    "x": 0,
+    "y": 28.46,
+    "rotation": 0,
+    "layer": "top",
+    "width": 19.48,
+    "height": 11.86
+  },
+  {
+    "name": "J3",
+    "x": -27,
+    "y": 16,
+    "rotation": 0,
+    "layer": "top",
+    "width": 4.200000000000003,
+    "height": 2
+  },
+  {
+    "name": "R2",
+    "x": -18,
+    "y": 22,
+    "rotation": 0,
+    "layer": "top",
+    "width": 11.959999999999997,
+    "height": 1.7999999999999972
+  },
+  {
+    "name": "C4",
+    "x": -17.5,
+    "y": 16.5,
+    "rotation": 0,
+    "layer": "top",
+    "width": 6.68,
+    "height": 1.6000000000000014
+  }
+]

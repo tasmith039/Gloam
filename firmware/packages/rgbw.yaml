@@ -1,0 +1,32 @@
+# RGBW ring: a 16-pixel SK6812 RGBW ring (Adafruit 2854) on 5 V, with its data through the
+# 74HCT125 on the driver board.
+
+substitutions:
+  signal_pin: D0                    # XIAO pad wired to the driver board
+  ring_leds: "16"
+  ring_colors: GRBW                 # the order the ring's chips take their channels
+  channel_watts: "1.5"              # one colour on all 16 LEDs at full; all four is about 6 W
+  max_watts: "2.0"                  # what the sealed head can shed; check it on the bench
+
+esphome:
+  includes:
+    - packages/power_cap.h
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: spot
+    name: None                      # the light takes the device's name
+    pin: ${signal_pin}
+    chipset: SK6812
+    num_leds: ${ring_leds}
+    channel_colors: ${ring_colors}
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_state:
+      - lambda: spotlight::cap_power(id(spot), ${channel_watts}, 4, ${max_watts});
+    effects:
+      - pulse:
+      - flicker:
+          name: Candle
+          intensity: 6%
+      - addressable_rainbow:
+      - addressable_twinkle:

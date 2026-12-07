@@ -1,0 +1,614 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Permanent Eave Lights</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one-screen split - the 3D stage fills the left, a spec panel scrolls on the right; stacks on phones */
+:root {
+  --bg: #eef0ea;
+  --panel: #f8f9f5;
+  --fg: #1b201c;
+  --muted: #5b645c;
+  --line: #d5dad0;
+  --chip: #e2e6dc;
+  --accent: #9c5b19;
+  --accent-ink: #ffffff;
+  --scene: #e3e7dd;
+  --hud: rgba(248, 249, 245, 0.86);
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101411; --panel: #151a16; --fg: #e4e8e1; --muted: #98a197; --line: #273029; --chip: #1e2520;
+    --accent: #e39d4c; --accent-ink: #1b1207; --scene: #192019; --hud: rgba(21, 26, 22, 0.86); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101411; --panel: #151a16; --fg: #e4e8e1; --muted: #98a197; --line: #273029; --chip: #1e2520;
+  --accent: #e39d4c; --accent-ink: #1b1207; --scene: #192019; --hud: rgba(21, 26, 22, 0.86); color-scheme: dark;
+}
+
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 14px; line-height: 1.5; overflow: hidden; }
+.app { display: grid; grid-template-columns: minmax(0, 1fr) 390px; height: 100%; }
+
+/* ---------- stage ---------- */
+.stage { position: relative; min-width: 0; background: var(--scene); overflow: hidden; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+.stage-top {
+  position: absolute; top: 14px; left: max(16px, env(safe-area-inset-left, 0px)); right: 16px;
+  display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; pointer-events: none;
+}
+.badge {
+  font: 500 12px/1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase;
+  padding: 6px 9px; border-radius: 999px; background: var(--hud); color: var(--fg); border: 1px solid var(--line);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.hint { margin: 0; font-size: 12px; color: var(--muted); }
+.engine {
+  pointer-events: auto; display: inline-flex; align-items: center; gap: 2px; padding: 3px 3px 3px 10px;
+  border-radius: 999px; background: var(--hud); border: 1px solid var(--line);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.engine-k { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+.engine button {
+  font: 500 12.5px/1 var(--font-body); padding: 6px 10px; border-radius: 999px; border: 0;
+  background: none; color: var(--fg); cursor: pointer;
+}
+.engine button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.engine button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+.swatches button {
+  width: 24px; height: 24px; padding: 0; border-radius: 50%; cursor: pointer;
+  background: var(--c); border: 1px solid var(--line); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+.swatches button[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+.swatches button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.tip {
+  position: absolute; pointer-events: none; z-index: 3; padding: 6px 9px; border-radius: 6px;
+  background: var(--fg); color: var(--bg); font-size: 12px; font-weight: 500; white-space: nowrap;
+  transform: translate(14px, 14px);
+}
+.tip small { display: block; font: 400 11px/1.3 var(--font-mono); opacity: 0.75; }
+.hud {
+  position: absolute; bottom: 16px; left: max(16px, env(safe-area-inset-left, 0px)); right: 16px;
+  display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center;
+  padding: 10px 12px; border-radius: 10px; background: var(--hud); border: 1px solid var(--line);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); max-width: 760px;
+}
+.ctl { display: grid; gap: 2px; min-width: 150px; flex: 1 1 150px; }
+.ctl span { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.ctl output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+.ctl input { width: 100%; accent-color: var(--accent); margin: 0; }
+.toggles { display: flex; flex-wrap: wrap; gap: 6px; }
+.toggles button {
+  font: 500 13px/1 var(--font-body); padding: 8px 11px; border-radius: 7px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--chip); color: var(--fg);
+}
+.toggles button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.toggles button:focus-visible, .part:focus-visible, .ctl input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.loading {
+  position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted);
+  font: 500 13px var(--font-mono); letter-spacing: 0.04em;
+}
+
+/* ---------- panel ---------- */
+.panel {
+  min-width: 0; overflow-y: auto; background: var(--panel); border-left: 1px solid var(--line);
+  padding-block: 26px 40px; padding-left: 24px; padding-right: max(24px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 28px;
+}
+.eyebrow { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font: 600 30px/1.1 var(--font-display); letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 10px 0 0; color: var(--muted); max-width: 62ch; }
+h2 { margin: 0 0 10px; font: 600 15px/1.2 var(--font-display); letter-spacing: 0.01em; text-wrap: balance; }
+h3 { margin: 14px 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+section > :last-child { margin-bottom: 0; }
+
+.specs { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 7px 14px; }
+.specs dt { color: var(--muted); font-size: 13px; }
+.specs dd { margin: 0; font: 400 13px/1.45 var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.path { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 10px; }
+.path li { counter-increment: step; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; }
+.path li::before {
+  content: counter(step); font: 500 12px/24px var(--font-mono); text-align: center;
+  width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line); color: var(--accent);
+}
+.path b { font-weight: 600; }
+.note { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--chip); font-size: 13px; color: var(--fg); }
+
+.parts { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.part {
+  width: 100%; text-align: left; cursor: pointer; border: 1px solid transparent; background: none; color: inherit;
+  display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline;
+  padding: 7px 8px; border-radius: 7px; font: inherit;
+}
+.part:hover { background: var(--chip); }
+.part.is-on { border-color: var(--accent); background: var(--chip); }
+.sw { width: 12px; height: 12px; border-radius: 3px; background: var(--sw); border: 1px solid var(--line); align-self: center; }
+.pl { font-weight: 500; }
+.pg { font: 400 12px var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.pn { grid-column: 2 / 4; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+
+.fig { margin: 0 0 16px; }
+.fig svg { display: block; width: 100%; max-width: 380px; height: auto; }
+.fig .bx { fill: var(--chip); stroke: var(--line); stroke-width: 1; }
+.fig .bx.hot { stroke: var(--accent); stroke-width: 1.5; }
+.fig .t { fill: var(--fg); font: 600 13px var(--font-body); }
+.fig .s { fill: var(--muted); font: 400 11.5px var(--font-body); }
+.fig .l { fill: var(--muted); font: 400 11px var(--font-mono); }
+.fig .pw { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+.fig .sg { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 3; fill: none; }
+.fig .ahp { fill: var(--muted); }
+.fig .ahs { fill: var(--accent); }
+.fig figcaption { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.todo { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
+.prose { margin: 0; max-width: 62ch; }
+.todo li::marker { color: var(--accent); }
+.foot { margin: 0; font-size: 12px; color: var(--muted); }
+.foot code { font-family: var(--font-mono); font-size: 11.5px; }
+
+@media (max-width: 860px) {
+  body { overflow: auto; }
+  .app { display: block; height: auto; }
+  .stage { height: 66svh; min-height: 380px; }
+  .panel { border-left: 0; border-top: 1px solid var(--line); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .hint { display: none; }
+  .hud { gap: 8px 12px; padding: 8px 10px; bottom: 10px; }
+  .ctl { min-width: 0; flex: 1 1 130px; }
+  .toggles button { padding: 7px 9px; font-size: 12.5px; }
+}
+</style>
+<style>
+.views { pointer-events: auto; display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--hud); border: 1px solid var(--line); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.views button { font: 500 12.5px/1 var(--font-body); padding: 6px 10px; border-radius: 999px; border: 0; background: none; color: var(--fg); cursor: pointer; }
+.views button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.views button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.links a { font: 500 13px/1 var(--font-body); padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); text-decoration: none; }
+.links a:hover { border-color: var(--accent); }
+.links a.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.later { font: 500 10.5px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin-left: 6px; }
+</style>
+
+<div class="app">
+  <section class="stage" id="stage" aria-label="Interactive 3D model of the eave lights">
+    <canvas id="view" tabindex="0"></canvas>
+    <div class="stage-top">
+      <span class="badge">Concept · not printed yet</span>
+      <div class="engine" id="engine" role="group" aria-label="Light points"><span class="engine-k">Lights</span></div>
+      <div class="views" id="views" role="group" aria-label="Camera"></div>
+      <p class="hint">Drag to orbit · scroll to zoom · right-drag to pan · click a part</p>
+    </div>
+    <div class="tip" id="tip" hidden></div>
+    <div class="hud">
+      <label class="ctl" for="explode"><span>Explode <output id="exOut">0 %</output></span>
+        <input id="explode" type="range" min="0" max="100" value="0"></label>
+      <div class="toggles">
+        <button id="tCut" type="button" aria-pressed="false">Cutaway</button>
+        <button id="tNight" type="button" aria-pressed="false">Lights on</button>
+        <button id="tHouse" type="button" aria-pressed="true">House</button>
+        <button id="tReset" type="button">Reset view</button>
+      </div>
+      <div class="swatches" id="swatches" role="group" aria-label="Light pattern" hidden></div>
+    </div>
+    <div class="loading" id="loading">Building the model…</div>
+  </section>
+
+  <aside class="panel">
+    <header>
+      <p class="eyebrow">Gloam · open lighting · eave lights</p>
+      <h1>Permanent Eave Lights</h1>
+      <p class="lede">An open alternative to Govee's Permanent Outdoor Lights. Addressable light points stay fixed under the soffit, just behind the fascia, aimed straight down. Home Assistant runs them through ESPHome, with segments and effects. Each point is a printed base screwed to the soffit and a cap that slides onto it. The cap holds a 12 V bullet now; a low cap for a custom RGBW board comes later and fits the same base. A controller box on the wall holds the V2 board, a power bus and the fuses.</p>
+      <div class="links">
+        <a class="primary" href="__PLANNER_URL__" target="_blank" rel="noopener">Run planner</a>
+        <a href="__GUIDE_URL__" target="_blank" rel="noopener">Build guide</a>
+      </div>
+    </header>
+
+    <section>
+      <h2>At a glance</h2>
+      <dl class="specs" id="specs"></dl>
+    </section>
+
+    <section>
+      <h2>How it goes up</h2>
+      <ol class="path">
+        <li><span><b>Plan the run.</b> The run planner turns your eave lengths and the pitch into pixel and string counts, injection points, fuses and a supply. It also writes the ESPHome segments.</span></li>
+        <li><span><b>Screw up the bases.</b> The first base goes at the run's start. For each next one, slide the spacing gauge onto the last base and drill the next pair of pilot holes through its guides. Screw into wood: the soffit's nailer or a batten, not bare vinyl.</span></li>
+        <li><span><b>Fit the bullets.</b> Feed each bullet's tail up through its cap's 12 mm hole and push until the clips catch. Lay the two leads in the end notches.</span></li>
+        <li><span><b>Slide the caps on.</b> Each cap slides onto its base toward its closed end and clicks over the bumps. Snap the cable into the clips between caps.</span></li>
+        <li><span><b>Power and data.</b> The run starts at the box. Feeds from the box's fuses join the string at the joints the planner picks.</span></li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>The controller box</h2>
+      <ul class="todo">
+        <li><b>The V2 board, bullets build.</b> J1 takes 12 V through its own 1 A fuse. Only J2's DATA goes to the run. The run's 12 V and GND come straight from the box's fuse and bus, not through the board.</li>
+        <li><b>Data lead.</b> Keep the first bullet within 2 m of the box with the board's 680 Ω R1. For up to 8 m, fit a 220 Ω (0.6 W) R1 instead.</li>
+        <li><b>Power.</b> The supply's 12 V comes up into a WAGO bus. Each output has its own ATM fuse: the board, the run start and two feeds. A run that needs more feeds gets a second controller.</li>
+        <li><b>Sealed.</b> A 2 mm cord in the rim, eight M3 screws into heat-set inserts. Six 1/4 in NPT glands and a breather vent are in the floor, all facing down: the supply, the run start, two feeds and two spares. Leave a drip loop under each cable.</li>
+        <li><b>Mains stays out.</b> Use an IP67 supply beside the box, plugged into a covered outdoor outlet through a listed cord connection. Or keep the supply indoors and bring the 12 V out.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Printing</h2>
+      <ul class="todo">
+        <li><b>PLA first.</b> <code>eave_lights_pla_fit_check.3mf</code>: two pucks, two clips and the gauge on plate 1; the box and lid on plates 2 and 3. Click a bullet into a cap, slide a cap onto a base, and check that the gauge's guides land on a base's holes.</li>
+        <li><b>Then ASA.</b> <code>eave_lights_asa_batch.3mf</code>: plate 1 is a batch of pucks, printed as many times as the planner says; plates 2 and 3 are the box and lid, once per controller.</li>
+        <li><b>No supports.</b> Bases print soffit face down, caps floor down, clips on their side, and the box back down.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Parts</h2>
+      <h3>Printed</h3>
+      <ul class="parts" id="printed"></ul>
+      <h3>Bought or made</h3>
+      <ul class="parts" id="bought"></ul>
+    </section>
+
+    <section>
+      <h2>Still to decide</h2>
+      <ul class="todo">
+        <li><b>The RGBW puck board.</b> SK6812 RGBW at 5 V, or WS2814 at 12/24 V, which suits long runs better. Its cap is modelled, so the base is ready for it.</li>
+        <li><b>Your soffit.</b> Vinyl, aluminium or wood, and where the nailer is. That decides the screws, or whether a batten goes up first.</li>
+        <li><b>Cable size.</b> The notches and clips are sized for a 5 mm cable. Measure your string's cable and set <code>CABLE_D</code>.</li>
+      </ul>
+    </section>
+
+    <p class="foot">Generated by <code>hardware/eave-lights/eave_lights.py</code>. Dimensions in mm. The control board is <code>hardware/board-v2</code>.</p>
+  </aside>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const MODEL = /*MODEL_JSON*/null;
+
+const MATS = {
+  printed_white:  { color: '#ece9e2', roughness: 0.66 },
+  printed_accent: { color: '#c98a3a', roughness: 0.55 },
+  house_soffit:   { color: '#d9d6ce', roughness: 0.9 },
+  house_trim:     { color: '#f4f2ec', roughness: 0.8 },
+  house_wall:     { color: '#8f9893', roughness: 0.95 },
+  steel:          { color: '#a1a5ab', roughness: 0.35, metalness: 1 },
+  brass:          { color: '#c9a24a', roughness: 0.35, metalness: 1 },
+  led_body:       { color: '#d6d6cf', roughness: 0.5 },
+  led:            { color: '#f6f1e4', roughness: 0.25 },
+  pcb:            { color: '#1f5a40', roughness: 0.45 },
+  pcb_black:      { color: '#1d1f1e', roughness: 0.45 },
+  module:         { color: '#2d4a6b', roughness: 0.5 },
+  glass_frost:    { color: '#eef3f3', roughness: 0.55, glass: true, frost: true },
+  cable:          { color: '#232527', roughness: 0.6 },
+  cable_feed:     { color: '#3d4247', roughness: 0.6 },
+  psu:            { color: '#8c9095', roughness: 0.4, metalness: 0.6 },
+  rubber:         { color: '#141414', roughness: 0.9 },
+  wago:           { color: '#e9ecef', roughness: 0.5 },
+  fuse:           { color: '#c2352b', roughness: 0.5 },
+  nylon:          { color: '#1e1e1e', roughness: 0.6 },
+};
+const CUT_GROUPS = new Set(['bases', 'caps', 'bullets', 'rgbw_board', 'clips', 'cables', 'gauge']);
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (id) => document.getElementById(id);
+
+// ---------- panel ----------
+const PATTERNS = [['Warm', 'warm', '#ffcf8a'], ['Holiday', 'holiday', 'conic-gradient(#ff4b3e 0 33%, #3fd36b 0 66%, #fff 0)'],
+  ['Rainbow', 'rainbow', 'conic-gradient(#ff4b3e, #ffd23e, #3fd36b, #3ea8ff, #b25bff, #ff4b3e)'], ['Blue', 'blue', '#5b7cff']];
+const state = { variant: MODEL.variants[0].key, explode: 0, cut: false, night: false, house: true, pattern: 'warm', view: 'eave' };
+const inVariant = (p) => p.variant == null || p.variant.includes(state.variant);
+
+const engineBtns = MODEL.variants.map((v) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = v.label; b.setAttribute('aria-pressed', String(v.key === state.variant));
+  b.addEventListener('click', () => { state.variant = v.key; engineBtns.forEach((x) => x.setAttribute('aria-pressed', String(x === b))); showSpecs(); applyState(); });
+  $('engine').append(b);
+  return b;
+});
+const VIEW_LABELS = { eave: 'Eave', puck: 'Puck', box: 'Box', gauge: 'Gauge' };
+const viewBtns = Object.keys(MODEL.views).map((k) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = VIEW_LABELS[k] || k; b.setAttribute('aria-pressed', String(k === state.view));
+  b.addEventListener('click', () => { goView(k); });
+  $('views').append(b);
+  return [k, b];
+});
+
+const rows = new Map();
+for (const p of MODEL.parts) {
+  if (p.kind === 'context') continue;
+  const li = document.createElement('li');
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'part'; b.dataset.key = p.group;
+  const later = p.label.includes('(later)');
+  b.innerHTML = `<span class="sw"></span><span class="pl"></span><span class="pg"></span><span class="pn"></span>`;
+  b.querySelector('.sw').style.setProperty('--sw', MATS[p.mat].color);
+  b.querySelector('.pl').textContent = later ? p.label.replace(' (later)', '') : p.label;
+  if (later) { const t = document.createElement('span'); t.className = 'later'; t.textContent = 'later'; b.querySelector('.pl').append(t); }
+  b.querySelector('.pg').textContent = p.grams != null ? `${p.grams} g` : '';
+  b.querySelector('.pn').textContent = p.note;
+  b.addEventListener('click', () => select(selected === p.group ? null : p.group, true));
+  li.append(b);
+  $(p.kind === 'printed' ? 'printed' : 'bought').append(li);
+  rows.set(p.key, { btn: b, li, part: p });
+}
+
+function showSpecs() {
+  const v = MODEL.variants.find((x) => x.key === state.variant);
+  const dl = $('specs'); dl.replaceChildren();
+  for (const [k, val] of v.specs) {
+    const dt = document.createElement('dt'); dt.textContent = k;
+    const dd = document.createElement('dd'); dd.textContent = val;
+    dl.append(dt, dd);
+  }
+}
+showSpecs();
+
+const swBtns = PATTERNS.map(([label, key, bg]) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.title = label; b.setAttribute('aria-label', label);
+  b.style.setProperty('--c', bg); b.style.background = bg;
+  b.setAttribute('aria-pressed', String(key === state.pattern));
+  b.addEventListener('click', () => { state.pattern = key; swBtns.forEach((x) => x.setAttribute('aria-pressed', String(x === b))); });
+  $('swatches').append(b);
+  return b;
+});
+
+// ---------- scene ----------
+const canvas = $('view');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+} catch (e) {
+  $('loading').textContent = 'This browser could not start WebGL, so the 3D model can’t be shown.';
+  throw e;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.localClippingEnabled = true;
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envTex = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+scene.environment = envTex;
+
+const camera = new THREE.PerspectiveCamera(30, 1, 5, 20000);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = !reduceMotion;
+controls.dampingFactor = 0.09;
+controls.minDistance = 40;
+controls.maxDistance = 6000;
+
+const hemi = new THREE.HemisphereLight(0xf3f6ff, 0x5a4a3a, 0.9);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff3e2, 2.2);
+sun.position.set(900, 1400, 1600);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -1600, right: 1600, top: 1600, bottom: -1600, near: 100, far: 6000 });
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.8;
+scene.add(sun);
+
+// model frame: Z up, inside a Y-up three.js scene. model (x, y, z) -> three (x, z, -y)
+const root = new THREE.Group();
+root.rotation.x = -Math.PI / 2;
+scene.add(root);
+const toThree = (p) => new THREE.Vector3(p[0], p[2], -p[1]);
+
+const clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);    // keeps model y <= 0
+
+function decode(m) {
+  const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const q = new Uint16Array(bytes(m.pos).buffer);
+  const pos = new Float32Array(q.length);
+  for (let i = 0; i < q.length; i++) { const k = i % 3; pos[i] = m.lo[k] + (q[i] / 65535) * m.span[k]; }
+  const ib = bytes(m.idx).buffer;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setIndex(new THREE.BufferAttribute(m.wide ? new Uint32Array(ib) : new Uint16Array(ib), 1));
+  const out = toCreasedNormals(g, THREE.MathUtils.degToRad(34));
+  out.computeBoundingSphere();
+  return out;
+}
+
+function makeMaterial(key) {
+  const d = MATS[key];
+  if (d.glass) {
+    return new THREE.MeshPhysicalMaterial({ color: d.color, roughness: d.roughness, metalness: 0, transparent: true,
+      opacity: 0.84, depthWrite: false });
+  }
+  return new THREE.MeshStandardMaterial({ color: d.color, roughness: d.roughness, metalness: d.metalness || 0 });
+}
+
+const items = [];
+for (const p of MODEL.parts) {
+  const geo = decode(p.mesh);
+  const mat = makeMaterial(p.mat);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = !MATS[p.mat].glass && p.kind !== 'context';
+  mesh.receiveShadow = true;
+  const capColor = new THREE.Color(MATS[p.mat].color).multiplyScalar(0.62);
+  const cap = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: capColor, side: THREE.BackSide, clippingPlanes: [clipPlane] }));
+  cap.visible = false;
+  mesh.userData = { key: p.group, label: p.label, kind: p.kind };
+  root.add(mesh); root.add(cap);
+  items.push({ p, mesh, cap, mat, group: p.group, ex: new THREE.Vector3(...p.explode), base: mat.color.clone() });
+}
+
+// light points: a glowing dot and a point light at each one, shown with the lights on
+const dots = [];
+const dotGeo = new THREE.SphereGeometry(5.6, 24, 16);
+for (let k = 0; k < MODEL.n; k++) {
+  const m = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({ color: 0xffcf8a }));
+  const l = new THREE.PointLight(0xffcf8a, 0, 900, 1.6);
+  root.add(m); root.add(l);
+  dots.push({ m, l, k });
+}
+function placeDots() {
+  const z = state.variant === 'rgbw' ? MODEL.rgbw_z : MODEL.dome_z;
+  const ex = (state.variant === 'rgbw' ? -70 : -70) * state.explode;
+  for (const d of dots) {
+    d.m.position.set(d.k * MODEL.pitch, 0, z + ex - 2);
+    d.m.scale.set(1, 1, state.variant === 'rgbw' ? 0.25 : 0.6);
+    d.l.position.set(d.k * MODEL.pitch, -10, z + ex - 30);
+  }
+}
+
+// ---------- picking, selection ----------
+const ray = new THREE.Raycaster();
+const ptr = new THREE.Vector2();
+let selected = null;
+function pick(ev) {
+  const r = canvas.getBoundingClientRect();
+  ptr.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hits = ray.intersectObjects(items.filter((i) => i.mesh.visible).map((i) => i.mesh), false);
+  for (const h of hits) {
+    if (state.cut && CUT_GROUPS.has(h.object.userData.key)) {
+      const p = h.point.clone();
+      if (clipPlane.distanceToPoint(p) < 0) continue;
+    }
+    return h.object;
+  }
+  return null;
+}
+function select(group, fromList) {
+  selected = group;
+  for (const it of items) {
+    const on = !group || it.group === group;
+    it.mat.color.copy(it.base);
+    if (group && !on) it.mat.color.lerp(new THREE.Color(state.night ? 0x111111 : 0xffffff), 0.55);
+    it.mat.emissive?.setHex(group && on ? 0x3a1d00 : 0x000000);
+  }
+  for (const r of rows.values()) r.btn.classList.toggle('is-on', r.part.group === group);
+  if (group && !fromList) rows.get([...rows.keys()].find((k) => rows.get(k).part.group === group))?.btn.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+  applyGlow();
+}
+let downAt = null;
+canvas.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerup', (e) => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) return;
+  const o = pick(e);
+  select(o && o.userData.kind !== 'context' ? (selected === o.userData.key ? null : o.userData.key) : null, false);
+});
+canvas.addEventListener('pointermove', (e) => {
+  const o = pick(e);
+  const tip = $('tip');
+  if (!o || o.userData.kind === 'context') { tip.hidden = true; return; }
+  const r = $('stage').getBoundingClientRect();
+  tip.hidden = false;
+  tip.style.left = `${e.clientX - r.left}px`; tip.style.top = `${e.clientY - r.top}px`;
+  tip.innerHTML = `${o.userData.label}<small>${o.userData.kind}</small>`;
+});
+canvas.addEventListener('pointerleave', () => { $('tip').hidden = true; });
+
+// ---------- state ----------
+function applyGlow() {
+  for (const it of items) {
+    if (!it.p.glow) continue;
+    it.mat.emissive?.setHex(state.night ? 0xffffff : 0x000000);
+    it.mat.emissiveIntensity = state.night ? 0.25 : 0;
+  }
+}
+function applyState() {
+  for (const it of items) {
+    const on = inVariant(it.p) && (state.house || it.p.kind !== 'context');
+    it.mesh.visible = on;
+    it.mesh.position.copy(it.ex).multiplyScalar(state.explode);
+    it.cap.position.copy(it.mesh.position);
+    const cut = state.cut && CUT_GROUPS.has(it.group);
+    it.mat.clippingPlanes = cut ? [clipPlane] : [];
+    it.mat.clipShadows = cut;
+    it.mat.needsUpdate = true;
+    it.cap.visible = on && cut;
+  }
+  const night = state.night;
+  scene.background = new THREE.Color(night ? 0x0b0f17 : getComputedStyle(document.documentElement).getPropertyValue('--scene').trim() || '#e3e7dd');
+  hemi.intensity = night ? 0.06 : 0.9;
+  sun.intensity = night ? 0.0 : 2.2;
+  scene.environment = night ? null : envTex;
+  for (const d of dots) { d.m.visible = night; d.l.intensity = night ? 7e3 : 0; }
+  placeDots();
+  $('swatches').hidden = !night;
+  applyGlow();
+}
+
+function colourAt(k, t) {
+  const c = new THREE.Color();
+  switch (state.pattern) {
+    case 'holiday': return c.set([0xff3b30, 0x34c759, 0xffffff][(k + Math.floor(t * 1.2)) % 3]);
+    case 'rainbow': return c.setHSL(((k / 8) + t * 0.12) % 1, 0.95, 0.55);
+    case 'blue': return c.set(0x5b7cff);
+    default: return c.set(state.variant === 'rgbw' ? 0xffd9a0 : 0xffcf8a);
+  }
+}
+
+// ---------- camera ----------
+function goView(k, instant = false) {
+  state.view = k;
+  viewBtns.forEach(([key, b]) => b.setAttribute('aria-pressed', String(key === k)));
+  const [pos, tgt] = MODEL.views[k];
+  const to = { p: toThree(pos), t: toThree(tgt) };
+  if (instant || reduceMotion) { camera.position.copy(to.p); controls.target.copy(to.t); controls.update(); return; }
+  const from = { p: camera.position.clone(), t: controls.target.clone() };
+  const t0 = performance.now();
+  const step = (now) => {
+    const u = Math.min(1, (now - t0) / 700);
+    const e = u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
+    camera.position.lerpVectors(from.p, to.p, e);
+    controls.target.lerpVectors(from.t, to.t, e);
+    controls.update();
+    if (u < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+$('explode').addEventListener('input', (e) => { state.explode = e.target.value / 100; $('exOut').textContent = `${e.target.value} %`; applyState(); });
+const toggle = (id, key) => $(id).addEventListener('click', (e) => {
+  state[key] = !state[key]; e.currentTarget.setAttribute('aria-pressed', String(state[key])); applyState();
+  if (key === 'night' && selected) select(selected, true);
+});
+toggle('tCut', 'cut'); toggle('tNight', 'night'); toggle('tHouse', 'house');
+$('tReset').addEventListener('click', () => { select(null, true); goView('eave'); });
+
+function resize() {
+  const r = $('stage').getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width / Math.max(r.height, 1);
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe($('stage'));
+resize();
+applyState();
+goView('eave', true);
+$('loading').remove();
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const t = reduceMotion ? 0 : clock.getElapsedTime();
+  if (state.night) for (const d of dots) { const c = colourAt(d.k, t); d.m.material.color.copy(c); d.l.color.copy(c); }
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>

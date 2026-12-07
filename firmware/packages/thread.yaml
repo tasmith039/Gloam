@@ -1,0 +1,6 @@
+# Every light that isn't the border router: Thread only, no Wi-Fi.
+# A full Thread device (the default) can relay for the lights beyond it; Thread decides
+# which lights do.
+
+openthread:
+  tlv: !secret thread_tlv

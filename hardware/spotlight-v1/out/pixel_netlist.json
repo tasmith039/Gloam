@@ -1,0 +1,182 @@
+{
+ "nets": [
+  {
+   "key": "GND",
+   "name": "Ground",
+   "ports": [
+    "C1.NEG",
+    "C2.2",
+    "D3.A",
+    "D4.A",
+    "P1.GND",
+    "P2.GND",
+    "P3.GND",
+    "P4.GND",
+    "P5.GND",
+    "U1.GND",
+    "U2.GND",
+    "U3.1OE",
+    "U3.2A",
+    "U3.2OE",
+    "U3.2Y",
+    "U3.GND"
+   ]
+  },
+  {
+   "key": "D0",
+   "name": "Pixel data, 3.3 V",
+   "ports": [
+    "U2.D0",
+    "U3.1A"
+   ]
+  },
+  {
+   "key": "DATA",
+   "name": "Pixel data, 5 V",
+   "ports": [
+    "R1.1",
+    "U3.1Y"
+   ]
+  },
+  {
+   "key": "5V",
+   "name": "+5 V",
+   "ports": [
+    "C2.1",
+    "U1.VOUT",
+    "U2.5V",
+    "U3.3A",
+    "U3.3OE",
+    "U3.3Y",
+    "U3.4A",
+    "U3.4OE",
+    "U3.4Y",
+    "U3.VCC"
+   ]
+  },
+  {
+   "key": "12V",
+   "name": "+12 V",
+   "ports": [
+    "C1.POS",
+    "D1.K",
+    "D2.K",
+    "P1.V12",
+    "P2.V12",
+    "P3.V12",
+    "P4.V12",
+    "P5.V12",
+    "U1.VIN"
+   ]
+  },
+  {
+   "key": "CBL",
+   "name": "Cable +, before the fuse",
+   "ports": [
+    "F1.IN",
+    "J1.POS"
+   ]
+  },
+  {
+   "key": "AC1",
+   "name": "Cable +, fused",
+   "ports": [
+    "D1.A",
+    "D3.K",
+    "F1.OUT"
+   ]
+  },
+  {
+   "key": "AC2",
+   "name": "Cable \u2212",
+   "ports": [
+    "D2.A",
+    "D4.K",
+    "J1.NEG"
+   ]
+  },
+  {
+   "key": "DIN",
+   "name": "Pixel data, after R1",
+   "ports": [
+    "P1.DIN",
+    "R1.2"
+   ]
+  },
+  {
+   "key": "CHAIN1",
+   "name": "Pixel data, P1 to P2",
+   "ports": [
+    "P1.DOUT",
+    "P2.DIN"
+   ]
+  },
+  {
+   "key": "CHAIN2",
+   "name": "Pixel data, P2 to P3",
+   "ports": [
+    "P2.DOUT",
+    "P3.DIN"
+   ]
+  },
+  {
+   "key": "CHAIN3",
+   "name": "Pixel data, P3 to P4",
+   "ports": [
+    "P3.DOUT",
+    "P4.DIN"
+   ]
+  },
+  {
+   "key": "CHAIN4",
+   "name": "Pixel data, P4 to P5",
+   "ports": [
+    "P4.DOUT",
+    "P5.DIN"
+   ]
+  }
+ ],
+ "holes": {
+  "U3.1OE": "F17",
+  "U3.1A": "F16",
+  "U3.1Y": "F15",
+  "U3.2OE": "F14",
+  "U3.2A": "F13",
+  "U3.2Y": "F12",
+  "U3.GND": "F11",
+  "U3.3Y": "E11",
+  "U3.3A": "E12",
+  "U3.3OE": "E13",
+  "U3.4Y": "E14",
+  "U3.4A": "E15",
+  "U3.4OE": "E16",
+  "U3.VCC": "E17",
+  "U1.VIN": "E3",
+  "U1.GND": "E4",
+  "U1.VOUT": "E5",
+  "C1.POS": "D9",
+  "C1.NEG": "B7",
+  "C2.1": "D8",
+  "C2.2": "D7",
+  "F1.IN": "G2",
+  "F1.OUT": "G1",
+  "D1.K": "J5",
+  "D1.A": "J1",
+  "D3.K": "H1",
+  "D3.A": "H6",
+  "D2.K": "G5",
+  "D2.A": "G9",
+  "D4.K": "J9",
+  "D4.A": "J6",
+  "R1.1": "J15",
+  "R1.2": "J10",
+  "J1.POS": "I2",
+  "J1.NEG": "H9",
+  "U2.5V": "B8",
+  "U2.GND": "J17",
+  "U2.D0": "J16",
+  "P1.V12": "A9",
+  "P1.GND": "J11",
+  "P1.DIN": "I10"
+ }
+}

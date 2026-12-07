@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lit House Numbers · Sign Designer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root {
+  --bg: #eef0ea; --panel: #f8f9f5; --fg: #1b201c; --muted: #5b645c; --line: #d5dad0; --chip: #e2e6dc;
+  --accent: #9c5b19; --accent-ink: #fff; --ok: #2f7d4f; --warn: #b7791f; --bad: #b3261e;
+  --wall: #d9d3c7; --night: #0b0f17;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #101411; --panel: #151a16; --fg: #e4e8e1; --muted: #98a197; --line: #273029; --chip: #1e2520;
+    --accent: #e39d4c; --accent-ink: #1b1207; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --wall: #2a2925; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font-body); }
+.wrap { display: grid; grid-template-columns: 350px minmax(0, 1fr); min-height: 100vh; }
+aside { background: var(--panel); border-right: 1px solid var(--line); padding: 24px 22px 40px; display: grid; gap: 20px; align-content: start; }
+main { padding: 26px 28px 60px; display: grid; gap: 22px; align-content: start; min-width: 0; }
+.eyebrow { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font: 600 28px/1.1 var(--font-display); letter-spacing: -0.01em; }
+h2 { margin: 0 0 10px; font: 600 16px/1.2 var(--font-display); }
+.lede { margin: 8px 0 0; color: var(--muted); }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; min-width: 0; }
+fieldset[disabled] { opacity: 0.45; }
+legend { padding: 0; margin-bottom: 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+label.f { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 10px; align-items: center; font-size: 13px; }
+label.f small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+label.c { display: flex; gap: 8px; align-items: center; font-size: 13px; cursor: pointer; }
+label.c input { width: auto; }
+input, select { font: 400 13px var(--font-mono); padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 100%; }
+input#number { font: 600 22px/1.1 var(--font-display); letter-spacing: 0.08em; padding: 8px 10px; }
+input#street { font: 500 15px/1.1 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
+input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 16px; background: var(--chip); border: 1px solid var(--line); }
+.seg button { font: 500 12.5px/1 var(--font-body); padding: 7px 11px; border-radius: 999px; border: 0; background: none; color: var(--fg); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.seg button:disabled { opacity: 0.4; cursor: default; }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.presets button { font: 500 12px/1 var(--font-body); padding: 7px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+.presets button:hover { border-color: var(--accent); }
+button.b { font: 500 13px/1 var(--font-body); padding: 8px 11px; border-radius: 7px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); cursor: pointer; }
+.links { display: flex; flex-wrap: wrap; gap: 8px; }
+.links a { font: 500 13px/1 var(--font-body); padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); text-decoration: none; }
+.links a:hover { border-color: var(--accent); }
+.hint { margin: 0; color: var(--muted); font-size: 12.5px; }
+.stage { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
+.stage-h { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; }
+.stage-h h2 { margin: 0; }
+svg.sign { width: 100%; height: auto; max-height: 72vh; display: block; border-radius: 8px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.card .k { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.card .v { font: 600 22px/1.15 var(--font-display); margin-top: 6px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.card .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+section.box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 12px; min-width: 0; }
+.msgs { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.msgs li { padding: 8px 10px; border-radius: 8px; background: var(--chip); font-size: 13px; }
+.msgs li.warn { border-left: 3px solid var(--warn); } .msgs li.bad { border-left: 3px solid var(--bad); } .msgs li.ok { border-left: 3px solid var(--ok); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; min-width: 520px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 500 11px/1.2 var(--font-mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+pre { margin: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; font: 12.5px/1.45 var(--font-mono); }
+code { font: 12.5px var(--font-mono); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+svg .px { fill: #f5c542; stroke: #8a6400; stroke-width: 0.8; }
+svg .sp { fill: #8fd0ff; stroke: #1d5f8a; stroke-width: 0.8; }
+svg .pxn { font: 600 8px var(--font-mono); fill: #2a2000; text-anchor: middle; dominant-baseline: central; }
+svg .spn { font: 600 6.5px var(--font-mono); fill: #062033; text-anchor: middle; dominant-baseline: central; }
+svg .jump { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-dasharray: 6 4; }
+svg .seam { fill: none; stroke: rgba(0,0,0,0.38); stroke-width: 1; }
+svg .lab { font: 500 11px var(--font-mono); fill: var(--muted); }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } aside { border-right: 0; border-bottom: 1px solid var(--line); } main { padding: 18px 16px 50px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<aside>
+  <header>
+    <p class="eyebrow">Gloam · open lighting · house numbers</p>
+    <h1>Sign designer</h1>
+    <p class="lede">Put in your number, pick a style, add a street name if you like. It lays out the sign, places the bullets along each digit's centre line and the strip behind the street and round the edge, and works out the supply, the firmware lines, the print and what to buy.</p>
+  </header>
+  <fieldset>
+    <legend>Start from a style</legend>
+    <div class="presets" id="presets"></div>
+  </fieldset>
+  <fieldset>
+    <legend>Your number</legend>
+    <label class="f" for="number">Digits<small>0 to 9, up to 6</small><input id="number" value="2468" maxlength="6" inputmode="numeric" autocomplete="off"></label>
+    <label class="f" for="height">Digit height<small>Codes usually ask 4 in or more</small>
+      <select id="height"><option value="101.6">4 in (102 mm)</option><option value="127">5 in (127 mm)</option><option value="152.4" selected>6 in (152 mm)</option><option value="165">6.5 in (165 mm)</option></select></label>
+    <label class="f" for="stroke">Stroke<small>mm; at least 20 for the bullets</small><input id="stroke" type="number" min="20" max="34" step="1" value="24"></label>
+  </fieldset>
+  <fieldset>
+    <legend>Layout</legend>
+    <div class="seg" role="group" aria-label="Layout"><button type="button" data-layout="row" aria-pressed="true">Row on a plaque</button><button type="button" data-layout="column" aria-pressed="false">Column</button><button type="button" data-layout="loose" aria-pressed="false">Loose digits</button></div>
+    <div class="seg" role="group" aria-label="Digits" id="styleSeg"><button type="button" data-style="face" aria-pressed="true">Face-lit</button><button type="button" data-style="halo" aria-pressed="false">Halo-lit</button></div>
+    <div class="seg" role="group" aria-label="Mount" id="mountSeg"><button type="button" data-mount="wall" aria-pressed="true">On the wall</button><button type="button" data-mount="post" aria-pressed="false">On a 4×4 post</button></div>
+    <p class="hint" id="layoutTxt"></p>
+  </fieldset>
+  <fieldset id="streetSet">
+    <legend>Street name</legend>
+    <label class="f" for="street">Text<small>A–Z, 0–9, space . - '</small><input id="street" value="" maxlength="24" autocomplete="off" placeholder="BIRCH LANE"></label>
+    <div class="seg" role="group" aria-label="Street style" id="ssSeg"><button type="button" data-ss="stencil" aria-pressed="true">Stencil, lit</button><button type="button" data-ss="raised" aria-pressed="false">Raised, unlit</button></div>
+    <p class="hint" id="streetTxt"></p>
+  </fieldset>
+  <fieldset id="blSet">
+    <legend>Backlight</legend>
+    <label class="c" for="backlight"><input id="backlight" type="checkbox"> A strip round the plaque's back edge washes the wall</label>
+  </fieldset>
+  <fieldset>
+    <legend>The string</legend>
+    <label class="f" for="pitch">Bullet spacing<small>mm along the centre line</small><input id="pitch" type="number" min="25" max="60" step="1" value="38"></label>
+    <label class="f" for="lead">Lead between bullets<small>mm; 3 in strings ≈ 75–80</small><input id="lead" type="number" min="50" max="400" step="5" value="80"></label>
+  </fieldset>
+  <div class="links"><a href="__VIEWER__" target="_blank" rel="noopener">3D model</a><a href="__GUIDE__" target="_blank" rel="noopener">Build guide</a></div>
+</aside>
+<main>
+  <div class="stage">
+    <div class="stage-h"><h2>Your sign</h2>
+      <div class="seg" role="group" aria-label="Show"><button type="button" data-show="day" aria-pressed="true">Day</button><button type="button" data-show="night" aria-pressed="false">Night</button><button type="button" data-show="build" aria-pressed="false">Wiring</button></div></div>
+    <div id="svgWrap"></div>
+    <p class="hint" id="dims"></p>
+  </div>
+  <div class="cards" id="cards"></div>
+  <ul class="msgs" id="msgs"></ul>
+  <section class="box">
+    <h2>Lights in Home Assistant</h2>
+    <div class="scroll"><table><thead><tr><th>Light</th><th class="n">Pixels</th><th class="n">ESPHome</th><th>Wiring after it</th></tr></thead><tbody id="lightRows"></tbody></table></div>
+    <p class="hint" id="chainTxt"></p>
+  </section>
+  <section class="box">
+    <div class="row"><h2>Print files</h2><button class="b" type="button" data-copy="cmd">Copy</button></div>
+    <p class="hint">The model makes this sign's ASA project (every plate packed and checked against the bed) and the PLA fit samples. Run it from the repository:</p>
+    <pre id="cmd"></pre>
+    <div class="scroll"><table><thead><tr><th>Part</th><th>Colour</th><th class="n">Pieces</th><th class="n">≈ ASA</th></tr></thead><tbody id="printRows"></tbody></table></div>
+    <p class="hint">Grams are scaled from the nearest of the model's six styles; the 3MF has the real numbers.</p>
+  </section>
+  <section class="box">
+    <div class="row"><h2>ESPHome</h2><button class="b" type="button" data-copy="yaml">Copy</button></div>
+    <p class="hint">Paste over the settings and partitions in <code>house-numbers.yaml</code>, then <code>esphome run house-numbers.yaml</code> or install it from the ESPHome dashboard.</p>
+    <pre id="yaml"></pre>
+  </section>
+  <section class="box">
+    <div class="row"><h2>Shopping list</h2><button class="b" type="button" data-copy="shop">Copy</button></div>
+    <pre id="shop"></pre>
+  </section>
+</main>
+</div>
+<script>
+const D = /*DESIGNER_JSON*/null;
+const C = D.c, T = C.text;
+const $ = (id) => document.getElementById(id);
+const fmt = (v, d = 0) => Number(v).toFixed(d);
+const r10 = (v) => Math.round(v / 10) * 10;
+const st = { layout: 'row', style: 'face', mount: 'wall', ss: 'stencil', show: 'day' };
+const LEGAL = new Set([...Object.keys(D.letters), ' ']);
+
+// ----- the layout rules: the same as house_numbers.py (keep the two in step) -----
+const textDims = (H) => { const th = T.h * H, ts = Math.max(T.s_min, T.s * th); return { th, ts, hc: th - ts, gap: T.gap * th, space: T.space * th, rule: T.rule * ts }; };
+function textWidth(s, td) {
+  let w = 0;
+  for (const ch of s) w += ch === ' ' ? td.space : D.letters[ch][0] * td.hc + td.ts + td.gap;
+  return Math.max(0, w - td.gap);
+}
+function layoutText(s, xc, y, td) {
+  const out = [];
+  let x = xc - textWidth(s, td) / 2;
+  for (const ch of s) {
+    if (ch === ' ') { x += td.space; continue; }
+    const [w, strk] = D.letters[ch], x0 = x + td.ts / 2, y0 = y + td.ts / 2;
+    const g = { ch, x0: x, x1: x + w * td.hc + td.ts, strokes: strk.map(([pts, c]) => [pts.map(([u, v]) => [x0 + u * td.hc, y0 + v * td.hc]), c]) };
+    out.push(g);
+    x = g.x1 + td.gap;
+  }
+  return out;
+}
+function path([pts, closed]) {
+  const p = closed ? [...pts, pts[0]] : pts, cum = [0];
+  for (let i = 1; i < p.length; i++) cum.push(cum[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
+  return { p, cum, L: cum[cum.length - 1] };
+}
+function at({ p, cum }, s) {
+  let i = 0;
+  while (i < cum.length - 2 && cum[i + 1] <= s) i++;
+  const seg = cum[i + 1] - cum[i], t = seg <= 0 ? 0 : (s - cum[i]) / seg;
+  return [p[i][0] + t * (p[i + 1][0] - p[i][0]), p[i][1] + t * (p[i + 1][1] - p[i][1])];
+}
+function placePixels(strokes, pitch) {
+  const out = [];
+  for (const s of strokes) {
+    const P = path(s), n = Math.max(1, Math.floor(P.L / pitch + 0.5));
+    for (let i = 0; i < n; i++) {
+      const q = at(P, (i + 0.5) * P.L / n);
+      if (out.every((r) => Math.hypot(q[0] - r[0], q[1] - r[1]) >= C.min_pix_d)) out.push(q);
+    }
+  }
+  return out;
+}
+function bounds(strokes, r) {
+  const b = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [pts] of strokes) for (const [x, y] of pts) { b[0] = Math.min(b[0], x - r); b[1] = Math.min(b[1], y - r); b[2] = Math.max(b[2], x + r); b[3] = Math.max(b[3], y + r); }
+  return b;
+}
+function freeCuts(lo, hi, blocked, tmax = C.tmax, minW = 60) {
+  const free = []; let cur = lo;
+  for (const [a, b] of [...blocked].sort((p, q) => p[0] - q[0])) { if (a > cur) free.push([cur, a]); cur = Math.max(cur, b); }
+  if (cur < hi) free.push([cur, hi]);
+  const cuts = [lo];
+  while (hi - cuts[cuts.length - 1] > tmax) {
+    const x0 = cuts[cuts.length - 1], n = Math.ceil((hi - x0) / tmax), target = x0 + (hi - x0) / n;
+    let best = null;
+    for (const [a, b] of free) {
+      let a2 = Math.max(a, x0 + minW, hi - (n - 1) * tmax), b2 = Math.min(b, x0 + tmax);
+      if (a2 > b2) { a2 = Math.max(a, x0 + minW); b2 = Math.min(b, x0 + tmax); if (a2 > b2) continue; }
+      const m = Math.min(Math.max(target, a2), b2);
+      if (best === null || Math.abs(m - target) < Math.abs(best - target)) best = m;
+    }
+    if (best === null) return null;
+    cuts.push(best);
+  }
+  cuts.push(hi);
+  return cuts;
+}
+const rect = (x0, y0, x1, y1, kind, name) => ({ x0, y0, x1, y1, kind, name });
+
+function geom(o) {
+  const { H, S, number } = o, n = number.length;
+  const street = o.layout === 'column' ? '' : o.street;
+  const lit = !!street && o.ss === 'stencil' && o.layout === 'row', raised = !!street && !lit;
+  const bl = o.bl && o.layout !== 'loose';
+  const LIP = bl ? C.lip : 0, MARGIN = Math.max(C.margin_ratio * H, C.margin_min) + 0.7 * LIP;
+  const wc = C.width_ratio * H - S, hc = H - S, td = textDims(H);
+  const g = { o, H, S, n, street, lit, raised, bl, LIP, MARGIN, td, rects: [], tiles: [], text: [], rule: null, bad: [], ySplit: null };
+  let centre;
+  if (o.layout === 'row') {
+    const ADV = (C.width_ratio + C.gap_ratio) * H, BOX_W = C.box_core_w + LIP, END_W = C.end_w0 + LIP;
+    const DW = n * ADV, TW = street ? textWidth(street, td) : 0, CW = Math.max(DW, TW + 2 * T.pad * H);
+    const X_TILES = BOX_W, X_END = X_TILES + CW, X_TOTAL = X_END + END_W;
+    let Y_DIG = MARGIN;
+    if (street) {
+      g.yText0 = lit ? Math.max(MARGIN + 10, LIP + 2 * C.tile_wall + C.jb + C.lb_div + 6) : MARGIN;
+      g.yRule0 = g.yText0 + td.th + T.g_text * H; g.yRule1 = g.yRule0 + td.rule; Y_DIG = g.yRule1 + T.g_rule * H;
+    }
+    const PH = Y_DIG + H + MARGIN, X_DIG0 = X_TILES + (CW - DW) / 2;
+    Object.assign(g, { ADV, BOX_W, X_TILES, X_END, X_TOTAL, Y_TOTAL: PH, PH, Y_DIG });
+    centre = (k) => [X_DIG0 + (k + 0.5) * ADV, Y_DIG + H / 2];
+    if (street && PH > C.tmax) g.ySplit = g.yRule1 + T.g_rule * H / 2;
+    else if (PH > C.tmax) g.bad.push(`The plaque would be ${fmt(PH)} mm tall: its tiles won't fit the bed. Pick smaller digits${bl ? ' or drop the backlight' : ''}.`);
+  } else if (o.layout === 'column') {
+    const PW = Math.max(C.width_ratio * H + 2 * MARGIN, C.box_core_w + 2 * LIP), ADV_V = (1 + C.gap_v) * H;
+    const BOX_HC = LIP + C.box_hc, END_W = C.end_w0 + LIP, Y_END = BOX_HC + n * ADV_V;
+    Object.assign(g, { PW, ADV_V, BOX_HC, Y_TILES: BOX_HC, Y_END, X_TOTAL: PW, Y_TOTAL: Y_END + END_W, PH: PW });
+    centre = (k) => [PW / 2, Y_END - (k + 0.5) * ADV_V];
+    if (PW > C.tmax) g.bad.push(`The column would be ${fmt(PW)} mm wide: too wide for the bed.`);
+  } else {
+    const ADV_L = (C.width_ratio + C.loose_gap) * H, TW = street ? textWidth(street, td) : 0, DW = n * ADV_L - C.loose_gap * H;
+    const BOX_W = C.box_core_w, BAR_X0 = BOX_W + C.box_gap, BAR_X1 = BAR_X0 + Math.max(DW, TW) + 2 * T.bar_over * H;
+    const BAR_Y0 = Math.max(street ? td.th + T.l_gap * H : 0, C.gland_side_y - C.bar_h / 2), BAR_Y1 = BAR_Y0 + C.bar_h, BAR_YC = (BAR_Y0 + BAR_Y1) / 2;
+    const X_DIG0 = (BAR_X0 + BAR_X1) / 2 - n * ADV_L / 2;
+    Object.assign(g, { ADV_L, BOX_W, BAR_X0, BAR_X1, BAR_Y0, BAR_Y1, BAR_YC, Y_DIG: BAR_Y1, X_TOTAL: BAR_X1,
+      Y_TOTAL: Math.max(BAR_Y1 + H, BAR_YC - C.gland_side_y + C.box_lh), yText0: 0 });
+    g.PH = g.Y_TOTAL;
+    centre = (k) => [X_DIG0 + (k + 0.5) * ADV_L, BAR_Y1 + H / 2];
+  }
+  g.digits = [...number].map((d, k) => {
+    const [cx, cy] = centre(k), x0 = cx - wc / 2, y0 = cy - hc / 2;
+    const strokes = D.glyphs[d].map(([pts, closed]) => [pts.map(([u, v]) => [x0 + u * wc, y0 + v * hc]), closed]);
+    const dg = { d, k, cx, cy, strokes, pixels: placePixels(strokes, o.pitch), b: bounds(strokes, S / 2), length: strokes.reduce((a, s) => a + path(s).L, 0) };
+    if (o.layout === 'loose') {                       // where its leads drop into the bar: its lowest part, clear of its bullets
+      const pts = strokes.flatMap((s) => { const P = path(s); return Array.from({ length: Math.ceil(P.L / 2) + 1 }, (_, i) => at(P, Math.min(P.L, i * 2))); });
+      const ymin = Math.min(...pts.map((q) => q[1]));
+      dg.notch = pts.filter((q) => q[1] <= ymin + 8).reduce((best, q) => {
+        const sc = Math.min(...dg.pixels.map((b) => Math.hypot(q[0] - b[0], q[1] - b[1]))) - 0.5 * (q[1] - ymin);
+        return sc > best[0] ? [sc, q] : best;
+      }, [-Infinity, pts[0]])[1];
+    }
+    return dg;
+  });
+  g.order = o.layout === 'column' ? [...g.digits].reverse() : g.digits;
+
+  // the street: letters, the rule
+  if (street) {
+    const xc = o.layout === 'row' ? (g.X_TILES + g.X_END) / 2 : (g.BAR_X0 + g.BAR_X1) / 2;
+    g.text = layoutText(street, xc, g.yText0, td);
+    if (o.layout === 'row') {
+      const x0 = Math.min(...g.text.map((t) => t.x0), g.digits[0].b[0]), x1 = Math.max(...g.text.map((t) => t.x1), g.digits[n - 1].b[2]);
+      g.rule = [x0, x1, (g.yRule0 + g.yRule1) / 2];
+    }
+  }
+
+  // the pieces: box, tiles, caps
+  if (o.layout === 'row') {
+    const bands = g.ySplit ? [[0, g.ySplit], [g.ySplit, g.PH]] : [[0, g.PH]];
+    for (const [y0, y1] of bands) {
+      const blocked = g.digits.filter((d) => d.b[3] > y0 && d.b[1] < y1).map((d) => [d.b[0] - 5, d.b[2] + 5]);
+      if (y0 === 0) { const m = lit ? C.tile_wall + 2 : 2; blocked.push(...g.text.map((t) => [t.x0 - m, t.x1 + m])); }
+      const cuts = freeCuts(g.X_TILES, g.X_END, blocked);
+      if (!cuts) { g.bad.push('No room to cut the plaque into tiles between the digits: pick smaller digits or a shorter street name.'); continue; }
+      for (let i = 0; i + 1 < cuts.length; i++) g.tiles.push(rect(cuts[i], y0, cuts[i + 1], y1, 'tile'));
+    }
+    if (g.ySplit) {
+      const bh = Math.max(C.box_h2_min + LIP, Math.min(C.tmax - 3, g.PH - 70));
+      g.box = rect(0, 0, g.BOX_W, bh, 'box', 'Controller box');
+      g.rects.push(g.box, rect(0, bh, g.BOX_W, g.PH, 'end', 'Top cap'), rect(g.X_END, 0, g.X_TOTAL, g.ySplit, 'end', 'Lower end cap'), rect(g.X_END, g.ySplit, g.X_TOTAL, g.PH, 'end', 'Upper end cap'));
+      g.gland = [g.BOX_W, g.ySplit + 30];
+    } else {
+      g.box = rect(0, 0, g.BOX_W, g.PH, 'box', 'Controller box');
+      g.rects.push(g.box, rect(g.X_END, 0, g.X_TOTAL, g.PH, 'end', 'End cap'));
+      g.gland = [g.BOX_W, C.gland_side_y];
+    }
+  } else if (o.layout === 'column') {
+    const cuts = freeCuts(g.Y_TILES, g.Y_END, g.digits.map((d) => [d.b[1] - 5, d.b[3] + 5]));
+    if (cuts) for (let i = 0; i + 1 < cuts.length; i++) g.tiles.push(rect(0, cuts[i], g.PW, cuts[i + 1], 'tile'));
+    else g.bad.push('No room to cut the column into tiles between the digits.');
+    g.box = rect(0, 0, g.PW, g.BOX_HC, 'box', 'Controller box');
+    g.rects.push(g.box, rect(0, g.Y_END, g.PW, g.Y_TOTAL, 'end', 'End cap'));
+    g.gland = [g.PW / 2 + 28, g.BOX_HC];
+  } else {
+    g.box = rect(0, g.BAR_YC - C.gland_side_y, g.BOX_W, g.BAR_YC - C.gland_side_y + C.box_lh, 'box', 'Controller box');
+    g.rects.push(g.box);
+    g.gland = [g.BOX_W, g.BAR_YC];
+    const cuts = freeCuts(g.BAR_X0, g.BAR_X1, g.digits.map((d) => [d.notch[0] - 14, d.notch[0] + 14]), C.tmax, 50);
+    g.barPieces = cuts ? cuts.length - 1 : Math.ceil((g.BAR_X1 - g.BAR_X0) / C.tmax);
+    g.barCuts = cuts || [];
+    g.studs = 3 * n + 2 * g.barPieces;
+  }
+  g.tiles.forEach((t, i) => { t.name = `Tile ${i + 1}`; });
+  g.rects.splice(1, 0, ...g.tiles);
+
+  // the chain: bullets digit by digit from the box, then the street's strip, then the backlight's
+  const links = [];
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const loose = o.layout === 'loose';
+  const jumperMm = (a, b) => loose ? (a[1] - g.BAR_YC) + (b[1] - g.BAR_YC) + Math.abs(a[0] - b[0]) + 40 : 1.2 * dist(a, b) + 30;
+  const first = g.order[0].pixels[0];
+  links.push({ kind: 'start', from: 'box', pts: loose ? [g.gland, [g.order[0].notch[0], g.BAR_YC], g.order[0].notch, first] : [g.gland, first],
+    mm: loose ? jumperMm(g.gland, first) + 40 : 1.2 * dist(g.gland, first) + 40 });
+  g.order.forEach((dg, i) => {
+    dg.pixels.slice(1).forEach((b, j) => {
+      const a = dg.pixels[j], mm = dist(a, b) * (loose ? 1.25 : 1) + C.lead_z;
+      links.push({ kind: mm + C.lead_slack > o.lead ? 'splice' : 'lead', dg, pts: [a, b], mm });
+    });
+    const nx = g.order[i + 1];
+    if (nx) {
+      const a = dg.pixels[dg.pixels.length - 1], b = nx.pixels[0];
+      links.push({ kind: 'jumper', dg, pts: loose ? [a, dg.notch, [dg.notch[0], g.BAR_YC], [nx.notch[0], g.BAR_YC], nx.notch, b] : [a, b], mm: jumperMm(a, b) });
+    }
+  });
+  let last = g.order[n - 1].pixels.at(-1), lastName = 'last digit';
+  g.streetPx = []; g.backPx = [];
+  if (lit) {
+    const y0 = g.yText0 - C.lb_div, y1 = g.ySplit ?? g.yRule1 + T.g_rule * H / 2, ys = (y0 + y1) / 2;
+    const x0 = g.X_TILES + C.tile_wall + 12, x1 = g.X_END - C.tile_wall - 12;
+    links.push({ kind: 'jumper', to: 'street', pts: [last, [x1, ys]], mm: 1.2 * dist(last, [x1, ys]) + 30 });
+    for (let i = 0; i < Math.floor((x1 - x0) / C.strip_px); i++) g.streetPx.push([x1 - (i + 0.5) * C.strip_px, ys]);
+    g.streetStrip = [[x1, ys], [x0, ys]];
+    last = [x0, ys]; lastName = 'street strip';
+  }
+  if (bl) {
+    const d = LIP - (C.strip_t / 2 + 0.6), r = Math.max(2, C.box_r + LIP - d);
+    const X0 = d, Y0 = d, X1 = g.X_TOTAL - d, Y1 = g.Y_TOTAL - d;
+    const loop = roundedRect(X0, Y0, X1, Y1, r).reverse();                 // clockwise from the front
+    const hole = o.layout === 'row' ? [Math.min(Math.max(last[0], g.X_TILES + 50), g.X_END - 50), Y0]
+      : [X1, Math.min(Math.max(last[1], g.Y_TILES + 50), g.Y_END - 50)];
+    let k = 0, bd = Infinity;
+    loop.forEach((q, i) => { const dd = dist(q, hole); if (dd < bd) { bd = dd; k = i; } });
+    const P = path([[...loop.slice(k), ...loop.slice(0, k)], true]);
+    for (let i = 0; i < Math.floor((P.L - 40) / C.strip_px); i++) g.backPx.push(at(P, (i + 0.5) * C.strip_px));
+    g.backLoop = P.p;
+    links.push({ kind: 'jumper', to: 'backlight', pts: [last, hole], mm: 1.2 * dist(last, hole) + 30 });
+  }
+  for (const l of links) l.cut = l.kind === 'lead' ? null : r10(l.mm + 40);
+  g.links = links;
+  g.nBul = g.digits.reduce((a, d) => a + d.pixels.length, 0);
+  g.nStrip = g.streetPx.length + g.backPx.length;
+  return g;
+}
+function roundedRect(x0, y0, x1, y1, r) {                 // counter-clockwise, y up
+  const out = [], arc = (cx, cy, a0) => { for (let i = 0; i <= 6; i++) { const a = (a0 + 15 * i) * Math.PI / 180; out.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } };
+  arc(x1 - r, y0 + r, -90); arc(x1 - r, y1 - r, 0); arc(x0 + r, y1 - r, 90); arc(x0 + r, y0 + r, 180);
+  return out;
+}
+
+// ----- power and print -----
+function power(g) {
+  const watts = g.nBul * C.w_bullet + g.nStrip * C.w_strip_px;
+  const sup = D.supplies.find((s) => 0.8 * s.watts >= watts + 1) || D.supplies[D.supplies.length - 1];
+  return { watts, sup, fuse: D.atm.find((f) => f >= 1.25 * sup.amps), maxW: Math.floor(0.8 * sup.watts - 1), over: 0.8 * sup.watts < watts + 1 };
+}
+function nearestStyle(g) {
+  const o = g.o, score = (s) => (s.layout === o.layout) * 100 + (s.mount === o.mount) * 10 + (!!s.street === !!g.street) * 20 +
+    (s.street_style === (g.street ? (g.lit ? 'stencil' : 'raised') : null)) * 5 + (s.backlight === g.bl) * 5 + (s.style === o.style) * 3;
+  return [...D.styles].sort((a, b) => score(b) - score(a))[0];
+}
+function printList(g) {
+  const o = g.o, ref = nearestStyle(g), gr = (k) => ref.grams[k] || 0;
+  const kH = g.H / C.h0, kS = Math.sqrt(g.S / C.s0), digits = [...o.number];
+  const sumOf = (key) => digits.reduce((a, d) => a + D.grams[key][d], 0) * kH * kS;
+  const dark = 'black or bronze', plaque = o.style === 'face' ? 'dark grey or black' : 'light grey or white';
+  const rows = [];
+  const refBoxH = ref.box[1], refBoxW = ref.box[0];
+  if (o.layout !== 'loose') {
+    const area = (s) => s.size[0] * s.size[1] - s.box[0] * s.box[1];
+    const dens = (gr('Plaque tiles') + gr('End caps') + gr('Bowtie keys')) / area(ref);
+    const mine = g.X_TOTAL * g.Y_TOTAL - (g.box.x1 - g.box.x0) * (g.box.y1 - g.box.y0);
+    const share = gr('Plaque tiles') / (gr('Plaque tiles') + gr('End caps') + gr('Bowtie keys'));
+    const keysG = gr('Bowtie keys') / Math.max(1, ref.n_keys);
+    rows.push(['Plaque tiles', plaque, g.tiles.length, dens * mine * share]);
+    rows.push(['End caps', plaque, g.rects.filter((r) => r.kind === 'end').length, dens * mine * (1 - share) - keysG * 2 * (g.tiles.length + 1)]);
+    rows.push(['Bowtie keys', 'any', `≈ ${2 * (g.tiles.length + 1)}`, keysG * 2 * (g.tiles.length + 1)]);
+    if (o.style === 'face') rows.push(['Face-lit digits', 'white', g.n, sumOf('face')]);
+    else rows.push(['Halo-lit digits', 'white', g.n, sumOf('halo')], ['Halo caps', dark, g.n, sumOf('cap')]);
+  } else {
+    const refSum = [...ref.number].reduce((a, d) => a + D.grams.halo[d], 0) * (ref.h / C.h0);
+    rows.push(['Loose halo digits', dark, g.n, sumOf('halo') * gr('Loose halo digits') / refSum]);
+    const refBar = ref.size[0] - ref.box[0] - C.box_gap;
+    rows.push(['Bar', dark, g.barPieces, gr('Bar') / refBar * (g.BAR_X1 - g.BAR_X0)]);
+    rows.push(['Spacers', dark, g.studs, gr('Spacers') / Math.max(1, ref.studs) * g.studs]);
+  }
+  if (g.lit) {
+    const refText = D.styles.find((s) => s.street_style === 'stencil');
+    const per = refText ? ((refText.grams['Diffusers'] || 0) + (refText.grams['Backers'] || 0)) / textWidth(refText.street, textDims(refText.h)) : 0.3;
+    rows.push(['Diffusers and backers', 'white', `${g.tiles.filter((t) => t.y0 === 0).length} + ${g.tiles.filter((t) => t.y0 === 0).length}`, per * textWidth(g.street, g.td)]);
+  }
+  if (g.raised) {
+    const has = (s) => s.letters && s.grams['Street letters'];       // a stencil style has letters but no letter parts
+    const refL = D.styles.find((s) => s.layout === o.layout && has(s)) || D.styles.find(has);
+    const per = refL ? refL.grams['Street letters'] / refL.letters : 5;
+    rows.push([o.layout === 'loose' ? 'Street letters' : 'Street letters and rule', o.layout === 'loose' ? dark : (o.style === 'face' ? 'white' : dark), g.text.length, per * g.text.length * kH * kH]);
+  }
+  if (o.mount === 'post') rows.push(['Post cap', plaque, 1, D.styles.find((s) => s.mount === 'post')?.grams['Post cap'] || 118]);
+  const kBox = o.layout === 'row' ? (g.box.y1 - g.box.y0) / refBoxH : (g.box.x1 - g.box.x0) / refBoxW;
+  const boxCol = o.layout === 'loose' ? dark : plaque;
+  rows.push(['Controller box', boxCol, 1, gr('Controller box') * kBox], ['Box lid', boxCol, 1, gr('Box lid') * kBox]);
+  return rows.map(([a, b, c, w]) => [a, b, c, Math.max(0, w)]);
+}
+
+// ----- the drawing (sign frame, y up: the group flips it) -----
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); parent?.append(e); return e; }
+const strokeD = (strokes) => strokes.map(([pts, closed]) => 'M' + pts.map(([x, y]) => `${fmt(x, 1)},${fmt(y, 1)}`).join(' L') + (closed ? ' Z' : '')).join(' ');
+const poly = (pts) => pts.map(([x, y]) => `${fmt(x, 1)},${fmt(y, 1)}`).join(' ');
+function rrPath(r, rad) { const { x0, y0, x1, y1 } = r; return `M${x0 + rad},${y0} H${x1 - rad} Q${x1},${y0} ${x1},${y0 + rad} V${y1 - rad} Q${x1},${y1} ${x1 - rad},${y1} H${x0 + rad} Q${x0},${y1} ${x0},${y1 - rad} V${y0 + rad} Q${x0},${y0} ${x0 + rad},${y0} Z`; }
+function draw(g, pw) {
+  const o = g.o, night = st.show === 'night', wiring = st.show === 'build', loose = o.layout === 'loose', post = o.mount === 'post';
+  const halo = loose || o.style === 'halo';
+  let xmin = 0, xmax = g.X_TOTAL, ymin = Math.min(0, g.box.y0), ymax = g.Y_TOTAL;
+  if (post) { ymin = -C.post_sign_y * 0.45; ymax += 40; }
+  const pad = 30, W = xmax - xmin + 2 * pad, Hh = ymax - ymin + 2 * pad + 20;
+  const svg = el('svg', { viewBox: `${xmin - pad} ${-ymax - pad} ${W} ${Hh}`, class: 'sign', role: 'img',
+    'aria-label': `Front view of the sign: ${o.number}${g.street ? ' over ' + g.street : ''}, ${st.show}` });
+  const defs = el('defs', {}, svg);
+  for (const [id, sd] of [['b5', 5], ['b9', 9], ['b16', 16]]) el('feGaussianBlur', { stdDeviation: sd }, el('filter', { id, x: '-40%', y: '-40%', width: '180%', height: '180%' }, defs));
+  el('rect', { x: xmin - pad, y: -ymax - pad, width: W, height: Hh, fill: night ? '#0b0f17' : (post ? '#cfe0f0' : 'var(--wall)') }, svg);
+  const G = el('g', { transform: 'scale(1,-1)' }, svg);
+  const glow = '#ffd39a';
+  if (post) {
+    el('rect', { x: xmin - pad, y: ymin - pad, width: W, height: pad + 4, fill: night ? '#0e1510' : '#9dbb7f' }, G);
+    el('rect', { x: g.X_TOTAL / 2 - C.post_w / 2, y: ymin - pad, width: C.post_w, height: ymax - 20 - ymin + pad, fill: night ? '#2a2118' : '#b88a57' }, G);
+  }
+  const plaqueCol = loose ? null : (o.style === 'face' ? (night ? '#15181b' : '#3a3e42') : (night ? '#3d3a35' : '#d8d3c8'));
+  const outline = { x0: 0, y0: loose ? g.box.y0 : 0, x1: g.X_TOTAL, y1: g.Y_TOTAL };
+  // the wall wash, under everything
+  if (night && g.bl) {
+    const d = rrPath(outline, 20);
+    el('path', { d, fill: 'none', stroke: glow, 'stroke-width': 70, opacity: 0.55, filter: 'url(#b16)' }, G);
+    el('path', { d, fill: 'none', stroke: '#fff1d6', 'stroke-width': 18, opacity: 0.8, filter: 'url(#b5)' }, G);
+  }
+  // halos on the wall or plaque
+  const dPath = (dg) => strokeD(dg.strokes);
+  if (night && halo) for (const dg of g.digits) el('path', { d: dPath(dg), fill: 'none', stroke: glow, 'stroke-width': g.S + 34, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', filter: 'url(#b9)', opacity: 0.85 }, G);
+  if (!loose) {
+    el('path', { d: rrPath(outline, 8 + g.LIP), fill: plaqueCol }, G);
+    for (const r of g.rects.slice(1)) el('path', { d: `M${r.x0},${r.y0} H${r.x1} V${r.y1} H${r.x0} Z`, class: 'seam' }, G);
+    el('rect', { x: g.box.x0 + 6 + g.LIP, y: g.box.y0 + 6 + g.LIP, width: g.box.x1 - g.box.x0 - 12 - 2 * g.LIP, height: g.box.y1 - g.box.y0 - 12 - 2 * g.LIP, rx: 6, fill: 'none', stroke: 'rgba(127,127,127,0.45)', 'stroke-width': 1 }, G);
+  } else {
+    el('rect', { x: g.box.x0, y: g.box.y0, width: g.box.x1 - g.box.x0, height: g.box.y1 - g.box.y0, rx: 8, fill: night ? '#141414' : '#2b2a29' }, G);
+    el('rect', { x: g.BAR_X0, y: g.BAR_Y0, width: g.BAR_X1 - g.BAR_X0, height: C.bar_h, rx: C.bar_h / 2, fill: night ? '#141414' : '#2b2a29' }, G);
+    for (const x of g.barCuts.slice(1, -1)) el('line', { x1: x, y1: g.BAR_Y0, x2: x, y2: g.BAR_Y1, stroke: '#555', 'stroke-width': 1 }, G);
+  }
+  // the street
+  if (g.street) {
+    const ts = g.td.ts, lines = g.text.map((t) => strokeD(t.strokes)).join(' ') + (g.rule ? ` M${fmt(g.rule[0] + ts / 2, 1)},${fmt(g.rule[2], 1)} H${fmt(g.rule[1] - ts / 2, 1)}` : '');
+    const ruleW = g.rule ? g.td.rule : ts;
+    let col;
+    if (g.lit) col = night ? '#fff1d6' : '#e7e2d6';
+    else if (loose) col = night ? '#151515' : '#2b2a29';
+    else col = o.style === 'face' ? (night ? '#5d5f61' : '#f1efe9') : (night ? '#1a1816' : '#2a2724');
+    if (night && g.lit) el('path', { d: lines, fill: 'none', stroke: glow, 'stroke-width': ts + 10, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', filter: 'url(#b5)', opacity: 0.8 }, G);
+    const letters = g.text.map((t) => strokeD(t.strokes)).join(' ');
+    el('path', { d: letters, fill: 'none', stroke: col, 'stroke-width': ts, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: wiring ? 0.45 : 1 }, G);
+    if (g.rule) el('path', { d: `M${fmt(g.rule[0] + ts / 2, 1)},${fmt(g.rule[2], 1)} H${fmt(g.rule[1] - ts / 2, 1)}`, fill: 'none', stroke: col, 'stroke-width': ruleW, 'stroke-linecap': 'round', opacity: wiring ? 0.45 : 1 }, G);
+  }
+  // the digits
+  for (const dg of g.digits) {
+    const d = dPath(dg);
+    if (night && !halo) el('path', { d, fill: 'none', stroke: glow, 'stroke-width': g.S + 8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', filter: 'url(#b5)', opacity: 0.7 }, G);
+    const face = halo ? (night ? '#1a1816' : '#2a2724') : (night ? '#fff3dc' : '#f1efe9');
+    el('path', { d, fill: 'none', stroke: '#00000038', 'stroke-width': g.S + 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, G);
+    el('path', { d, fill: 'none', stroke: face, 'stroke-width': g.S, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: wiring ? 0.45 : 1 }, G);
+  }
+  // the wiring: the string, its jumpers and the strips
+  if (wiring) {
+    for (const l of g.links) if (l.kind !== 'lead') el('polyline', { points: poly(l.pts), class: 'jump' }, G);
+    if (g.streetStrip) el('polyline', { points: poly(g.streetStrip), fill: 'none', stroke: '#1d5f8a', 'stroke-width': 4, opacity: 0.6 }, G);
+    if (g.backLoop) el('polyline', { points: poly(g.backLoop), fill: 'none', stroke: '#1d5f8a', 'stroke-width': 4, opacity: 0.6 }, G);
+    let n = 0;
+    const T2 = el('g', {}, svg);
+    for (const dg of g.order) for (const [x, y] of dg.pixels) {
+      n += 1;
+      el('circle', { cx: x, cy: -y, r: 7.25, class: 'px' }, T2);
+      el('text', { x, y: -y, class: 'pxn' }, T2).textContent = n;
+    }
+    for (const [x, y] of [...g.streetPx, ...g.backPx]) {
+      n += 1;
+      el('rect', { x: x - 5, y: -y - 5, width: 10, height: 10, rx: 2, class: 'sp' }, T2);
+      el('text', { x, y: -y, class: 'spn' }, T2).textContent = n;
+    }
+    el('text', { x: (g.box.x0 + g.box.x1) / 2, y: -(g.box.y0 + g.box.y1) / 2, class: 'lab', 'text-anchor': 'middle' }, T2).textContent = 'box';
+  }
+  const lab = el('g', {}, svg), yl = -ymin + 18;
+  el('text', { x: 0, y: post ? -(ymin) + 18 : yl, class: 'lab' }, lab).textContent = `${fmt(g.X_TOTAL)} mm wide`;
+  el('text', { x: g.X_TOTAL, y: post ? -(ymin) + 18 : yl, class: 'lab', 'text-anchor': 'end' }, lab).textContent =
+    `${fmt(g.Y_TOTAL - (loose ? Math.min(0, g.box.y0) : 0))} mm tall · ${fmt(loose ? C.l_front : C.front)} mm deep`;
+  $('svgWrap').replaceChildren(svg);
+}
+
+// ----- the page -----
+function read() {
+  const raw = $('number').value.replace(/\D/g, '').slice(0, 6);
+  const sraw = $('street').value.toUpperCase();
+  const street = [...sraw].filter((ch) => LEGAL.has(ch)).join('').split(' ').filter(Boolean).join(' ');
+  return { raw, number: raw || '0', H: +$('height').value, S: Math.max(16, +$('stroke').value || 24), pitch: Math.max(20, +$('pitch').value || 38),
+    lead: Math.max(40, +$('lead').value || 80), layout: st.layout, style: st.layout === 'loose' ? 'halo' : st.style,
+    mount: st.layout === 'column' ? st.mount : 'wall', street, ss: st.layout === 'loose' ? 'raised' : st.ss, bl: $('backlight').checked,
+    dropped: sraw.replace(/ /g, '').length - street.replace(/ /g, '').length };
+}
+function sync() {
+  const pressed = (sel, v) => document.querySelectorAll(`[data-${sel}]`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[sel] === v)));
+  pressed('layout', st.layout); pressed('style', st.layout === 'loose' ? 'halo' : st.style); pressed('mount', st.layout === 'column' ? st.mount : 'wall');
+  pressed('ss', st.layout === 'loose' ? 'raised' : st.ss); pressed('show', st.show);
+  document.querySelectorAll('[data-style]').forEach((b) => { b.disabled = st.layout === 'loose'; });
+  document.querySelectorAll('[data-mount]').forEach((b) => { b.disabled = st.layout !== 'column'; });
+  document.querySelectorAll('[data-ss]').forEach((b) => { b.disabled = st.layout === 'loose'; });
+  $('streetSet').disabled = st.layout === 'column';
+  $('blSet').disabled = st.layout === 'loose';
+}
+const LAYOUT_TXT = {
+  row: 'Digits in a row on a plaque of keyed tiles, the controller box at its left end.',
+  column: 'Digits stacked on a narrow plaque, the box at its foot: by a door, or on a 4×4 post by the drive.',
+  loose: 'Dark digits on studs 20 mm off the wall, bullets facing it: the wall glows round them. They stand on a bar that carries the wiring.',
+};
+function run() {
+  sync();
+  const o = read(), g = geom(o), pw = power(g);
+  const msgs = g.bad.map((t) => ['bad', t]);
+  if (!o.raw) msgs.push(['bad', 'Put in a number: digits 0 to 9.']);
+  if (o.dropped) msgs.push(['warn', `Left out ${o.dropped} character${o.dropped > 1 ? 's' : ''} the letter set doesn't have: A–Z, 0–9, space, . - and ' only.`]);
+  if (o.S / 2 - C.digit_wall < C.flange_r + 0.3) msgs.push(['bad', `A ${o.S} mm stroke is too thin: the bullets' 14.5 mm flanges need at least ${Math.ceil(2 * (C.flange_r + 0.3 + C.digit_wall))} mm.`]);
+  if (o.H < 101.6) msgs.push(['warn', 'Most codes ask for digits at least 4 in (102 mm) tall.']);
+  if (pw.over) msgs.push(['warn', `${fmt(pw.watts)} W at full white is more than the largest supply listed takes at 80 %. The firmware cap keeps it inside the ${pw.sup.model}'s budget.`]);
+  const splices = g.links.filter((l) => l.kind === 'splice');
+  if (splices.length) msgs.push(['warn', `About ${splices.length} lead${splices.length > 1 ? 's' : ''} inside a digit won't reach on a ${o.lead} mm string: splice ${splices.length > 1 ? 'jumpers' : 'a jumper'} there too, or buy longer leads.`]);
+  if (g.nStrip) msgs.push(['ok', 'The strip goes on the same data line after the bullets. Buy one with the same colour order (both RGB, or both GRB): light it red on the bench with the bullets before you fit it.']);
+  if (g.ySplit) msgs.push(['ok', `At ${fmt(g.PH)} mm the plaque is taller than a plate: it splits under the rule into two bands, the box across both.`]);
+  if (!msgs.some(([k]) => k !== 'ok')) msgs.unshift(['ok', 'Everything fits.']);
+  $('msgs').replaceChildren(...msgs.map(([k, t]) => { const li = document.createElement('li'); li.className = k; li.textContent = t; return li; }));
+
+  draw(g, pw);
+  const loose = o.layout === 'loose';
+  $('layoutTxt').textContent = LAYOUT_TXT[o.layout] + (loose ? '' : o.style === 'face' ? ' Face-lit: white digits with a 1 mm face that glows, on a dark plaque.' : ' Halo-lit: white digits with a dark cap, 12 mm off a light plaque: the light spills out round them.');
+  $('streetTxt').textContent = o.layout === 'column' ? 'A street name goes under a row of digits, not a column.'
+    : loose ? 'Under loose digits the letters are raised on the wall, unlit; the bar is the rule.'
+    : o.ss === 'stencil' ? 'Cut through the plaque with bridges across the counters; a strip lights it from behind a white diffuser.' : 'Printed letters pinned 4 mm proud of the plaque, unlit.';
+  const pieces = loose ? `the box, the bar in ${g.barPieces} piece${g.barPieces > 1 ? 's' : ''} and ${g.n} loose digit${g.n > 1 ? 's' : ''} on ${g.studs} M3 studs`
+    : `${g.tiles.length} tile${g.tiles.length > 1 ? 's' : ''} keyed together, the box ${o.layout === 'row' ? 'at the left' : 'at the foot'}, ${g.rects.filter((r) => r.kind === 'end').length > 1 ? 'end caps' : 'an end cap'}`;
+  $('dims').textContent = `${fmt(g.X_TOTAL)} × ${fmt(g.Y_TOTAL - Math.min(0, g.box.y0))} mm: ${pieces}${o.mount === 'post' ? ', on a 4×4 post, its bottom ' + C.post_sign_y + ' mm off the ground' : ''}.`;
+
+  // lights in Home Assistant
+  const rows = [], parts = [];
+  let i = 0;
+  const after = (dg) => {
+    const j = g.links.find((l) => l.kind === 'jumper' && l.dg === dg), sp = g.links.filter((l) => l.kind === 'splice' && l.dg === dg).length;
+    const nxt = g.links.find((l) => l.kind === 'jumper' && l.to && g.order.at(-1) === dg);
+    let t = j ? `jumper ≈ ${j.cut} mm to digit ${g.order[g.order.indexOf(dg) + 1].k + 1}` : nxt ? `jumper ≈ ${nxt.cut} mm to the ${nxt.to} strip` : 'end: seal the cut lead';
+    if (sp) t += ` · ${sp} splice${sp > 1 ? 's' : ''} inside`;
+    return t;
+  };
+  for (const dg of g.order) { const n = dg.pixels.length; parts.push([`Digit ${dg.k + 1}`, i, i + n - 1, `<b>${dg.d}</b> <span class="hint">digit ${dg.k + 1}</span>`, after(dg)]); i += n; }
+  if (g.streetPx.length) { const n = g.streetPx.length; parts.push(['Street', i, i + n - 1, 'Street', g.bl ? `jumper ≈ ${g.links.find((l) => l.to === 'backlight').cut} mm to the backlight` : 'end: seal the strip']); i += n; }
+  if (g.backPx.length) { const n = g.backPx.length; parts.push(['Backlight', i, i + n - 1, 'Backlight', 'end: seal the strip, 40 mm short of its start']); i += n; }
+  parts.sort((a, b) => (a[0].startsWith('Digit') ? 0 : 1) - (b[0].startsWith('Digit') ? 0 : 1) || (a[0] < b[0] ? -1 : 1));
+  $('lightRows').replaceChildren(...parts.map(([, a, b, name, then]) => { const tr = document.createElement('tr'); tr.innerHTML = `<td>${name}</td><td class="n">${b - a + 1}</td><td class="n">${a}–${b}</td><td>${then}</td>`; return tr; }));
+  const start = g.links[0];
+  $('chainTxt').textContent = `The data runs from the box ${o.layout === 'column' ? 'up from the bottom digit' : 'through the digits left to right'}${g.lit ? ', then along the street strip' : ''}${g.bl ? ', then round the edge' : ''}. The run start is ≈ ${start.cut} mm of 3-core from the box's ${o.layout === 'column' ? 'top' : 'side'} gland. Jumper lengths here are estimates; the model's build guide gives each one for the gallery's signs.`;
+
+  // print
+  const pl = printList(g), total = pl.reduce((a, r) => a + r[3], 0);
+  $('printRows').replaceChildren(...pl.map(([n, c, k, w]) => { const tr = document.createElement('tr'); tr.innerHTML = `<td>${n}</td><td>${c}</td><td class="n">${k}</td><td class="n">${fmt(w)} g</td>`; return tr; }));
+  const q = (s) => /^[A-Z0-9]+$/.test(s) ? s : `"${s}"`;
+  const args = [`--number ${o.number}`, o.layout !== 'row' && `--layout ${o.layout}`, !loose && o.style !== 'face' && `--style ${o.style}`, o.mount === 'post' && '--mount post',
+    g.street && `--street ${q(g.street)}`, g.street && !loose && o.ss !== 'stencil' && '--street-style raised', g.bl && '--backlight',
+    o.H !== 152.4 && `--height ${o.H}`, o.S !== 24 && `--stroke ${o.S}`, o.pitch !== 38 && `--pitch ${o.pitch}`, o.lead !== 80 && `--lead ${o.lead}`].filter(Boolean);
+  $('cmd').textContent = `cd hardware/house-numbers\n../../.venv/bin/python house_numbers.py ${args.join(' ')}`;
+
+  // cards
+  const cards = [
+    ['Bullets', g.nBul, `${g.order.map((d) => d.pixels.length).join(' + ')} · ${Math.ceil(g.nBul / 50)} string${g.nBul > 50 ? 's' : ''} of 50`],
+    g.nStrip && ['Strip pixels', g.nStrip, [g.streetPx.length && `${g.streetPx.length} behind the street`, g.backPx.length && `${g.backPx.length} round the edge`].filter(Boolean).join(' · ')],
+    ['Full white', `${fmt(pw.watts)} W`, `capped at ${pw.maxW} W in firmware`],
+    ['Supply', pw.sup.model, `12 V · ${pw.fuse} A ATM fuse at its output`],
+    ['Size', `${fmt(g.X_TOTAL)} × ${fmt(g.Y_TOTAL - Math.min(0, g.box.y0))}`, `mm · ${fmt(loose ? C.l_front : C.front)} mm off the ${o.mount === 'post' ? 'post' : 'wall'}`],
+    ['Print', `≈ ${fmt(total / 1000, 2)} kg`, 'ASA, the plates packed by the model'],
+  ].filter(Boolean);
+  $('cards').replaceChildren(...cards.map(([k, v, s]) => { const d = document.createElement('div'); d.className = 'card'; d.innerHTML = `<div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div>`; return d; }));
+
+  // ESPHome
+  const nPix = g.nBul + g.nStrip;
+  const yamlParts = parts.map(([name, a, b]) => `  - platform: partition\n    name: ${name}\n    segments:\n      - id: numbers\n        from: ${a}\n        to: ${b}`);
+  $('yaml').textContent = `substitutions:\n  pixel_count: "${nPix}"\n  channel_watts: "${fmt(pw.watts / 3, 1)}"     # one colour at full on every pixel\n  max_watts: "${pw.maxW}"             # 80 % of the ${pw.sup.model}'s ${pw.sup.watts} W, less the board\n\nlight:\n${yamlParts.join('\n')}`;
+
+  // shopping
+  const tilesN = g.tiles.length, wallScrews = 2 * tilesN;
+  const jumpMm = g.links.filter((l) => l.cut).reduce((a, l) => a + l.cut, 0);
+  const stripM = g.nStrip ? Math.ceil((g.nStrip * C.strip_px / 1000 + 0.2) * 2) / 2 : 0;
+  const shop = [
+    `${Math.ceil(g.nBul / 50)} × string of 50 12 V WS2811 12 mm bullets, ${o.lead} mm (${fmt(o.lead / 25.4, 1)} in) leads, 3-pin pigtails`,
+    stripM && `${fmt(stripM, 1)} m of 12 V WS2811 strip, 60 LEDs/m (a pixel every 50 mm), 10 mm, IP65 silicone-coated, the same colour order as the bullets; 2 silicone end caps`,
+    `1 × Spotlight V2 control board, bullets build (JP1 1-2, R-78E)`,
+    `1 × Mean Well ${pw.sup.model} (12 V, ${pw.sup.watts} W), or a tee off the landscape lights' 12 V run`,
+    `1 × inline ATM fuse holder with a ${pw.fuse} A fuse, at the supply's + output`,
+    `2 × WAGO 221-413 lever connectors`,
+    `2 × 1/4 in NPT nylon cable glands (12 V in, the run start), 1 × M12 × 1.5 breather vent`,
+    `${fmt(C.groove / 1000 + 0.1, 1)} m of 2 mm silicone O-ring cord`,
+    `${10 + (loose ? g.studs : 0)} × M3 heat-set inserts, 6 × M3 × 10 and 4 × M3 × 6 stainless button heads`,
+    !loose && `${3 * g.n} × #4 × ${o.style === 'face' ? '1/2' : '3/4'} in stainless pan-head sheet-metal screws (digits)`,
+    !loose && (o.mount === 'post' ? `${wallScrews + 2} × #8 × 2 in stainless flat-head wood screws (${wallScrews} through the tiles, 2 for the box), a pressure-treated 4×4 and a post anchor or concrete`
+      : `${wallScrews + 2} × #8 stainless screws and wall anchors (${wallScrews} flat-head through the tiles, 2 for the box)`),
+    loose && `${fmt(g.studs * C.stud_len / 1000 + 0.1, 1)} m of M3 stainless threaded rod, cut into ${g.studs} × ${fmt(C.stud_len)} mm studs; exterior adhesive or epoxy to set them 30 mm into the wall`,
+    loose && `2 × #8 stainless screws and wall anchors for the box`,
+    g.raised && (loose ? `Exterior adhesive for the ${g.text.length} letters' pins (3.5 mm holes, 12 mm deep)` : `A dab of exterior adhesive for the letters' pins`),
+    `${fmt(jumpMm / 1000 + 0.3, 1)} m of 3-core 20 AWG outdoor cable for the jumpers and run start, adhesive heat-shrink`,
+    `1 × mating 3-pin pigtail for the string's input, adhesive end caps for the last cut lead${g.nStrip ? ' and the strip ends' : ''}`,
+    `2-core 18 AWG outdoor cable from the supply to the box, as far as it is${o.mount === 'post' ? ' (buried: direct-burial rated, or in conduit)' : ''}`,
+    `≈ ${fmt(total / 1000, 2)} kg ASA: ${[...new Set(pl.map((r) => r[1]))].join(', ')}`,
+  ].filter(Boolean);
+  $('shop').textContent = shop.map((s) => '• ' + s).join('\n');
+}
+
+// presets: the model's six styles
+const PRESET_NAMES = { face: 'Face-lit', halo: 'Halo-lit', 'street-lit': 'Street, lit', 'street-raised': 'Street, raised', post: 'On a post', loose: 'Loose digits' };
+$('presets').replaceChildren(...D.gallery.map(([key, a]) => {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = PRESET_NAMES[key] || key;
+  b.addEventListener('click', () => {
+    const get = (n, d) => (a.includes(n) ? a[a.indexOf(n) + 1] : d);
+    st.layout = get('--layout', 'row'); st.style = get('--style', 'face'); st.mount = get('--mount', 'wall'); st.ss = get('--street-style', 'stencil');
+    $('street').value = get('--street', ''); $('backlight').checked = a.includes('--backlight');
+    run();
+  });
+  return b;
+}));
+for (const k of ['layout', 'style', 'mount', 'ss', 'show']) document.querySelectorAll(`[data-${k}]`).forEach((b) => b.addEventListener('click', () => { st[k] = b.dataset[k]; run(); }));
+for (const id of ['number', 'height', 'stroke', 'pitch', 'lead', 'street', 'backlight']) $(id).addEventListener('input', run);
+document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); b.textContent = 'Copied'; } catch { b.textContent = 'Select and copy'; }
+  setTimeout(() => { b.textContent = 'Copy'; }, 1400);
+}));
+run();
+</script>
+</body>
+</html>

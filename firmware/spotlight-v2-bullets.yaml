@@ -1,0 +1,15 @@
+# A Spotlight V2 with seven 12 V WS2811 bullets on its cup. Thread only. Capped at 2 W until the heat has been
+# measured in the body.
+
+substitutions:
+  name: spotlight-v2
+  friendly_name: Spotlight V2
+  api_key: !secret spotlight_v2_api_key
+  pixel_count: "7"
+  channel_watts: "1.4"              # 0.2 W per colour per bullet (an estimate) x 7
+  max_watts: "2.0"
+
+packages:
+  base: !include packages/base.yaml
+  network: !include packages/thread.yaml
+  light: !include packages/pixel.yaml

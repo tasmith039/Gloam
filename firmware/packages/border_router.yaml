@@ -1,0 +1,12 @@
+# The light nearest the house: it joins your Wi-Fi and bridges the Thread mesh to it, so
+# Home Assistant can reach every light down the run. Use thread.yaml instead if you already
+# have a Thread border router (Apple TV, HomePod mini, Nest hub, Home Assistant ZBT-2).
+# Wi-Fi and Thread share one radio here, so this light must be in good Wi-Fi range.
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+openthread:
+  border_router: {}
+  tlv: !secret thread_tlv

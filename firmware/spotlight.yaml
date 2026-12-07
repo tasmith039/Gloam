@@ -1,0 +1,12 @@
+# Every other spotlight: Thread only. Copy it to the light's own name (for example spotlight-3.yaml), change the names
+# and the key's secret, and pick its light package.
+
+substitutions:
+  name: spotlight-2
+  friendly_name: Spotlight 2
+  api_key: !secret spotlight_2_api_key
+
+packages:
+  base: !include packages/base.yaml
+  network: !include packages/thread.yaml
+  light: !include packages/pixel.yaml       # or packages/rgbw.yaml, packages/ww.yaml

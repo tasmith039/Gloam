@@ -1,0 +1,33 @@
+key,refs,per_board,styles,option,extra,only,description,manufacturer,mpn,digikey_pn,mouser_pn,notes
+j1,J1,1,all,,0,,"Pluggable header, 2-pos, 5.08 mm, vertical",Phoenix Contact,1755736,,,"MSTBVA 2,5/2-G-5,08. Fits on the back face."
+j1_plug,J1,1,all,,0,,"Plug for J1, 2-pos, 5.08 mm, screw",Phoenix Contact,1757019,,,"MSTB 2,5/2-ST-5,08. The cable's two wires go in here."
+f1,F1,1,all,,0,,"PTC resettable fuse, 0.75 A hold, 1.5 A trip, radial",Bourns,MF-R075,,,
+d_1n5819,D1 D2 D3 D4 D6,5,all,,0,digikey,"Schottky diode, 40 V, 1 A, DO-41",Micro Commercial Co,1N5819-TP,,,The input bridge (D1-D4) and the XIAO's 5 V feed (D6).
+d_1n5819_st,D1 D2 D3 D4 D6,5,all,,0,mouser,"Schottky diode, 40 V, 1 A, DO-41",STMicroelectronics,1N5819,,511-1N5819,"Mouser has no 1N5819-TP. Any maker's through-hole 1N5819 in DO-41 is the same part (Vishay 1N5819-E3/54, onsemi 1N5819RLG); not the SMD 1N5819W or 1N5819HW."
+d5,D5,1,all,tvs,0,,"TVS diode, 600 W, bidirectional, 17.1 V standoff, DO-15",Littelfuse,P6KE20CA,,,Optional surge protection on the input. Worth it on a long run.
+c1,C1,1,all,,0,,"Electrolytic, 470 uF 25 V, 105 C, 10 x 12.5 mm, 5 mm leads",Panasonic,EEU-FR1E471,,,
+c3,C3,1,rings,,0,,"Electrolytic, 330 uF 25 V, 105 C, 8 x 11.5 mm, 3.5 mm leads",Panasonic,EEU-FR1E331,,,"Rings only. Optional with the bullets, so not ordered for them."
+c2,C2,1,all,,0,,"Ceramic, 100 nF 50 V X7R, 5.08 mm leads",KEMET,C322C104K5R5TA,,,"U2's decoupling. TDK FG28X7R1H104KNT06 (5 mm leads) also fits. Not the C320, which has 2.54 mm leads."
+c4,C4,1,all,ntc,0,,"Ceramic, 100 nF 50 V X7R, 5.08 mm leads",KEMET,C322C104K5R5TA,,,Filters the NTC reading.
+r1,R1,1,bullets rings,,0,,"Resistor, 680 ohm 1 %, 0.6 W metal film, 0207",Vishay,MBB02070C6800FC100,,,"The data resistor. A 12 V short puts 0.21 W in it, so not a 1/4 W part."
+d7,D7,1,bullets rings,,0,,"Schottky diode, 30 V, 200 mA, DO-35 glass",Vishay,BAT43-TAP,,,"The data clamp. Any 30 V, 200 mA small-signal Schottky in DO-34 or DO-35 fits."
+r2,R2,1,all,ntc,0,,"Resistor, 10 kohm 1 %, 1/4 W metal film",Stackpole Electronics,RNF14FTD10K0,,,The NTC divider. The Adafruit NTC comes with a 1 % 10k that can stand in.
+r3,R3,1,mr16,,0,,"Resistor, 100 ohm 5 %, 1/4 W",Stackpole Electronics,CF14JT100R,,,Q1's gate resistor.
+r4,R4,1,all,,0,,"Resistor, 10 kohm 5 %, 1/4 W",Stackpole Electronics,CF14JT10K0,,,Holds U2's gate 2 input low. Every build has it.
+r5,R5,1,mr16,,0,,"Resistor, 100 kohm 5 %, 1/4 W",Stackpole Electronics,CF14JT100K,,,Holds Q1's gate low.
+u1_tsr,U1,1,rings,,0,,"Switching regulator, 5 V 2 A, 7805 pinout, SIP-3",TRACO Power,TSR 2-2450N,,,"The rings need its 2 A. The newer TSR 2N version, same pinout and pitch, about half the price of the TSR 2-2450, which also fits. Its case is 14 mm long; U1 sits clear of J4 for it."
+u1_r78e,U1,1,bullets mr16,,0,,"Switching regulator, 5 V 1 A, 7805 pinout, SIP-3",RECOM Power,R-78E5.0-1.0,945-2201-ND,,
+u2,U2,1,all,,0,,"Quad buffer 74HCT125, DIP-14",Texas Instruments,SN74HCT125N,296-8386-5-ND,,"The level shifter. SN74AHCT125N works too, a plain 74HC125 doesn't."
+u2_socket,U2,1,all,socket,0,,"DIP-14 socket, machined pins, 7.62 mm rows",Mill-Max,110-43-314-41-001000,,575-143314,Optional.
+u3,U3,1,all,,0,,Seeed XIAO ESP32-C6,Seeed Technology,113991254,,,"Comes with two loose 7-pin male headers, which plug into its sockets."
+u3_sockets,U3,2,all,,0,,"Female header, 7-pos, 2.54 mm, 8.5 mm tall",Sullins Connector Solutions,PPTC071LFBN-RC,,,The XIAO's socket.
+jp1_header,JP1,1,all,jumper,0,,"Male header, 3-pos, 2.54 mm",Sullins Connector Solutions,PRPC003SAAN-RC,S1011EC-03-ND,,"Optional: a wire link does the job, unless you might swap lights later."
+jp1_shunt,JP1,1,all,jumper,0,,"Shunt, 2-pos, 2.54 mm",Sullins Connector Solutions,QPC02SXGN-RC,S9337-ND,,Goes with the JP1 header.
+j2_3pole,J2,1,bullets rings,,0,,"Screw terminal block, 3-pos, 5.08 mm",Phoenix Contact,1715734,,,"MKDS 1,5/3-5,08, in positions 1-3."
+j2_2pole,J2,1,mr16,,0,,"Screw terminal block, 2-pos, 5.08 mm",Phoenix Contact,1715721,,,"MKDS 1,5/2-5,08, in positions 3-4."
+q1,Q1,1,mr16,,0,,"N-channel MOSFET, logic level, 55 V, TO-220",Infineon Technologies,IRLZ44NPBF,,,The MR16 switch.
+j3,J3,1,all,ntc,0,,"JST XH header, 2-pos, 2.5 mm, vertical",JST Sales America,B2B-XH-A(LF)(SN),,,The NTC's socket.
+j3_housing,J3,1,all,ntc,0,,"JST XH housing, 2-pos",JST Sales America,XHP-2,,,The NTC's plug.
+j3_crimps,J3,2,all,ntc,4,,"JST XH crimp contact, 28-22 AWG",JST Sales America,SXH-001T-P0.6,,,"Four spares per order, as crimps get spoiled. Needs an XH crimp tool."
+ntc,NTC,1,all,ntc,0,digikey,"NTC thermistor, 10k 1 %, B 3950, epoxy bead, 18 in leads",Adafruit Industries,372,,,"Goes on the aluminium cup. 28 AWG leads, which the XH crimps take."
+ntc_molex,NTC,1,all,ntc,0,mouser,"NTC thermistor, 10k 1 %, B 3964, epoxy bead, 100 mm cable",Molex,215274-3607,,538-215274-3607,"Mouser has no Adafruit 372. Its 100 mm cable is a little short of J3, so splice on about 100 mm of 26-24 AWG wire and crimp the XH contacts onto that. Set the firmware's B constant to 3964."

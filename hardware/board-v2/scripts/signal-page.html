@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spotlight V2 board: signal paths</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* VOICE: a bench tech tracing a net with a finger: where it starts, what it passes, where it ends
+   IDEA: the build guide's board, with one signal's copper lit in its own colour and current moving along it
+   PICTURE: the board in 3D, see-through so both faces' traces show, the other parts faded back
+   COLOUR and TYPE: mask green strip; one colour per signal; IBM Plex, mono for reference designators
+   LAYOUT: green title strip; the board left and sticky, the signals and their hops right; stacked under 900px */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f2f2ee,#101311);--surface:light-dark(#ffffff,#171b19);--ink:light-dark(#17201a,#e5eae6);
+  --muted:light-dark(#56615a,#9ba79f);--rule:light-dark(#d9dcd5,#29302c);--stage:light-dark(#e2e4de,#191d1b);
+  --mask:#1d5a37;--mask-ink:#f4f3ec;--sig:#3e8ef7;--sig-ink:#fff;
+  --sans:"IBM Plex Sans",system-ui,sans-serif;--cond:"IBM Plex Sans Condensed","Arial Narrow",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--sig);outline-offset:2px}
+.strip{background:var(--mask);color:var(--mask-ink);padding:18px max(3vw,16px) 16px}
+.strip h1{font:600 clamp(26px,3.2vw,38px)/1.05 var(--cond);margin:0;text-wrap:balance}
+.strip p{margin:6px 0 0;font-size:15px;opacity:.86}
+.wrap{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:start}
+.stage{position:sticky;top:84px;height:calc(100vh - 84px);display:flex;flex-direction:column;background:var(--stage)}
+@media(min-width:901px){.strip{position:sticky;top:0;z-index:5;height:84px;overflow:hidden}}
+.fig{position:relative;flex:1;min-height:340px;overflow:hidden}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lbl{font:600 12px/1 var(--mono);background:var(--sig);color:var(--sig-ink);padding:4px 6px;border-radius:3px;white-space:nowrap}
+.load{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:var(--muted)}
+.card{position:absolute;left:12px;bottom:12px;max-width:min(380px,calc(100% - 24px));background:var(--surface);
+  border:1px solid var(--rule);border-radius:6px;padding:10px 12px;font-size:14px;line-height:1.45}
+.card b{font-family:var(--mono)}
+.tools{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:10px 14px;border-top:1px solid var(--rule)}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:6px;overflow:hidden;background:var(--surface)}
+.seg button{min-height:44px;padding:0 14px;border:0;background:none;cursor:pointer;font-size:14px}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed=true]{background:var(--mask);color:var(--mask-ink)}
+.tl{font-size:13px;color:var(--muted);margin-right:6px}
+.panel{padding:18px clamp(16px,2.4vw,32px) 56px;border-left:1px solid var(--rule);background:var(--surface);min-height:100vh}
+.sigs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:0 0 20px;padding:0;list-style:none}
+.sigs button{width:100%;min-height:44px;display:flex;align-items:center;gap:10px;padding:0 12px;border:1px solid var(--rule);
+  border-radius:6px;background:var(--surface);cursor:pointer;text-align:left;font-size:14px;font-weight:500}
+.sigs i{width:14px;height:14px;border-radius:50%;flex:none}
+.sigs button[aria-pressed=true]{border-color:var(--sig);box-shadow:inset 0 0 0 1px var(--sig);
+  background:color-mix(in srgb,var(--sig) 12%,var(--surface))}
+.k{margin:0;font-size:13px;color:var(--muted)}
+h2{font:600 clamp(24px,2.4vw,30px)/1.1 var(--cond);margin:4px 0 6px}
+.what{margin:0 0 14px;max-width:62ch}
+.hops{list-style:none;margin:0 0 18px;padding:0;border-top:1px solid var(--rule)}
+.hops li{border-bottom:1px solid var(--rule)}
+.hops button{width:100%;display:grid;grid-template-columns:2em minmax(0,1fr);gap:8px;text-align:left;border:0;background:none;
+  cursor:pointer;padding:10px 6px;line-height:1.45}
+.hops .n{font:600 13px/1.9 var(--mono);color:var(--muted)}
+.hops .net{display:block;margin-top:4px;font:500 12px/1.3 var(--mono);color:var(--muted)}
+.hops button[aria-pressed=true]{background:color-mix(in srgb,var(--sig) 14%,transparent)}
+.hops button[aria-pressed=true] .n{color:var(--sig)}
+.refs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}
+.ref{font:600 13px/1 var(--mono);padding:7px 9px;border-radius:4px;background:color-mix(in srgb,var(--sig) 18%,var(--surface));
+  border:1px solid color-mix(in srgb,var(--sig) 45%,var(--rule));cursor:pointer;min-height:32px}
+.ref[aria-pressed=true]{background:var(--sig);color:var(--sig-ink);border-color:var(--sig)}
+.hint{margin:16px 0 0;color:var(--muted);font-size:14px;max-width:62ch}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.stage{position:relative;top:auto;height:auto}
+  .fig{height:min(62vh,100vw);flex:none}.panel{border-left:0;min-height:0}}
+</style>
+</head>
+<body>
+<header class="strip">
+  <h1>Spotlight V2 control board: where the signals go</h1>
+  <p>Rev A · each signal's copper on both faces, which way it flows, and the parts it passes through</p>
+</header>
+<main class="wrap">
+  <section class="stage" aria-label="The board in 3D">
+    <div class="fig" id="fig">
+      <canvas id="c" aria-label="The board in 3D with the chosen signal lit: drag to turn it, scroll or pinch to zoom"></canvas>
+      <div id="labels"></div>
+      <p class="load" id="load">Loading the 3D view…</p>
+      <div class="card" id="card" hidden></div>
+    </div>
+    <div class="tools">
+      <div><span class="tl">View</span><span class="seg" role="group" aria-label="View">
+        <button data-view="front" aria-pressed="false">Front</button><button data-view="top" aria-pressed="false">Top</button><button data-view="back" aria-pressed="false">Back</button></span></div>
+      <div><span class="tl">Board</span><span class="seg" role="group" aria-label="Board">
+        <button data-xray="1" aria-pressed="true">See-through</button><button data-xray="0" aria-pressed="false">Solid</button></span></div>
+      <div><span class="tl">Other parts</span><span class="seg" role="group" aria-label="Other parts">
+        <button data-others="0" aria-pressed="true">Faded</button><button data-others="1" aria-pressed="false">Shown</button></span></div>
+    </div>
+  </section>
+  <section class="panel">
+    <p class="k">Pick a signal</p>
+    <ul class="sigs" id="sigs"></ul>
+    <p class="k" id="count"></p>
+    <h2 id="name"></h2>
+    <p class="what" id="what"></p>
+    <p class="k">Hop by hop: pick one to light just that stretch</p>
+    <ol class="hops" id="hops"></ol>
+    <p class="k">Parts it touches</p>
+    <div class="refs" id="refs"></div>
+    <p class="hint">The dots move the way current or data flows, away from each hop's source. Copper on the front face sits
+      above the board, the back face's below it; the small columns are vias, where a trace changes faces. Ground is mostly
+      the back face's copper pour, which isn't drawn as traces. Drag to turn the board; click a part to read about it.</p>
+  </section>
+</main>
+<script>const DATA = /*DATA*/null</script>
+<script>
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c])
+window.UI = {sig: DATA.signals.find(s => s.id === "data") ? "data" : DATA.signals[0].id, hop: null, ref: null, xray: true, others: false, esc}
+const $ = id => document.getElementById(id)
+const sigOf = () => DATA.signals.find(s => s.id === UI.sig)
+function render() {
+  const s = sigOf()
+  document.documentElement.style.setProperty("--sig", s.color)
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(s.color.slice(i, i + 2), 16) / 255)   // dark text on light colours
+  document.documentElement.style.setProperty("--sig-ink", .2126 * r + .7152 * g + .0722 * b > .5 ? "#14180f" : "#fff")
+  $("sigs").innerHTML = DATA.signals.map(x => `<li><button data-sig="${x.id}" aria-pressed="${x.id === UI.sig}"><i style="background:${x.color}"></i>${esc(x.name)}</button></li>`).join("")
+  $("count").textContent = `Signal ${DATA.signals.indexOf(s) + 1} of ${DATA.signals.length}`
+  $("name").textContent = s.name
+  $("what").textContent = s.what
+  $("hops").innerHTML = s.hops.map((h, i) => `<li><button data-hop="${i}" aria-pressed="${UI.hop === i}"><span class="n">${i + 1}</span><span>${esc(h.say)}<span class="net">${esc(h.nets.join(" · "))} → ${esc(h.refs.join(" "))}</span></span></button></li>`).join("")
+  const refs = UI.hop === null ? s.refs : s.hops[UI.hop].refs
+  $("refs").innerHTML = refs.map(r => `<button class="ref" data-ref="${r}" aria-pressed="${UI.ref === r}">${esc(r)}</button>`).join("")
+  for (const b of document.querySelectorAll("[data-xray]")) b.setAttribute("aria-pressed", String(b.dataset.xray === (UI.xray ? "1" : "0")))
+  for (const b of document.querySelectorAll("[data-others]")) b.setAttribute("aria-pressed", String(b.dataset.others === (UI.others ? "1" : "0")))
+  window.VIEW?.update()
+}
+UI.pickRef = r => { UI.ref = UI.ref === r ? null : r; render() }
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return
+  if (b.dataset.sig) { UI.sig = b.dataset.sig; UI.hop = null; UI.ref = null; render() }
+  else if (b.dataset.hop) { const i = +b.dataset.hop; UI.hop = UI.hop === i ? null : i; UI.ref = null; render() }
+  else if (b.dataset.ref) UI.pickRef(b.dataset.ref)
+  else if (b.dataset.view) window.VIEW?.look(b.dataset.view)
+  else if (b.dataset.xray) { UI.xray = b.dataset.xray === "1"; render() }
+  else if (b.dataset.others) { UI.others = b.dataset.others === "1"; render() }
+})
+render()
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from "three"
+import { OrbitControls } from "three/addons/controls/OrbitControls.js"
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js"
+import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js"
+
+const D = DATA, UI = window.UI, T = D.board.t
+const fig = document.getElementById("fig"), canvas = document.getElementById("c")
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches
+let renderer
+try { renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true}) }
+catch { document.getElementById("load").textContent = "This browser can't show the 3D view (no WebGL). The hop list still works."; throw 0 }
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+renderer.outputColorSpace = THREE.SRGBColorSpace
+renderer.toneMapping = THREE.ACESFilmicToneMapping
+const labels = new CSS2DRenderer({element: document.getElementById("labels")})
+const scene = new THREE.Scene()
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
+const camera = new THREE.PerspectiveCamera(30, 1, 1, 3000)
+const controls = new OrbitControls(camera, canvas)
+controls.enableDamping = true
+controls.minDistance = 25
+controls.maxDistance = 500
+const sun = new THREE.DirectionalLight(0xffffff, 1.4)
+sun.position.set(-70, 150, 90)
+scene.add(sun, new THREE.HemisphereLight(0xffffff, 0x8a948c, 0.75))
+const under = new THREE.DirectionalLight(0xffffff, 2.2)
+under.position.set(50, -140, -90)
+scene.add(under)
+// board frame: x right, y toward the top edge, z out of the front face (as tscircuit) -> three's y-up world
+const root = new THREE.Group()
+root.rotation.x = -Math.PI / 2
+scene.add(root)
+
+/*SHARED*/
+// ---------------------------------------------------------------- the build guide's board and parts
+core.material.forEach(m => { m.transparent = true })
+const kidsBefore = new Set(root.children)
+await Promise.all([face(D.faces.top, false), face(D.faces.bottom, true)])
+const faces = root.children.filter(o => !kidsBefore.has(o))
+faces.forEach(f => { f.material.transparent = true; f.renderOrder = 1 })
+document.getElementById("load").hidden = true
+
+const P = {}, BYREF = {}
+const jpsAt = D.parts.find(p => p.key === "JPS").at
+for (const p of D.parts) {
+  const obj = new THREE.Group(), dir = p.side === "bottom" ? -1 : 1
+  obj.add(KIND[p.kind](p))
+  if (p.key === "JPS") obj.position.set(jpsAt[0], jpsAt[1], 0)
+  obj.traverse(o => { if (o.isMesh) o.userData.key = p.key })
+  const mats = []; obj.traverse(o => { if (o.isMesh) for (const m of [o.material].flat()) { m.userData.op = m.opacity; m.userData.tr = m.transparent; mats.push(m) } })
+  root.add(obj)
+  P[p.key] = {p, obj, mats, dir};
+  (BYREF[p.ref] ??= []).push(p.key)
+}
+// one label per ref, on the part that is the ref (the XIAO, not its socket; J1's header, not the plug)
+const LBL = {}
+for (const [ref, keys] of Object.entries(BYREF)) {
+  const key = keys.includes(ref) ? ref : keys[0], {obj, dir} = P[key]
+  const bb = new THREE.Box3().setFromObject(obj), c = bb.getCenter(V())
+  const el = document.createElement("div"); el.className = "lbl"; el.textContent = ref
+  const out = c.x >= 0, l = new CSS2DObject(el)
+  l.position.set(out ? bb.max.x + .8 : bb.min.x - .8, c.y, dir > 0 ? bb.max.z : bb.min.z); l.center.set(out ? 0 : 1, .5)
+  root.add(l); LBL[ref] = l
+}
+
+// ---------------------------------------------------------------- the signals' copper, vias, pins and flow
+const LIFT = 0.09, DOT = 0.5, GAP = 3.2, SPEED = 9      // mm, mm, mm between dots, mm/s
+const SIG = {}
+for (const s of D.signals) {
+  const col = new THREE.Color(s.color), g = new THREE.Group()
+  const hops = s.hops.map(h => {
+    const hg = new THREE.Group(), mat = new THREE.MeshBasicMaterial({color: col, transparent: true, toneMapped: false})
+    const ends = []
+    for (const [x1, y1, x2, y2, side, w, d1, d2] of h.segs) {
+      const z = side > 0 ? T + LIFT : -LIFT, L = Math.hypot(x2 - x1, y2 - y1), wd = Math.max(w, .3) + .35
+      if (L > 1e-3) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(L, wd, .1), mat)
+        m.position.set((x1 + x2) / 2, (y1 + y2) / 2, z); m.rotation.z = Math.atan2(y2 - y1, x2 - x1); hg.add(m)
+      }
+      for (const [x, y] of [[x1, y1], [x2, y2]]) {
+        const c = new THREE.Mesh(new THREE.CylinderGeometry(wd / 2, wd / 2, .1, 16).rotateX(Math.PI / 2), mat)
+        c.position.set(x, y, z); hg.add(c); ends.push([x, y, side])
+      }
+    }
+    // vias: a via point that this hop's copper reaches on both faces
+    for (const [x, y] of D.vias) {
+      const near = side => ends.some(e => e[2] === side && Math.hypot(e[0] - x, e[1] - y) < .06)
+      if (near(1) && near(-1)) {
+        const v = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, T + 2 * LIFT, 16).rotateX(Math.PI / 2), mat)
+        v.position.set(x, y, T / 2); hg.add(v)
+      }
+    }
+    // pins it lands on, ringed on both faces
+    for (const [, x, y] of h.ports) for (const z of [T + LIFT, -LIFT]) {
+      const r = new THREE.Mesh(new THREE.TorusGeometry(1.05, .17, 8, 36), mat); r.position.set(x, y, z); hg.add(r)
+    }
+    // flow dots, instanced: positions are worked out each frame
+    const n = h.segs.reduce((a, q) => a + Math.ceil((q[7] - q[6]) / GAP) + 1, 0)
+    const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(DOT, 12, 8), new THREE.MeshBasicMaterial({color: col.clone().lerp(new THREE.Color(0xffffff), .7), transparent: true, toneMapped: false}), Math.max(n, 1))
+    dots.frustumCulled = false; hg.add(dots)
+    g.add(hg)
+    return {h, g: hg, mat, dots}
+  })
+  g.visible = false; root.add(g)
+  SIG[s.id] = {s, g, hops}
+}
+const M4 = new THREE.Matrix4(), ONE = V(1, 1, 1), Q0 = new THREE.Quaternion(), HIDE = new THREE.Matrix4().makeScale(0, 0, 0)
+function flowDots(hp, t) {
+  let i = 0
+  const ph = still ? GAP / 2 : (t / 1000 * SPEED) % GAP
+  for (const [x1, y1, x2, y2, side, , d1, d2] of hp.h.segs) {
+    const L = d2 - d1, z = side > 0 ? T + LIFT + .12 : -LIFT - .12
+    for (let s = Math.ceil((d1 - ph) / GAP) * GAP + ph; s <= d2 && i < hp.dots.count; s += GAP) {
+      const k = L > 1e-6 ? (s - d1) / L : 0
+      hp.dots.setMatrixAt(i++, M4.compose(V(x1 + (x2 - x1) * k, y1 + (y2 - y1) * k, z), Q0, ONE))
+    }
+  }
+  for (let j = i; j < hp.dots.count; j++) hp.dots.setMatrixAt(j, HIDE)
+  hp.dots.instanceMatrix.needsUpdate = true
+}
+
+// ---------------------------------------------------------------- views
+const VIEWS = {front: V(-0.22, 0.78, 0.6), top: V(0, 1, 0.0012), back: V(0.2, -0.8, -0.56)}
+let anim = null
+function dist() {
+  const a = camera.aspect, f = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
+  return Math.max(84 / (2 * f), 96 / (2 * f * a)) * 1.04
+}
+let HOT = new Set()
+window.VIEW = {
+  look(name) {
+    const to = (VIEWS[name] || VIEWS.front).clone().normalize().multiplyScalar(dist())
+    for (const b of document.querySelectorAll("[data-view]")) b.setAttribute("aria-pressed", String(b.dataset.view === name))
+    if (still) { camera.position.copy(to); controls.target.set(0, 0, 0); return }
+    const s0 = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target))
+    const s1 = new THREE.Spherical().setFromVector3(to)
+    let dt = s1.theta - s0.theta; dt -= Math.round(dt / (2 * Math.PI)) * 2 * Math.PI
+    anim = {s0, s1, dt, fromT: controls.target.clone(), t0: performance.now()}
+  },
+  update() {
+    const S = SIG[UI.sig]
+    for (const k in SIG) SIG[k].g.visible = k === UI.sig
+    S.hops.forEach((hp, i) => {
+      const on = UI.hop === null || UI.hop === i
+      hp.mat.opacity = on ? 1 : .18; hp.dots.visible = on
+      hp.mat.depthWrite = on
+    })
+    const refs = UI.ref ? [UI.ref] : UI.hop === null ? S.s.refs : S.s.hops[UI.hop].refs
+    HOT = new Set(refs.flatMap(r => BYREF[r] ?? []))
+    const col = new THREE.Color(S.s.color)
+    for (const k in P) {
+      const on = HOT.has(k), fade = !on && !UI.others
+      for (const m of P[k].mats) {
+        m.transparent = fade || m.userData.tr; m.opacity = fade ? .14 : m.userData.op; m.depthWrite = !fade
+        if (m.emissive) m.emissive.copy(on ? col : new THREE.Color(0))
+      }
+    }
+    for (const [ref, l] of Object.entries(LBL)) l.visible = refs.includes(ref)
+    core.material.forEach(m => { m.opacity = UI.xray ? .3 : 1; m.depthWrite = !UI.xray })
+    faces.forEach(f => { f.material.opacity = UI.xray ? .3 : 1; f.material.depthWrite = !UI.xray })
+    barrels.material.transparent = UI.xray; barrels.material.opacity = UI.xray ? .5 : 1
+    const card = document.getElementById("card")
+    if (UI.ref) {
+      const p = P[(BYREF[UI.ref] ?? []).includes(UI.ref) ? UI.ref : BYREF[UI.ref][0]].p
+      const pins = S.hops.flatMap(h => h.h.ports).filter(([n]) => n.split(".")[0] === UI.ref).map(([n]) => n.split(".")[1])
+      card.innerHTML = `<b>${UI.esc(UI.ref)}</b> · ${UI.esc(p.label)}<br><span style="color:var(--muted)">${UI.esc(p.spec)}</span><br>` +
+        `On this signal: ${UI.esc([...new Set(pins)].join(", "))}<br>${UI.esc(p.note)}`
+      card.hidden = false
+    } else card.hidden = true
+  },
+}
+// click a part to read about it (a drag turns the board)
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let down = null
+canvas.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY] })
+canvas.addEventListener("pointerup", e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return
+  const r = canvas.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1)
+  ray.setFromCamera(ptr, camera)
+  const hit = ray.intersectObjects(Object.values(P).map(x => x.obj), true).find(h => HOT.has(h.object.userData.key) || UI.others)
+  if (hit) UI.pickRef(P[hit.object.userData.key].p.ref); else if (UI.ref) UI.pickRef(UI.ref)
+})
+
+function size() {
+  const w = fig.clientWidth, h = fig.clientHeight
+  renderer.setSize(w, h, false); labels.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix()
+}
+new ResizeObserver(size).observe(fig)
+size()
+camera.position.copy(VIEWS.front.clone().normalize().multiplyScalar(dist()))
+window.VIEW.look("front")
+window.VIEW.update()
+renderer.setAnimationLoop(t => {
+  if (anim) {
+    const k = Math.min(1, (t - anim.t0) / 650), e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2
+    const {s0, s1, dt} = anim
+    controls.target.lerpVectors(anim.fromT, V(0, 0, 0), e)
+    camera.position.setFromSpherical(new THREE.Spherical(s0.radius + (s1.radius - s0.radius) * e, s0.phi + (s1.phi - s0.phi) * e, s0.theta + dt * e)).add(controls.target)
+    if (k === 1) anim = null
+  }
+  for (const hp of SIG[UI.sig].hops) if (hp.dots.visible) flowDots(hp, t)
+  const glow = still ? .25 : .18 + .12 * Math.sin(t / 260)
+  for (const k of HOT) for (const m of P[k].mats) if (m.emissive) m.emissiveIntensity = glow
+  controls.update(); renderer.render(scene, camera); labels.render(scene, camera)
+})
+</script>
+</body>
+</html>

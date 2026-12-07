@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Landscape Spotlight V1: signals on the schematic</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* VOICE: the board's circuit read out loud, a block at a time, by someone who drew it by hand
+   IDEA: a drafted schematic sheet: power flows left to right, the XIAO in the middle, the outputs on the right
+   PICTURE: the schematic itself, large; pick a part, a wire or a signal and it lights while the rest steps back
+   COLOUR and TYPE: mask green strip, ink on paper, one amber highlight (signal colours on the signal page); IBM Plex
+   LAYOUT: green strip; the sheet left and sticky, the blocks or signals right; stacked under 900px */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f2f2ee,#101311);--surface:light-dark(#ffffff,#171b19);--ink:light-dark(#17201a,#e5eae6);
+  --muted:light-dark(#56615a,#9ba79f);--rule:light-dark(#d9dcd5,#29302c);--paper:light-dark(#fbfbf8,#141815);
+  --wire:light-dark(#3d4a42,#b7c2bb);--grid:light-dark(#ecece6,#1c211e);
+  --mask:#1d5a37;--mask-ink:#f4f3ec;--hl:#e0920a;--hl-ink:#1d1504;--sig:#e0920a;--sig-ink:#1d1504;
+  --sans:"IBM Plex Sans",system-ui,sans-serif;--cond:"IBM Plex Sans Condensed","Arial Narrow",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--sig);outline-offset:2px}
+.strip{background:var(--mask);color:var(--mask-ink);padding:18px max(3vw,16px) 16px}
+.strip h1{font:600 clamp(26px,3.2vw,38px)/1.05 var(--cond);margin:0;text-wrap:balance}
+.strip p{margin:6px 0 0;font-size:15px;opacity:.86}
+.wrap{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);align-items:start}
+.stage{position:sticky;top:84px;height:calc(100vh - 84px);display:flex;flex-direction:column;background:var(--paper)}
+@media(min-width:901px){.strip{position:sticky;top:0;z-index:5;height:84px;overflow:hidden}}
+.fig{position:relative;flex:1;overflow:auto;padding:8px}
+#sch{display:block;width:100%;height:100%;min-width:760px}
+.card{position:absolute;left:12px;bottom:12px;max-width:min(400px,calc(100% - 24px));background:var(--surface);
+  border:1px solid var(--rule);border-radius:6px;padding:10px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 18px rgb(0 0 0/.12)}
+.card b{font-family:var(--mono)}
+.card .m{color:var(--muted)}
+.tools{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:10px 14px;border-top:1px solid var(--rule);background:var(--bg)}
+.tools p{margin:0;font-size:13px;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:6px;overflow:hidden;background:var(--surface)}
+.seg button{min-height:44px;padding:0 14px;border:0;background:none;cursor:pointer;font-size:14px}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed=true]{background:var(--mask);color:var(--mask-ink)}
+.panel{padding:18px clamp(16px,2.4vw,32px) 56px;border-left:1px solid var(--rule);background:var(--surface);min-height:100vh}
+.k{margin:0;font-size:13px;color:var(--muted)}
+h2{font:600 clamp(24px,2.4vw,30px)/1.1 var(--cond);margin:4px 0 6px}
+.what{margin:0 0 14px;max-width:62ch}
+.list{list-style:none;margin:0 0 18px;padding:0;border-top:1px solid var(--rule)}
+.list li{border-bottom:1px solid var(--rule)}
+.list button{width:100%;display:grid;grid-template-columns:2em minmax(0,1fr);gap:8px;text-align:left;border:0;background:none;
+  cursor:pointer;padding:10px 6px;line-height:1.45}
+.list .n{font:600 13px/1.9 var(--mono);color:var(--muted)}
+.list b{font-weight:600}
+.list .sub{display:block;margin-top:4px;font:500 12px/1.3 var(--mono);color:var(--muted)}
+.list button[aria-pressed=true]{background:color-mix(in srgb,var(--sig) 15%,transparent)}
+.list button[aria-pressed=true] .n{color:var(--sig)}
+.sigs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:0 0 20px;padding:0;list-style:none}
+.sigs button{width:100%;min-height:44px;display:flex;align-items:center;gap:10px;padding:0 12px;border:1px solid var(--rule);
+  border-radius:6px;background:var(--surface);cursor:pointer;text-align:left;font-size:14px;font-weight:500}
+.sigs i{width:14px;height:14px;border-radius:50%;flex:none}
+.sigs button[aria-pressed=true]{border-color:var(--sig);box-shadow:inset 0 0 0 1px var(--sig);background:color-mix(in srgb,var(--sig) 12%,var(--surface))}
+.refs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}
+.ref{font:600 13px/1 var(--mono);padding:7px 9px;border-radius:4px;background:color-mix(in srgb,var(--sig) 16%,var(--surface));
+  border:1px solid color-mix(in srgb,var(--sig) 45%,var(--rule));cursor:pointer;min-height:32px}
+.ref[aria-pressed=true]{background:var(--sig);color:var(--sig-ink);border-color:var(--sig)}
+.hint{margin:16px 0 0;color:var(--muted);font-size:14px;max-width:62ch}
+a{color:inherit}
+/* the drawing */
+#sch text{font-family:var(--sans);fill:var(--ink)}
+#sch .ref{font:600 13px var(--mono)}
+#sch .val{font-size:11px;fill:var(--muted)}
+#sch .pin{font:500 10.5px var(--mono)}
+#sch .num{font:500 9px var(--mono);fill:var(--muted)}
+#sch .rail{font:600 11px var(--mono)}
+#sch .pm{font-size:12px;font-weight:600}
+#sch .s{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+#sch .fill{fill:var(--ink)}
+#sch .fillbg{fill:var(--paper)}
+#sch .shunt rect{fill:none;stroke:var(--muted);stroke-width:1.4;stroke-dasharray:3 2}
+#sch .w{stroke:var(--wire);stroke-width:1.8;stroke-linecap:round}
+#sch .j{fill:var(--wire)}
+#sch .hit{fill:transparent;cursor:pointer}
+#sch .w,#sch .flag{cursor:pointer}
+#sch .w,#sch .j,#sch .p,#sch .flag{transition:opacity .2s}
+#sch.dim .w:not(.on),#sch.dim .j:not(.on),#sch.dim .flag:not(.on){opacity:.18}
+#sch.dim .p:not(.on){opacity:.28}
+#sch .w.on{stroke:var(--sig);stroke-width:3.2}
+#sch .j.on{fill:var(--sig)}
+#sch .flag.on .s{stroke:var(--sig);stroke-width:2.4}
+#sch .flag.on text{fill:var(--sig)}
+#sch .p.on .s{stroke:var(--sig)}
+#sch .p.on .fill{fill:var(--sig)}
+#sch .p.sel .fillbg{fill:color-mix(in srgb,var(--sig) 14%,var(--paper))}
+#sch .dot{fill:var(--sig);stroke:var(--paper);stroke-width:1.2}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.stage{position:relative;top:auto;height:auto}
+  .fig{height:auto}.panel{border-left:0;min-height:0}}
+</style>
+</head>
+<body>
+<header class="strip">
+  <h1 id="h1"></h1>
+  <p id="sub"></p>
+</header>
+<main class="wrap">
+  <section class="stage" aria-label="The schematic">
+    <div class="fig" id="fig">
+<svg id="sch" viewBox="0 0 1260 560" role="img" aria-label="Landscape Spotlight V1: pixel insert schematic">
+<g id="wires"><line class="w" data-net="CBL" x1="100" y1="120" x2="160" y2="120"/><line class="w" data-net="AC1" x1="240" y1="120" x2="280" y2="120"/><line class="w" data-net="AC1" x1="280" y1="120" x2="280" y2="170"/><line class="w" data-net="AC1" x1="280" y1="170" x2="320" y2="170"/><line class="w" data-net="AC1" x1="320" y1="140" x2="320" y2="200"/><line class="w" data-net="AC2" x1="420" y1="140" x2="420" y2="200"/><line class="w" data-net="AC2" x1="100" y1="260" x2="150" y2="260"/><line class="w" data-net="AC2" x1="150" y1="260" x2="150" y2="320"/><line class="w" data-net="AC2" x1="150" y1="320" x2="500" y2="320"/><line class="w" data-net="AC2" x1="500" y1="320" x2="500" y2="170"/><line class="w" data-net="AC2" x1="500" y1="170" x2="420" y2="170"/><line class="w" data-net="12V" x1="320" y1="80" x2="620" y2="80"/><line class="w" data-net="12V" x1="540" y1="80" x2="540" y2="100"/><line class="w" data-net="12V" x1="580" y1="80" x2="580" y2="66"/><line class="w" data-net="5V" x1="780" y1="80" x2="900" y2="80"/><line class="w" data-net="5V" x1="840" y1="80" x2="840" y2="100"/><line class="w" data-net="D0" x1="260" y1="400" x2="360" y2="400"/><line class="w" data-net="DATA" x1="520" y1="400" x2="560" y2="400"/><line class="w" data-net="DIN" x1="620" y1="400" x2="660" y2="400"/><circle class="j" data-net="AC1" cx="320" cy="170" r="3.2"/><circle class="j" data-net="AC2" cx="420" cy="170" r="3.2"/><circle class="j" data-net="12V" cx="540" cy="80" r="3.2"/><circle class="j" data-net="12V" cx="580" cy="80" r="3.2"/><circle class="j" data-net="5V" cx="840" cy="80" r="3.2"/><circle class="j" data-net="12V" cx="420" cy="80" r="3.2"/></g>
+<g class="p" data-ref="J1"><rect class="s fillbg" x="40" y="100" width="40" height="180" rx="3"/><polyline class="s" points="100,120 80,120"/><text class="pin" x="74" y="124" text-anchor="end">+</text><polyline class="s" points="100,260 80,260"/><text class="pin" x="74" y="264" text-anchor="end">−</text><text class="ref" x="60" y="78" text-anchor="middle">J1</text><text class="val" x="60" y="92" text-anchor="middle">the cable</text><rect class="hit" x="20" y="62" width="80" height="238"/></g>
+<g class="p" data-ref="F1"><polyline class="s" points="160,120 185,120"/><polyline class="s" points="215,120 240,120"/><polygon class="s fillbg" points="185,114 215,114 215,126 185,126"/><polyline class="s" points="182,130 191,130 218,110"/><text class="ref" x="200" y="104" text-anchor="middle">F1</text><text class="val" x="200" y="144" text-anchor="middle">polyfuse</text><rect class="hit" x="146" y="106" width="108" height="28"/></g>
+<g class="p" data-ref="D1"><polyline class="s" points="320,140 320,125"/><polyline class="s" points="320,95 320,80"/><polyline class="s" points="320,125 320,95"/><polygon class="s fill" points="312,117 328,117 320,103"/><polyline class="s" points="312,103 328,103"/><polyline class="s" points="312,106 312,103 328,103 328,100"/><text class="ref" x="336" y="108" text-anchor="start">D1</text><text class="val" x="336" y="122" text-anchor="start">1N5819</text><rect class="hit" x="306" y="80" width="54" height="60"/></g>
+<g class="p" data-ref="D3"><polyline class="s" points="320,260 320,245"/><polyline class="s" points="320,215 320,200"/><polyline class="s" points="320,245 320,215"/><polygon class="s fill" points="312,237 328,237 320,223"/><polyline class="s" points="312,223 328,223"/><polyline class="s" points="312,226 312,223 328,223 328,220"/><text class="ref" x="336" y="228" text-anchor="start">D3</text><text class="val" x="336" y="242" text-anchor="start">1N5819</text><rect class="hit" x="306" y="200" width="54" height="60"/></g>
+<g class="p" data-ref="D2"><polyline class="s" points="420,140 420,125"/><polyline class="s" points="420,95 420,80"/><polyline class="s" points="420,125 420,95"/><polygon class="s fill" points="412,117 428,117 420,103"/><polyline class="s" points="412,103 428,103"/><polyline class="s" points="412,106 412,103 428,103 428,100"/><text class="ref" x="436" y="108" text-anchor="start">D2</text><text class="val" x="436" y="122" text-anchor="start">1N5819</text><rect class="hit" x="406" y="80" width="54" height="60"/></g>
+<g class="p" data-ref="D4"><polyline class="s" points="420,260 420,245"/><polyline class="s" points="420,215 420,200"/><polyline class="s" points="420,245 420,215"/><polygon class="s fill" points="412,237 428,237 420,223"/><polyline class="s" points="412,223 428,223"/><polyline class="s" points="412,226 412,223 428,223 428,220"/><text class="ref" x="436" y="228" text-anchor="start">D4</text><text class="val" x="436" y="242" text-anchor="start">1N5819</text><rect class="hit" x="406" y="200" width="54" height="60"/></g>
+<g class="flag" data-net="GND"><polyline class="s" points="320,260 320,268"/><polyline class="s" points="310,268 330,268"/><polyline class="s" points="314,272 326,272"/><polyline class="s" points="318,276 322,276"/></g>
+<g class="flag" data-net="GND"><polyline class="s" points="420,260 420,268"/><polyline class="s" points="410,268 430,268"/><polyline class="s" points="414,272 426,272"/><polyline class="s" points="418,276 422,276"/></g>
+<g class="p" data-ref="C1"><polyline class="s" points="540,100 540,127"/><polyline class="s" points="540,133 540,160"/><polyline class="s" points="551,127 529,127"/><path class="s" d="M551,136 Q540,132 529,136"/><text class="pm" x="552" y="120" text-anchor="middle">+</text><text class="ref" x="556" y="128" text-anchor="start">C1</text><text class="val" x="556" y="142" text-anchor="start">470 µF 25 V</text><rect class="hit" x="526" y="100" width="54" height="60"/></g>
+<g class="flag" data-net="GND"><polyline class="s" points="540,160 540,168"/><polyline class="s" points="530,168 550,168"/><polyline class="s" points="534,172 546,172"/><polyline class="s" points="538,176 542,176"/></g>
+<g class="flag" data-net="12V"><polyline class="s" points="580,66 580,54"/><text class="rail" x="580" y="49" text-anchor="middle">+12V</text></g>
+<g class="p" data-ref="U1"><rect class="s fillbg" x="640" y="60" width="120" height="80" rx="3"/><polyline class="s" points="620,80 640,80"/><text class="pin" x="646" y="84" text-anchor="start">VIN</text><text class="num" x="636" y="77" text-anchor="end">1</text><polyline class="s" points="780,80 760,80"/><text class="pin" x="754" y="84" text-anchor="end">VOUT</text><text class="num" x="764" y="77" text-anchor="start">3</text><polyline class="s" points="700,160 700,140"/><text class="pin" x="700" y="134" text-anchor="middle">GND</text><text class="num" x="703" y="152" text-anchor="start">2</text><text class="ref" x="700" y="98" text-anchor="middle">U1</text><text class="val" x="700" y="112" text-anchor="middle">R-78E5.0-1.0</text><rect class="hit" x="620" y="58" width="160" height="102"/></g>
+<g class="flag" data-net="GND"><polyline class="s" points="700,160 700,168"/><polyline class="s" points="690,168 710,168"/><polyline class="s" points="694,172 706,172"/><polyline class="s" points="698,176 702,176"/></g>
+<g class="p" data-ref="C2"><polyline class="s" points="840,100 840,127"/><polyline class="s" points="840,133 840,160"/><polyline class="s" points="851,127 829,127"/><polyline class="s" points="851,133 829,133"/><text class="ref" x="856" y="128" text-anchor="start">C2</text><text class="val" x="856" y="142" text-anchor="start">0.1 µF</text><rect class="hit" x="826" y="100" width="54" height="60"/></g>
+<g class="flag" data-net="GND"><polyline class="s" points="840,160 840,168"/><polyline class="s" points="830,168 850,168"/><polyline class="s" points="834,172 846,172"/><polyline class="s" points="838,176 842,176"/></g>
+<g class="flag" data-net="5V"><polyline class="s" points="900,80 912,80"/><text class="rail" x="917" y="84" text-anchor="start">+5V</text></g>
+<g class="p" data-ref="U2"><rect class="s fillbg" x="120" y="380" width="120" height="100" rx="3"/><polyline class="s" points="100,400 120,400"/><text class="pin" x="126" y="404" text-anchor="start">5V</text><polyline class="s" points="100,440 120,440"/><text class="pin" x="126" y="444" text-anchor="start">GND</text><polyline class="s" points="260,400 240,400"/><text class="pin" x="234" y="404" text-anchor="end">D0</text><text class="ref" x="180" y="358" text-anchor="middle">U2</text><text class="val" x="180" y="372" text-anchor="middle">XIAO ESP32-C6</text><rect class="hit" x="100" y="342" width="160" height="158"/></g>
+<g class="flag" data-net="5V"><polyline class="s" points="100,400 88,400"/><text class="rail" x="83" y="404" text-anchor="end">+5V</text></g>
+<g class="flag" data-net="GND"><polyline class="s" points="100,440 100,448"/><polyline class="s" points="90,448 110,448"/><polyline class="s" points="94,452 106,452"/><polyline class="s" points="98,456 102,456"/></g>
+<g class="p" data-ref="U3"><rect class="s fillbg" x="380" y="380" width="120" height="120" rx="3"/><polyline class="s" points="360,400 380,400"/><text class="pin" x="386" y="404" text-anchor="start">1A</text><text class="num" x="376" y="397" text-anchor="end">2</text><polyline class="s" points="360,430 380,430"/><text class="pin" x="386" y="434" text-anchor="start">1OE</text><text class="num" x="376" y="427" text-anchor="end">1</text><polyline class="s" points="360,470 380,470"/><text class="pin" x="386" y="474" text-anchor="start">gate 2</text><text class="num" x="376" y="467" text-anchor="end">4–6</text><polyline class="s" points="520,400 500,400"/><text class="pin" x="494" y="404" text-anchor="end">1Y</text><text class="num" x="504" y="397" text-anchor="start">3</text><polyline class="s" points="520,470 500,470"/><text class="pin" x="494" y="474" text-anchor="end">gates 3, 4</text><text class="num" x="504" y="467" text-anchor="start">8–13</text><polyline class="s" points="440,360 440,380"/><text class="pin" x="440" y="394" text-anchor="middle">VCC</text><text class="num" x="443" y="376" text-anchor="start">14</text><polyline class="s" points="440,520 440,500"/><text class="pin" x="440" y="494" text-anchor="middle">GND</text><text class="num" x="443" y="512" text-anchor="start">7</text><text class="ref" x="440" y="436" text-anchor="middle">U3</text><text class="val" x="440" y="450" text-anchor="middle">74HCT125</text><rect class="hit" x="360" y="378" width="160" height="142"/></g>
+<g class="flag" data-net="GND"><polyline class="s" points="360,430 360,438"/><polyline class="s" points="350,438 370,438"/><polyline class="s" points="354,442 366,442"/><polyline class="s" points="358,446 362,446"/></g>
+<g class="flag" data-net="GND"><polyline class="s" points="360,470 360,478"/><polyline class="s" points="350,478 370,478"/><polyline class="s" points="354,482 366,482"/><polyline class="s" points="358,486 362,486"/></g>
+<g class="flag" data-net="5V"><polyline class="s" points="520,470 532,470"/><text class="rail" x="537" y="474" text-anchor="start">+5V</text></g>
+<g class="flag" data-net="5V"><polyline class="s" points="440,360 440,348"/><text class="rail" x="440" y="343" text-anchor="middle">+5V</text></g>
+<g class="flag" data-net="GND"><polyline class="s" points="440,520 440,528"/><polyline class="s" points="430,528 450,528"/><polyline class="s" points="434,532 446,532"/><polyline class="s" points="438,536 442,536"/></g>
+<g class="p" data-ref="R1"><polyline class="s" points="560,400 575,400"/><polyline class="s" points="605,400 620,400"/><polyline class="s" points="575,400 577.5,406 582.5,394 587.5,406 592.5,394 597.5,406 602.5,394 605,400"/><text class="ref" x="590" y="384" text-anchor="middle">R1</text><text class="val" x="590" y="424" text-anchor="middle">330 Ω</text><rect class="hit" x="546" y="386" width="88" height="28"/></g>
+<g class="p" data-ref="P1"><rect class="s fillbg" x="680" y="380" width="70" height="60" rx="3"/><polyline class="s" points="660,400 680,400"/><text class="pin" x="686" y="404" text-anchor="start">DI</text><polyline class="s" points="770,400 750,400"/><text class="pin" x="744" y="404" text-anchor="end">DO</text><polyline class="s" points="715,360 715,380"/><text class="pin" x="715" y="394" text-anchor="middle">12V</text><polyline class="s" points="715,460 715,440"/><text class="pin" x="715" y="434" text-anchor="middle">GND</text><text class="ref" x="715" y="508" text-anchor="middle">P1</text><text class="val" x="715" y="522" text-anchor="middle">WS2811</text><rect class="hit" x="660" y="378" width="110" height="148"/></g>
+<g class="flag" data-net="12V"><polyline class="s" points="715,360 715,348"/><text class="rail" x="715" y="343" text-anchor="middle">+12V</text></g>
+<g class="flag" data-net="GND"><polyline class="s" points="715,460 715,468"/><polyline class="s" points="705,468 725,468"/><polyline class="s" points="709,472 721,472"/><polyline class="s" points="713,476 717,476"/></g>
+<g class="p" data-ref="P2"><rect class="s fillbg" x="790" y="380" width="70" height="60" rx="3"/><polyline class="s" points="770,400 790,400"/><text class="pin" x="796" y="404" text-anchor="start">DI</text><polyline class="s" points="880,400 860,400"/><text class="pin" x="854" y="404" text-anchor="end">DO</text><polyline class="s" points="825,360 825,380"/><text class="pin" x="825" y="394" text-anchor="middle">12V</text><polyline class="s" points="825,460 825,440"/><text class="pin" x="825" y="434" text-anchor="middle">GND</text><text class="ref" x="825" y="508" text-anchor="middle">P2</text><text class="val" x="825" y="522" text-anchor="middle">WS2811</text><rect class="hit" x="770" y="378" width="110" height="148"/></g>
+<g class="flag" data-net="12V"><polyline class="s" points="825,360 825,348"/><text class="rail" x="825" y="343" text-anchor="middle">+12V</text></g>
+<g class="flag" data-net="GND"><polyline class="s" points="825,460 825,468"/><polyline class="s" points="815,468 835,468"/><polyline class="s" points="819,472 831,472"/><polyline class="s" points="823,476 827,476"/></g>
+<g class="p" data-ref="P3"><rect class="s fillbg" x="900" y="380" width="70" height="60" rx="3"/><polyline class="s" points="880,400 900,400"/><text class="pin" x="906" y="404" text-anchor="start">DI</text><polyline class="s" points="990,400 970,400"/><text class="pin" x="964" y="404" text-anchor="end">DO</text><polyline class="s" points="935,360 935,380"/><text class="pin" x="935" y="394" text-anchor="middle">12V</text><polyline class="s" points="935,460 935,440"/><text class="pin" x="935" y="434" text-anchor="middle">GND</text><text class="ref" x="935" y="508" text-anchor="middle">P3</text><text class="val" x="935" y="522" text-anchor="middle">WS2811</text><rect class="hit" x="880" y="378" width="110" height="148"/></g>
+<g class="flag" data-net="12V"><polyline class="s" points="935,360 935,348"/><text class="rail" x="935" y="343" text-anchor="middle">+12V</text></g>
+<g class="flag" data-net="GND"><polyline class="s" points="935,460 935,468"/><polyline class="s" points="925,468 945,468"/><polyline class="s" points="929,472 941,472"/><polyline class="s" points="933,476 937,476"/></g>
+<g class="p" data-ref="P4"><rect class="s fillbg" x="1010" y="380" width="70" height="60" rx="3"/><polyline class="s" points="990,400 1010,400"/><text class="pin" x="1016" y="404" text-anchor="start">DI</text><polyline class="s" points="1100,400 1080,400"/><text class="pin" x="1074" y="404" text-anchor="end">DO</text><polyline class="s" points="1045,360 1045,380"/><text class="pin" x="1045" y="394" text-anchor="middle">12V</text><polyline class="s" points="1045,460 1045,440"/><text class="pin" x="1045" y="434" text-anchor="middle">GND</text><text class="ref" x="1045" y="508" text-anchor="middle">P4</text><text class="val" x="1045" y="522" text-anchor="middle">WS2811</text><rect class="hit" x="990" y="378" width="110" height="148"/></g>
+<g class="flag" data-net="12V"><polyline class="s" points="1045,360 1045,348"/><text class="rail" x="1045" y="343" text-anchor="middle">+12V</text></g>
+<g class="flag" data-net="GND"><polyline class="s" points="1045,460 1045,468"/><polyline class="s" points="1035,468 1055,468"/><polyline class="s" points="1039,472 1051,472"/><polyline class="s" points="1043,476 1047,476"/></g>
+<g class="p" data-ref="P5"><rect class="s fillbg" x="1120" y="380" width="70" height="60" rx="3"/><polyline class="s" points="1100,400 1120,400"/><text class="pin" x="1126" y="404" text-anchor="start">DI</text><polyline class="s" points="1155,360 1155,380"/><text class="pin" x="1155" y="394" text-anchor="middle">12V</text><polyline class="s" points="1155,460 1155,440"/><text class="pin" x="1155" y="434" text-anchor="middle">GND</text><text class="ref" x="1155" y="508" text-anchor="middle">P5</text><text class="val" x="1155" y="522" text-anchor="middle">WS2811</text><rect class="hit" x="1100" y="378" width="110" height="148"/></g>
+<g class="flag" data-net="12V"><polyline class="s" points="1155,360 1155,348"/><text class="rail" x="1155" y="343" text-anchor="middle">+12V</text></g>
+<g class="flag" data-net="GND"><polyline class="s" points="1155,460 1155,468"/><polyline class="s" points="1145,468 1165,468"/><polyline class="s" points="1149,472 1161,472"/><polyline class="s" points="1153,476 1157,476"/></g>
+<g id="flow"></g>
+</svg>
+      <div class="card" id="card" hidden></div>
+    </div>
+    <div class="tools" id="tools">
+      <p id="tip">Click a part or a wire. Rail labels (+12V, +5V, +3V3) and ground symbols with the same name are joined.</p>
+    </div>
+  </section>
+  <section class="panel" id="panel"></section>
+</main>
+<script>
+{
+const MODE = "signals", D = {"nets":[{"key":"GND","name":"Ground","ports":["C1.NEG","C2.2","D3.A","D4.A","P1.GND","P2.GND","P3.GND","P4.GND","P5.GND","U1.GND","U2.GND","U3.1OE","U3.2A","U3.2OE","U3.2Y","U3.GND"]},{"key":"D0","name":"Pixel data, 3.3 V","ports":["U2.D0","U3.1A"]},{"key":"DATA","name":"Pixel data, 5 V","ports":["R1.1","U3.1Y"]},{"key":"5V","name":"+5 V","ports":["C2.1","U1.VOUT","U2.5V","U3.3A","U3.3OE","U3.3Y","U3.4A","U3.4OE","U3.4Y","U3.VCC"]},{"key":"12V","name":"+12 V","ports":["C1.POS","D1.K","D2.K","P1.V12","P2.V12","P3.V12","P4.V12","P5.V12","U1.VIN"]},{"key":"CBL","name":"Cable +, before the fuse","ports":["F1.IN","J1.POS"]},{"key":"AC1","name":"Cable +, fused","ports":["D1.A","D3.K","F1.OUT"]},{"key":"AC2","name":"Cable −","ports":["D2.A","D4.K","J1.NEG"]},{"key":"DIN","name":"Pixel data, after R1","ports":["P1.DIN","R1.2"]},{"key":"CHAIN1","name":"Pixel data, P1 to P2","ports":["P1.DOUT","P2.DIN"]},{"key":"CHAIN2","name":"Pixel data, P2 to P3","ports":["P2.DOUT","P3.DIN"]},{"key":"CHAIN3","name":"Pixel data, P3 to P4","ports":["P3.DOUT","P4.DIN"]},{"key":"CHAIN4","name":"Pixel data, P4 to P5","ports":["P4.DOUT","P5.DIN"]}],"signals":[{"id":"in","name":"12 V in","color":"#e5484d","what":"The light's cable, through the fuse and the bridge to the 12 V rail and on to the pixels.","hops":[{"say":"The cable's + wire comes up through the card into I2 and goes through F1, the polyfuse, which trips on a short.","nets":["CBL"],"refs":["F1","J1"],"segs":[[100,120,160,120,0,60]]},{"say":"Fused, it meets the bridge: D1's anode and D3's cathode.","nets":["AC1"],"refs":["D1","D3","F1"],"segs":[[240,120,280,120,0,40],[280,120,280,170,40,90],[280,170,320,170,90,130],[320,170,320,140,130,160],[320,170,320,200,130,160]]},{"say":"The cable's − wire comes up into H9, the bridge's other input. Either wire can be the + one: the bridge sorts it out.","nets":["AC2"],"refs":["D2","D4","J1"],"segs":[[420,170,420,140,690,720],[420,170,420,200,690,720],[100,260,150,260,0,50],[150,260,150,320,50,110],[150,320,500,320,110,460],[500,320,500,170,460,610],[500,170,420,170,610,690]]},{"say":"The bridge's + side is the 12 V rail. C1 smooths it, U1 takes it, and it goes back down through the card at A9 to the pixels.","nets":["12V"],"refs":["C1","D1","D2","P1","P2","P3","P4","P5","U1"],"segs":[[320,80,420,80,0,0],[420,80,540,80,0,120],[540,80,580,80,120,160],[580,80,620,80,160,200],[540,80,540,100,120,140],[580,80,580,66,160,174]]}],"refs":["F1","J1","D1","D3","D2","D4","C1","P1","P2","P3","P4","P5","U1"]},{"id":"v5","name":"5 V","color":"#f2a20c","what":"U1's 5 V, for the level shifter and the XIAO.","hops":[{"say":"U1, the R-78E, makes 5 V. It runs along the 5 V bus to U3 (C2 decouples it there) and down through the card at B8 to the XIAO's 5V pin. U3's unused gates 3 and 4 are tied to it.","nets":["5V"],"refs":["C2","U1","U2","U3"],"segs":[[780,80,840,80,0,60],[840,80,900,80,60,120],[840,80,840,100,60,80]]}],"refs":["C2","U1","U2","U3"]},{"id":"data","name":"Pixel data","color":"#3e8ef7","what":"The XIAO's D0, lifted to 5 V and sent down the string.","hops":[{"say":"The XIAO sends the pixel data on D0, at 3.3 V. Its wire comes up through the card into J16, U3's input 1A.","nets":["D0"],"refs":["U2","U3"],"segs":[[260,400,360,400,0,100]]},{"say":"U3's gate 1 sends it on at 5 V, which the pixels read reliably.","nets":["DATA"],"refs":["R1","U3"],"segs":[[520,400,560,400,0,40]]},{"say":"Through R1 (330 Ω), and down through the card at I10 to the first pixel's data in.","nets":["DIN"],"refs":["P1","R1"],"segs":[[620,400,660,400,0,40]]},{"say":"Each pixel keeps its own colour and passes the rest on, P1 to P5.","nets":["CHAIN1","CHAIN2","CHAIN3","CHAIN4"],"refs":["P1","P2","P3","P4","P5"],"segs":[]}],"refs":["U2","U3","R1","P1","P2","P3","P4","P5"]},{"id":"gnd","name":"Ground","color":"#8b8d98","what":"The return for everything.","hops":[{"say":"Ground is the bridge's − side. C1, U1, C2, U3 (and its unused gate 2), the XIAO and the pixels all return to it, along the ground bus and the strips.","nets":["GND"],"refs":["C1","C2","D3","D4","P1","P2","P3","P4","P5","U1","U2","U3"],"segs":[]}],"refs":["C1","C2","D3","D4","P1","P2","P3","P4","P5","U1","U2","U3"]}],"info":{"J1":{"label":"The light's cable","spec":"12 V DC landscape run, through the gland","note":"Its + and − wires come up through the card into I2 and H9. Either way round works."},"F1":{"label":"Polyfuse","spec":"Resettable fuse, 0.5 A hold","note":"Trips on a short and resets when it cools. Stands in G1–G2."},"D1":{"label":"Bridge diode","spec":"1N5819 Schottky","note":"One of four that make the cable's wires work either way round."},"D2":{"label":"Bridge diode","spec":"1N5819 Schottky","note":"One of four that make the cable's wires work either way round."},"D3":{"label":"Bridge diode","spec":"1N5819 Schottky","note":"One of four that make the cable's wires work either way round."},"D4":{"label":"Bridge diode","spec":"1N5819 Schottky","note":"One of four that make the cable's wires work either way round."},"C1":{"label":"Bulk capacitor","spec":"470 µF 25 V, EEU-FR1E471L (8 × 20 mm)","note":"Smooths the 12 V rail. Lies flat on the board, its − lead sleeved."},"U1":{"label":"5 V regulator","spec":"RECOM R-78E5.0-1.0","note":"A switching regulator, 12 V to 5 V. Stands in E3–E5."},"C2":{"label":"Decoupling capacitor","spec":"0.1 µF ceramic","note":"Across U3's supply, in D7–D8."},"U2":{"label":"XIAO ESP32-C6","spec":"Seeed Studio","note":"Runs ESPHome; talks to Home Assistant over Thread. Wired to the board through the card: 5V, GND and D0."},"U3":{"label":"Level shifter","spec":"SN74HCT125N","note":"Gate 1 lifts D0 to 5 V. Gate 2 is grounded; gates 3 and 4 are tied to 5 V."},"R1":{"label":"Data resistor","spec":"330 Ω, 1/4 W","note":"In the data line to the first pixel, lying in J10–J15."},"P1":{"label":"Pixel 1","spec":"12 mm WS2811 bullet, 12 V","note":"The first in the chain: its 12 V, ground and data come up through the card."},"P2":{"label":"Pixel 2","spec":"12 mm WS2811 bullet, 12 V","note":"Chained from the pixel before; its 12 V and ground come along the string."},"P3":{"label":"Pixel 3","spec":"12 mm WS2811 bullet, 12 V","note":"Chained from the pixel before; its 12 V and ground come along the string."},"P4":{"label":"Pixel 4","spec":"12 mm WS2811 bullet, 12 V","note":"Chained from the pixel before; its 12 V and ground come along the string."},"P5":{"label":"Pixel 5","spec":"12 mm WS2811 bullet, 12 V","note":"Chained from the pixel before; its 12 V and ground come along the string."}},"blocks":[{"name":"Power in","refs":["J1","F1","D1","D2","D3","D4","C1"],"say":"The 12 V run comes in on the light's cable. F1 trips on a short, the bridge D1–D4 makes either wire the + one, and C1 smooths the rail."},{"name":"5 V","refs":["U1","C2"],"say":"U1 makes 5 V for U3 and the XIAO."},{"name":"XIAO ESP32-C6","refs":["U2"],"say":"The brain. D0 sends the pixel data."},{"name":"Level shifter","refs":["U3"],"say":"Gate 1 lifts the XIAO's 3.3 V data to 5 V."},{"name":"Pixels","refs":["R1","P1","P2","P3","P4","P5"],"say":"R1 feeds the first of five WS2811 bullets, chained data out to data in."}],"meta":{"title":"Landscape Spotlight V1: pixel insert schematic","sub":"Concept 0.4 · drawn by hand and checked pin by pin against the board layout","sigTitle":"Landscape Spotlight V1: signals on the schematic","sigSub":"Pixel insert · each signal traced through the circuit, hop by hop, and the parts it passes through","intro":"Power comes in on the left and is fused, rectified and regulated; the data leaves the XIAO, is lifted to 5 V and runs down the string.","note":"","links":[{"label":"the V1 schematic","url":"../pixel_schematic.html"}],"sigLinks":[{"label":"the V1 schematic","url":"../pixel_schematic.html"},{"label":"the same signals on the perfboard","url":"pixel_signal_paths.html"}]}}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c])
+const $ = id => document.getElementById(id), sch = $("sch")
+const NET = Object.fromEntries(D.nets.map(n => [n.key, n]))
+const BLOCKS = D.blocks, M = D.meta
+const links = ls => ls.map(l => `<a href="${esc(l.url)}">${esc(l.label)}</a>`).join(" and ")
+const S = {block: null, part: null, net: null, sig: D.signals.some(x => x.id === "data") ? "data" : D.signals[0].id, hop: null, ref: null}
+
+function light(nets, refs, color) {
+  document.documentElement.style.setProperty("--sig", color || "#e0920a")
+  const lum = c => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255); return .2126 * r + .7152 * g + .0722 * b }
+  document.documentElement.style.setProperty("--sig-ink", lum(color || "#e0920a") > .5 ? "#1d1504" : "#fff")
+  const N = new Set(nets), R = new Set(refs), any = N.size || R.size
+  sch.classList.toggle("dim", !!any)
+  for (const el of sch.querySelectorAll("[data-net]")) el.classList.toggle("on", N.has(el.dataset.net))
+  for (const el of sch.querySelectorAll(".p")) el.classList.toggle("on", R.has(el.dataset.ref))
+}
+function card(html) { const c = $("card"); c.hidden = !html; c.innerHTML = html || "" }
+function partCard(ref, pinsOn) {
+  const p = D.info[ref] || {label: ref, spec: "", note: ""}
+  const nets = D.nets.filter(n => n.ports.some(q => q.split(".")[0] === ref))
+  return `<b>${esc(ref)}</b> · ${esc(p.label)}<br><span class="m">${esc(p.spec)}</span><br>${esc(p.note)}`
+    + (pinsOn ? `<br><span class="m">On this signal: ${esc(pinsOn)}</span>` : `<br><span class="m">Joins: ${esc(nets.map(n => n.name).join(", "))}</span>`)
+}
+function netCard(k) {
+  const n = NET[k]
+  return `<b>${esc(n.name)}</b><br><span class="m">${n.ports.length} pins:</span> ${esc(n.ports.join(", "))}`
+}
+
+// ---------------------------------------------------------------- schematic mode
+function renderSchematic() {
+  const b = S.block === null ? null : BLOCKS[S.block]
+  $("panel").innerHTML = `<p class="k">How it works</p><h2>Block by block</h2>
+    <p class="what">${esc(M.intro)} Pick a block, or click any part or wire in the drawing.</p>
+    <ol class="list">${BLOCKS.map((x, i) => `<li><button data-block="${i}" aria-pressed="${S.block === i}"><span class="n">${i + 1}</span><span><b>${esc(x.name)}</b><br>${esc(x.say)}<span class="sub">${x.refs.join(" ")}</span></span></button></li>`).join("")}</ol>
+    <p class="hint">Also see ${links(M.links)}. ${esc(M.note)}</p>`
+  if (S.part) { light(D.nets.filter(n => n.ports.some(q => q.split(".")[0] === S.part)).map(n => n.key), [S.part]); card(partCard(S.part)) }
+  else if (S.net) { light([S.net], [...new Set(NET[S.net].ports.map(q => q.split(".")[0]))]); card(netCard(S.net)) }
+  else if (b) { light(D.nets.filter(n => n.name !== "Ground" && n.ports.some(q => b.refs.includes(q.split(".")[0]))).map(n => n.key), b.refs); card(`<b>${esc(b.name)}</b><br>${esc(b.say)}`) }
+  else { light([], []); card("") }
+}
+
+// ---------------------------------------------------------------- signals mode
+const pool = []
+function renderSignals() {
+  const s = D.signals.find(x => x.id === S.sig)
+  $("panel").innerHTML = `<p class="k">Pick a signal</p>
+    <ul class="sigs">${D.signals.map(x => `<li><button data-sig="${x.id}" aria-pressed="${x.id === S.sig}"><i style="background:${x.color}"></i>${esc(x.name)}</button></li>`).join("")}</ul>
+    <h2>${esc(s.name)}</h2><p class="what">${esc(s.what)}</p>
+    <p class="k">Hop by hop: pick one to light just that stretch</p>
+    <ol class="list">${s.hops.map((h, i) => `<li><button data-hop="${i}" aria-pressed="${S.hop === i}"><span class="n">${i + 1}</span><span>${esc(h.say)}<span class="sub">${esc(h.nets.map(k => NET[k].name).join(" · "))} → ${esc(h.refs.join(" "))}</span></span></button></li>`).join("")}</ol>
+    <p class="k">Parts it touches</p>
+    <div class="refs">${(S.hop === null ? s.refs : s.hops[S.hop].refs).map(r => `<button class="ref" data-ref="${r}" aria-pressed="${S.ref === r}">${esc(r)}</button>`).join("")}</div>
+    <p class="hint">The dots move the way current or data flows, away from each hop's source. A rail label (+12V, +5V) joins
+    every other label with its name, so a signal can jump across the sheet there. Also see ${links(M.sigLinks)}.</p>`
+  const hops = S.hop === null ? s.hops : [s.hops[S.hop]]
+  const refs = S.ref ? [S.ref] : [...new Set(hops.flatMap(h => h.refs))]
+  light(hops.flatMap(h => h.nets), refs, s.color)
+  if (S.ref) {
+    const pinsOn = [...new Set(hops.flatMap(h => h.nets).flatMap(k => NET[k].ports).filter(q => q.split(".")[0] === S.ref).map(q => q.split(".")[1]))].join(", ")
+    card(partCard(S.ref, pinsOn))
+  } else card("")
+  window.FLOW = hops.flatMap(h => h.segs)
+}
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches, GAP = 26, SPEED = 60
+function frame(t) {
+  const segs = window.FLOW || [], g = $("flow"), ph = still ? GAP / 2 : (t / 1000 * SPEED) % GAP
+  let i = 0
+  for (const [x1, y1, x2, y2, d1, d2] of segs) {
+    const L = d2 - d1
+    for (let d = Math.ceil((d1 - ph) / GAP) * GAP + ph; d <= d2; d += GAP) {
+      const k = L > 1e-6 ? (d - d1) / L : 0
+      let c = pool[i]
+      if (!c) { c = document.createElementNS("http://www.w3.org/2000/svg", "circle"); c.setAttribute("r", "3.6"); c.setAttribute("class", "dot"); g.append(c); pool.push(c) }
+      c.setAttribute("cx", (x1 + (x2 - x1) * k).toFixed(1)); c.setAttribute("cy", (y1 + (y2 - y1) * k).toFixed(1)); c.style.display = ""
+      i++
+    }
+  }
+  for (; i < pool.length; i++) pool[i].style.display = "none"
+  if (!still) requestAnimationFrame(frame)
+}
+
+// ---------------------------------------------------------------- events
+const render = () => MODE === "signals" ? renderSignals() : renderSchematic()
+document.addEventListener("click", e => {
+  const b = e.target.closest("button")
+  if (b) {
+    if (b.dataset.block !== undefined) { const i = +b.dataset.block; S.block = S.block === i ? null : i; S.part = S.net = null }
+    else if (b.dataset.sig) { S.sig = b.dataset.sig; S.hop = S.ref = null }
+    else if (b.dataset.hop !== undefined) { const i = +b.dataset.hop; S.hop = S.hop === i ? null : i; S.ref = null }
+    else if (b.dataset.ref) S.ref = S.ref === b.dataset.ref ? null : b.dataset.ref
+    else return
+    return render()
+  }
+  if (!e.target.closest("#sch")) return
+  const p = e.target.closest(".p"), w = e.target.closest("[data-net]")
+  if (MODE === "signals") { if (p) { S.ref = S.ref === p.dataset.ref ? null : p.dataset.ref; render() } return }
+  if (p) { S.part = S.part === p.dataset.ref ? null : p.dataset.ref; S.net = null }
+  else if (w) { S.net = S.net === w.dataset.net ? null : w.dataset.net; S.part = null }
+  else { S.part = S.net = null; S.block = null }
+  render()
+})
+$("h1").textContent = MODE === "signals" ? M.sigTitle : M.title
+$("sub").textContent = MODE === "signals" ? M.sigSub : M.sub
+if (MODE === "signals") {
+  $("tip").textContent = "Pick a signal on the right. Click a part to see which of its pins the signal uses."
+  requestAnimationFrame(frame)
+}
+render()
+}
+</script>
+</body>
+</html>

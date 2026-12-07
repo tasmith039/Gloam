@@ -1,0 +1,73 @@
+# Lit house numbers: one chain of 12 V WS2811 pixels, its data through the control board's 74HCT125
+# (hardware/house-numbers). The bullets come first, digit after digit, then any strip: the street name's light box,
+# then the backlight. The device file sets the chain's length and the supply's budget, and adds a partition for each
+# digit and strip, so each is a light of its own in Home Assistant. The sign designer
+# (hardware/house-numbers/out/sign_designer.html) writes those lines. The strips must have the bullets' colour order.
+
+substitutions:
+  signal_pin: D0                    # XIAO pad wired to the board's 74HCT125
+  pixel_count: "31"
+  pixel_colors: RGB                 # if red shows as green or blue, try GRB or BRG
+  channel_watts: "6.2"              # one colour at full on every bullet: 0.2 W x pixel_count
+  max_watts: "27"                   # the supply's budget at the cap: 80 % of its rating, less the board
+
+esphome:
+  includes:
+    - packages/power_cap.h
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: numbers
+    name: None                      # the whole sign takes the device's name
+    pin: ${signal_pin}
+    chipset: WS2811
+    num_leds: ${pixel_count}
+    channel_colors: ${pixel_colors}
+    restore_mode: RESTORE_DEFAULT_OFF
+    default_transition_length: 1s
+    on_state:
+      - lambda: spotlight::cap_power(id(numbers), ${channel_watts}, 3, ${max_watts});
+    effects:
+      # Red and white, half a second each: easy to pick out from a car. For a delivery or an ambulance at night;
+      # Home Assistant turns it on and off.
+      - strobe:
+          name: Find-me flash
+          colors:
+            - state: true
+              brightness: 100%
+              red: 100%
+              green: 0%
+              blue: 0%
+              duration: 500ms
+            - state: true
+              brightness: 100%
+              red: 100%
+              green: 100%
+              blue: 100%
+              duration: 500ms
+      - pulse:
+          name: Breathe
+          transition_length: 2s
+          update_interval: 2s
+          min_brightness: 30%
+          max_brightness: 100%
+      - addressable_rainbow:
+          speed: 6
+          width: 31
+      - addressable_color_wipe:
+          name: Holiday wipe
+          colors:
+            - red: 100%
+              green: 0%
+              blue: 0%
+              num_leds: 4
+            - red: 0%
+              green: 100%
+              blue: 0%
+              num_leds: 4
+      - addressable_scan:
+          name: Scan
+          scan_width: 3
+      - addressable_twinkle:
+      - addressable_flicker:
+          name: Candle

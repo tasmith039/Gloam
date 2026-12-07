@@ -1,0 +1,13 @@
+# A spotlight that is also the Thread border router: the light nearest the house. It joins your Wi-Fi and bridges
+# the rest of the run to it. Pixel insert (V1's five bullets); pick another light package below.
+# Skip this one if you already have a Thread border router: use spotlight.yaml for every light.
+
+substitutions:
+  name: spotlight-border-router
+  friendly_name: Spotlight Border Router
+  api_key: !secret spotlight_border_router_api_key
+
+packages:
+  base: !include packages/base.yaml
+  network: !include packages/border_router.yaml
+  light: !include packages/pixel.yaml       # or packages/rgbw.yaml, packages/ww.yaml

@@ -1,0 +1,110 @@
+# Firmware: ESPHome over Thread
+
+Every Gloam light runs ESPHome on a Seeed XIAO ESP32-C6 and talks to Home Assistant over Thread. Thread is a mesh:
+each light passes messages on to the lights beyond it. On a run longer than Wi-Fi reaches (400 ft, say), only the
+light nearest the house needs Wi-Fi.
+
+```text
+Home Assistant --Wi-Fi-- border router light ~~Thread~~ light 2 ~~ light 3 ~~ ... end of the run
+```
+
+The border router is the bridge between Thread and your network. It can be a Gloam spotlight
+(`spotlight-border-router.yaml`) or one you already have: an Apple TV, HomePod mini, Nest hub or Home Assistant's
+ZBT-2. With one of those, every light is Thread only.
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `spotlight-border-router.yaml` | A spotlight that is also the border router: Wi-Fi plus Thread. Pixel insert. |
+| `spotlight.yaml` | Every other spotlight: Thread only. Copy it to each light's own name. |
+| `spotlight-v2-bullets.yaml` | A Spotlight V2 with seven bullets, capped at 2 W. |
+| `eave-lights.yaml` | The [eave lights](../hardware/eave-lights/README.md) controller: 81 bullets with Front and Garage partitions. Take its numbers from the run planner. |
+| `house-numbers.yaml` | The [lit house numbers](../hardware/house-numbers/README.md): a light per digit, and the street and backlight strips when the sign has them. Take its numbers from the sign designer. |
+| `secrets.example.yaml` | The secrets the files use. Copy it to `secrets.yaml` (git-ignored) and fill it in. |
+| `packages/base.yaml` | Shared: the XIAO, the API, OTA, the antenna switch, diagnostics. |
+| `packages/thread.yaml`, `border_router.yaml` | The two network setups. |
+| `packages/pixel.yaml`, `rgbw.yaml`, `ww.yaml` | One per spotlight light engine. Pick it in the light's file. |
+| `packages/eave.yaml` | The eave lights' bullet chain: WS2811 on D0, any length, power-capped, with effects. |
+| `packages/numbers.yaml` | The house numbers' chain: bullets, then any strip pixels, on D0. |
+| `packages/power_cap.h` | Keeps a light inside its power budget (see Power cap). |
+
+## Setup
+
+You need ESPHome 2026.11 or newer (border router mode is new): the
+[ESPHome command line](https://esphome.io/guides/installing_esphome/), or the ESPHome dashboard, which Home Assistant
+runs as the ESPHome Device Builder add-on.
+
+1. **Secrets.** Copy `secrets.example.yaml` to `secrets.yaml` and fill it in.
+   - `thread_tlv`: your Thread network's dataset. With a border router you already have, copy it from Home
+     Assistant: Settings → Devices & services → Thread → Configure, then your preferred network's info. An Apple or
+     Google network has to be synced into Home Assistant from the Companion app first.
+   - Starting a new network with a Gloam border router? `node tools/thread-dataset.mjs` (from the repository's root)
+     makes one.
+   - One API key per light: `openssl rand -base64 32`.
+   - In the Device Builder, these go in its own `esphome/secrets.yaml`, and the light files and `packages/` go in
+     its `esphome/` folder.
+2. **One file per light.** Copy `spotlight.yaml` to the light's name (for example `spotlight-4.yaml`), change `name`,
+   `friendly_name` and the key's secret, and set the `light:` package to the light's engine.
+3. **Check and install** before you seal the head, the border router first. The first install goes over USB:
+
+   ```bash
+   cd firmware
+   esphome config spotlight-border-router.yaml
+   esphome run spotlight-border-router.yaml
+   ```
+
+   Home Assistant then finds it under ESPHome and asks for its API key.
+   - A board still on ESPHome Web's stock firmware can't take an encrypted upload over the air. For that first
+     install over the air, add `ota_plaintext: "true"` to the light's substitutions, install, then take the line
+     out and install again. Every install after that is encrypted.
+   - Each Thread light joins the network when it boots and shows up in Home Assistant through the border router. If
+     one doesn't appear, add it with its IPv6 address from its log.
+4. **Updates** go over Thread after that. They're slower than over Wi-Fi: several minutes for a light at the far end,
+   since each hop carries the whole file.
+
+Home Assistant reaches the Thread lights over IPv6 routes that the border router advertises. Home Assistant OS
+accepts those routes by default; a Docker install may need IPv6 route advertisements turned on for its host.
+
+## Range
+
+- Each light reports **Thread role** (leader, router or child) and **Thread signal** (signal strength to the light it
+  relays through; only shown while it's a child).
+- Before building the whole run, put two flashed lights at your widest gap and watch Thread signal. Around −85 dBm or
+  better is comfortable; near −95 dBm it will drop out.
+- For a gap that's too long:
+  - Add a relay: a light, or a bare board in a spare head, partway across.
+  - Or fit an external antenna on the XIAO's u.FL connector, inside the head, and set `antenna: ALWAYS_ON` in that
+    light's file.
+
+## Power cap
+
+A sealed spotlight head stays near 2 W (`max_watts`); the eave lights and house numbers cap at 80 % of their supply.
+
+- **Pixels, RGBW ring, eave lights, house numbers:** ESPHome has no power limit for addressable LEDs, so
+  `power_cap.h` works out the draw from each new setting. If it's over the cap, it turns the brightness down, and
+  Home Assistant shows the lower brightness.
+  - RGBW: warm white alone reaches full brightness (about 1.5 W). Full RGB plus white stops at about 68%.
+  - Five pixels: full white stops at about 87%.
+  - With an effect running, it assumes every channel is at full.
+  - `channel_watts` is an estimate (one colour on every LED at full). Measure it on the bench and correct it.
+- **WW ring:** set `ww_max_power` to 2 W divided by your ring's watts. A 2 W ring stays at 100%.
+
+## Wiring the configs expect
+
+- XIAO pad **D0** to the 74HCT125 on the driver board. Change `signal_pin` if you use another pad.
+  - Pixels and RGBW: one gate drives the data line, through 330 ohm.
+  - WW: the spare gate drives the TN0702's gate, through 100 ohm, with 10 k from the gate to ground.
+- `base.yaml` sets the XIAO's antenna switch (GPIO3 and GPIO14). Leave those pins free.
+
+## What's been tested
+
+- With ESPHome 2026.11.0, all three spotlight light types pass `esphome config`, and three builds compile cleanly: the
+  pixel border router, an RGBW light and a WW light.
+- A pixel spotlight has run as the border router, and a seven-bullet V2 test light over Thread through it.
+- With ESPHome 2026.11.2, every file here passes `esphome config`, and so does `house-numbers.yaml` with the street and
+  backlight partitions from its comment added. The eave lights and house numbers haven't been compiled or run on
+  hardware yet.
+
+WLED doesn't support Thread, so these are ESPHome lights only. Each light runs its effects on its own, so lights don't
+animate in step with each other.

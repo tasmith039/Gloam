@@ -1,0 +1,108 @@
+# Gloam
+
+Open, printable outdoor lights that join one Thread mesh and run in Home Assistant through ESPHome. Each light is a
+parametric enclosure written in Python, an open control board, and a shared set of ESPHome packages.
+
+**Status:** early. These are concept designs. Parts of the spotlights have been printed and a pixel board has been
+built and lit on the bench. Nothing here has been rain-tested, and the V2 board hasn't been ordered yet. Treat every
+number as a starting point and check it against your own parts.
+
+## The lights
+
+| Light | What it is | Status | Folder |
+| --- | --- | --- | --- |
+| **Spotlight V1** | A compact one-tube garden spotlight: a threaded bezel holds the lens against an O-ring, on a tilting ground stake. One body takes an RGBW or warm-white ring, five bullet pixels, or an MR16 bulb. Hand-wired perfboard electronics, plus a sealed six-gland **tee pod** for splicing the 12 V run. | PLA fit checks printed; pixel board built and lit | [`hardware/spotlight-v1`](hardware/spotlight-v1/README.md) |
+| **Spotlight V2** | A hexagonal body with a six-screw front and a cartridge that slides out: desiccant, board and light engine each in their own chamber. Seven bullets or five rings on a bent aluminium cup that carries the heat to the walls. | Concept model; nothing printed | [`hardware/spotlight-v2`](hardware/spotlight-v2/README.md) |
+| **V2 control board** | One through-hole board for every light: a socketed XIAO ESP32-C6, a 12 V regulator and bridge, a level-shifted pixel output, a switched MR16 output, and a breakout of spare pins, I²C and power rails. Written in tscircuit, with Gerbers and BOMs. | Rev A laid out and reviewed; not ordered | [`hardware/board-v2`](hardware/board-v2/README.md) |
+| **Eave lights** | Permanent lights under the soffit, like the commercial "permanent outdoor lights": 12 V bullets in printed pucks that click onto screwed-up bases, a spacing gauge, a sealed controller box, and a run planner for any length of eave. | Concept; sliced, nothing printed | [`hardware/eave-lights`](hardware/eave-lights/README.md) |
+| **Lit house numbers** | Monoline digits lit by bullets along their centre lines, in six styles: face-lit, halo-lit, a street name lit through a stencil or in raised letters, a column on a post, and loose digits on studs. With a sign designer and a build guide. | Concept; sliced, nothing printed | [`hardware/house-numbers`](hardware/house-numbers/README.md) |
+
+[`hardware/common`](hardware/common/printfile.py) holds the print-file writer every model uses.
+
+## How it fits together
+
+- **Power.** Low-voltage 12 V DC from one outdoor supply, spliced with sealed tee pods. Each light's bridge rectifier
+  lets the run's wires go either way round. The mains side is the supply's job.
+- **Brain.** Each light has a Seeed XIAO ESP32-C6 running ESPHome.
+- **Network.** The lights form a Thread mesh, so a run can go far beyond Wi-Fi's reach. One border router bridges it
+  to your network: a Gloam spotlight set up as one, or an Apple TV, HomePod mini, Nest hub or Home Assistant's ZBT-2
+  you already have. See [`firmware/`](firmware/README.md).
+- **Light engines.** 12 V WS2811 bullet pixels, SK6812/WS2812B rings, plain 12 V warm-white rings, or a switched MR16.
+  Addressable lights are power-capped in firmware so a sealed head stays inside its heat budget.
+- **Making it.** Enclosures are parametric Python ([manifold3d](https://github.com/elalish/manifold)) that write Bambu
+  Studio 3MF projects and plain 3MFs; the V2 board is [tscircuit](https://tscircuit.com).
+
+## The pages
+
+Every project writes self-contained HTML pages into its `out/` folder: 3D viewers with explode, cut-away and lights on,
+build guides, planners, the board's 3D view, schematic and signal paths. Open them from disk, or serve the repository
+(GitHub Pages works) and they link to each other.
+
+| Project | Pages |
+| --- | --- |
+| Spotlight V1 | [3D model](hardware/spotlight-v1/out/spotlight_viewer.html), [pixel board guide](hardware/spotlight-v1/out/pixel_board_guide.html), ring board guides for the [RGBW](hardware/spotlight-v1/out/ring_board_guide_rgbw.html) and [WW](hardware/spotlight-v1/out/ring_board_guide_ww.html) rings, [schematic](hardware/spotlight-v1/pixel_schematic.html), signal paths [on the board](hardware/spotlight-v1/out/pixel_signal_paths.html) and [on the schematic](hardware/spotlight-v1/out/pixel_schematic_signals.html) |
+| Spotlight V2 | [3D model](hardware/spotlight-v2/out/spotlight_v2_viewer.html) |
+| V2 board | [3D board and build guide](hardware/board-v2/out/board_viewer.html), [schematic](hardware/board-v2/out/schematic.html), signal paths [on the board](hardware/board-v2/out/signal_flow.html) and [on the schematic](hardware/board-v2/out/schematic_signals.html) |
+| Eave lights | [3D model](hardware/eave-lights/out/eave_lights_viewer.html), [run planner](hardware/eave-lights/out/run_planner.html), [build guide](hardware/eave-lights/out/eave_build_guide.html) |
+| Lit house numbers | [3D model](hardware/house-numbers/out/viewer/index.html), [sign designer](hardware/house-numbers/out/sign_designer.html), [build guide](hardware/house-numbers/out/house_numbers_build_guide.html) |
+
+## Getting started
+
+The models need Python 3 (they're run with 3.14):
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+cd hardware/house-numbers
+../../.venv/bin/python house_numbers.py --quick      # the fit checks
+../../.venv/bin/python house_numbers.py --gallery    # every style's print files, pages and previews
+```
+
+Each project's README lists its options. The board needs Node.js:
+
+```bash
+cd hardware/board-v2
+npm install
+npm run build      # Gerbers, BOM and the board's files in out/
+```
+
+The firmware needs ESPHome 2026.11 or newer: start with [`firmware/README.md`](firmware/README.md).
+
+**Printing.** The 3MFs are Bambu Studio projects set up for a Bambu Lab P2S: PLA for the fit checks, then ASA (or
+PETG) for outdoors. Other slicers open them as plain 3MFs; check the walls, infill and supports for your printer.
+`hardware/common/printfile.py` can write plain 3MF sheets for any bed size.
+
+## Repository layout
+
+```text
+firmware/            ESPHome packages and an example config per light; secrets.example.yaml
+hardware/
+  common/            the print-file writer and base print settings
+  spotlight-v1/      enclosure, perfboard guides, schematic, netlist, signal paths, BOM
+  spotlight-v2/      enclosure
+  board-v2/          the V2 control board (tscircuit): Gerbers, BOMs, board pages
+  eave-lights/       pucks, gauge, controller box, run planner, build guide, BOM
+  house-numbers/     six styles of lit sign, sign designer, build guide, BOM
+docs/ideas.md        light types and pages worth adding
+tools/               thread-dataset.mjs: a new Thread network dataset for a Gloam border router
+```
+
+## Safety
+
+This is a 12 V outdoor system. Fuse every run at the supply as each project's guide says, use a supply rated for
+outdoor use, and leave mains wiring to an electrician where your code requires one. These designs come with no
+warranty: you build and install them at your own risk.
+
+## Still to do
+
+- **A licence.** None is chosen yet, so for now the default copyright applies. A common split is CERN-OHL-S or
+  CERN-OHL-W for the hardware, MIT or Apache-2.0 for code and firmware, and CC BY-SA 4.0 for docs and pictures.
+- **Contributor files:** CONTRIBUTING, a code of conduct, issue templates, a changelog and a version scheme.
+- **Source formats:** STEP and STL exports of the enclosures, and a KiCad export or netlist of the V2 board.
+- **Parts:** the BOMs are DigiKey and Mouser in the US. LCSC and AliExpress alternates would help elsewhere.
+- **Proving the hardware:** order and test the V2 board, print the V2 enclosure and make its cup, measure the power
+  cap against real heat, and rain- and soak-test the seals.
+- **Firmware:** prebuilt releases with a browser installer, group control on the mesh itself, and a look at Matter
+  over Thread so Apple Home, Google Home and SmartThings can use the lights.
+- **More lights:** a battery workshop light is next, then path lights, a motion flood, post caps and more: see
+  [docs/ideas.md](docs/ideas.md).
