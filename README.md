@@ -38,6 +38,18 @@ Every project writes self-contained HTML pages into its `out/` folder: 3D viewer
 build guides, planners, the board's 3D view, schematic and signal paths. Open them from disk, or serve the repository
 (GitHub Pages works) and they link to each other.
 
+[`index.html`](index.html) at the root puts them all in one window: a list of every page by project, with the chosen
+page beside it, a filter (<kbd>/</kbd>) and previous and next (<kbd>[</kbd> <kbd>]</kbd>). Each page has its own
+address, such as `index.html#/eave-lights/planner`. Serve the repository for the best of it:
+
+```bash
+python3 -m http.server 3044      # from the repository's root, then open http://localhost:3044/
+```
+
+Served, links between pages stay in the hub and the list follows them. Opened from disk it still works, but the
+browser stops it following links inside a page, and the house numbers' 3D model shows one style (the full viewer
+loads its models with `fetch`).
+
 | Project | Pages |
 | --- | --- |
 | Spotlight V1 | [3D model](hardware/spotlight-v1/out/spotlight_viewer.html), [pixel board guide](hardware/spotlight-v1/out/pixel_board_guide.html), ring board guides for the [RGBW](hardware/spotlight-v1/out/ring_board_guide_rgbw.html) and [WW](hardware/spotlight-v1/out/ring_board_guide_ww.html) rings, [schematic](hardware/spotlight-v1/pixel_schematic.html), signal paths [on the board](hardware/spotlight-v1/out/pixel_signal_paths.html) and [on the schematic](hardware/spotlight-v1/out/pixel_schematic_signals.html) |
@@ -84,6 +96,7 @@ hardware/
   eave-lights/       pucks, gauge, controller box, run planner, build guide, BOM
   house-numbers/     six styles of lit sign, sign designer, build guide, BOM
 docs/ideas.md        light types and pages worth adding
+index.html           the hub: every page in one window
 tools/               thread-dataset.mjs: a new Thread network dataset for a Gloam border router
 ```
 

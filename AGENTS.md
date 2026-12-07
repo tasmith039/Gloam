@@ -32,6 +32,7 @@ hardware/house-numbers/ house_numbers.py, build_guide.py, sign designer
 firmware/               ESPHome packages/ and an example config per light
 tools/                  thread-dataset.mjs
 docs/ideas.md           light types and pages worth adding
+index.html              the hub: every project's pages in one window
 ```
 
 - **Python:** one venv at the repo root (`python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`; run
@@ -82,6 +83,9 @@ BOMs, Gerbers. Edit the generator or its `*_template.html`, never the output, th
   keep `designer_template.html` in step with the Python layout code.
 - Page links between a project's pages are set in its `LINKS` and resolved relative to `out/`. Check them by serving
   the repo (`python3 -m http.server 3044` from the root) and opening the pages; they also open from disk.
+- The root `index.html` is the hub that shows every page in one window. It is written by hand, not generated: its
+  `PROJECTS` list names each page and its path, so add, rename or move a page there too, and in the README's table of
+  pages. A page that needs serving (it uses `fetch`) can name a `file` to show instead when the hub is opened from disk.
 - The viewers load three.js from jsdelivr (pinned to 0.160.0). Everything else is inline.
 
 ## Print files

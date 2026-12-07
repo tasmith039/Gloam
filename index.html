@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gloam</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* The Gloam hub: every project's pages in one window. A sidebar lists them by project; the selected page shows in a
+   frame beside it. The list of pages is PAGES in the script below: add a page there when a project gains one. */
+:root {
+  --bg: #eef0ea; --panel: #f8f9f5; --fg: #1b201c; --muted: #5b645c; --line: #d5dad0; --chip: #e2e6dc;
+  --accent: #9c5b19; --accent-ink: #ffffff; --hover: rgba(27, 32, 28, 0.06);
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --side: 272px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101411; --panel: #151a16; --fg: #e4e8e1; --muted: #98a197; --line: #273029; --chip: #1e2520;
+    --accent: #e39d4c; --accent-ink: #1b1207; --hover: rgba(228, 232, 225, 0.06); color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: grid; grid-template-columns: var(--side) 1fr; background: var(--bg); color: var(--fg);
+  font: 14px/1.45 var(--font-body); }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+
+/* Sidebar */
+nav { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-right: 1px solid var(--line); }
+.brand { display: flex; align-items: baseline; gap: 8px; padding: 16px 16px 10px; text-decoration: none; }
+.brand b { font: 600 20px/1 var(--font-display); letter-spacing: -0.01em; }
+.brand span { color: var(--muted); font-size: 12px; }
+.filter { margin: 0 12px 8px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--bg); color: var(--fg); font: 13px var(--font-body); }
+.filter:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.list { flex: 1; overflow-y: auto; padding: 0 8px 16px; }
+.group h2 { margin: 14px 8px 4px; color: var(--muted); font: 500 11px/1.2 var(--font-mono); letter-spacing: 0.06em;
+  text-transform: uppercase; }
+.item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; text-decoration: none; }
+.item:hover { background: var(--hover); }
+.item[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
+.item[aria-current="page"] .kind { color: inherit; opacity: 0.8; }
+.item .name { flex: 1; min-width: 0; }
+.kind { color: var(--muted); font: 11px var(--font-mono); }
+.empty { padding: 8px; color: var(--muted); }
+.foot { padding: 10px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+kbd { padding: 0 4px; border: 1px solid var(--line); border-radius: 3px; font: 11px var(--font-mono); }
+
+/* Main: a bar over the page frame, or the overview when no page is chosen */
+main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.bar { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line);
+  background: var(--panel); }
+.crumb { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.crumb small { color: var(--muted); }
+.crumb code { color: var(--muted); font: 12px var(--font-mono); }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 9px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--bg); text-decoration: none; cursor: pointer;
+  font-size: 13px; white-space: nowrap; }
+.btn:hover { border-color: var(--muted); }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.menu { display: none; }
+iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+.home { flex: 1; overflow-y: auto; padding: 32px clamp(16px, 4vw, 48px) 48px; }
+.home h1 { margin: 0 0 6px; font: 600 30px/1.1 var(--font-display); letter-spacing: -0.02em; }
+.home > p { max-width: 68ch; margin: 0 0 24px; color: var(--muted); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.card { padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.card h3 { margin: 0 0 4px; font: 600 16px var(--font-display); }
+.card p { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+.card .pages { display: flex; flex-wrap: wrap; gap: 6px; }
+.card .pages a { padding: 4px 9px; border-radius: 999px; background: var(--chip); text-decoration: none; font-size: 13px; }
+.card .pages a:hover { background: var(--accent); color: var(--accent-ink); }
+.note { margin-top: 24px; color: var(--muted); font-size: 13px; max-width: 68ch; }
+[hidden] { display: none !important; }
+
+/* Phones: the sidebar slides over the page */
+@media (max-width: 760px) {
+  body { grid-template-columns: 1fr; }
+  nav { position: fixed; inset: 0 auto 0 0; z-index: 2; width: min(86vw, var(--side)); transform: translateX(-100%);
+    visibility: hidden; transition: transform 0.18s ease, visibility 0.18s; box-shadow: 0 0 40px rgba(0, 0, 0, 0.25); }
+  body.open nav { transform: none; visibility: visible; }
+  .menu { display: inline-flex; }
+  .wide { display: none; }
+}
+</style>
+</head>
+<body>
+<nav aria-label="Pages">
+  <a class="brand" href="#"><b>Gloam</b><span>pages</span></a>
+  <input class="filter" id="filter" type="search" placeholder="Filter pages" aria-label="Filter pages" autocomplete="off">
+  <div class="list" id="list"></div>
+  <div class="foot"><kbd>/</kbd> filter · <kbd>[</kbd> <kbd>]</kbd> previous, next</div>
+</nav>
+<main>
+  <div class="bar">
+    <button class="btn menu" id="menu" aria-label="Show pages">☰</button>
+    <div class="crumb" id="crumb"></div>
+    <button class="btn" id="prev" aria-label="Previous page" title="Previous page ([)">‹</button>
+    <button class="btn" id="next" aria-label="Next page" title="Next page (])">›</button>
+    <button class="btn wide" id="reload" title="Reload the page">Reload</button>
+    <a class="btn" id="pop" target="_blank" rel="noopener" title="Open the page on its own">Open ↗</a>
+  </div>
+  <section class="home" id="home">
+    <h1>Gloam</h1>
+    <p>Open, printable outdoor lights for Home Assistant, on ESPHome over Thread. Every project writes its pages into
+      its <code>out/</code> folder; this page puts them all in one window. Pick one on the left or below.</p>
+    <div class="cards" id="cards"></div>
+    <p class="note" id="note"></p>
+  </section>
+  <iframe id="frame" title="Page" allow="fullscreen; clipboard-write" hidden></iframe>
+</main>
+<script>
+// Every page, grouped by project. `path` is relative to this file. `file` is used instead when the hub is opened
+// from disk, for pages that load their data with fetch and so only work when served.
+const PROJECTS = [
+  { id: "spotlight-v1", name: "Spotlight V1", about: "A compact one-tube garden spotlight on a tilting stake, with hand-wired perfboard electronics.",
+    pages: [
+      { id: "model", name: "3D model", kind: "model", path: "hardware/spotlight-v1/out/spotlight_viewer.html" },
+      { id: "pixel-board", name: "Pixel board guide", kind: "guide", path: "hardware/spotlight-v1/out/pixel_board_guide.html" },
+      { id: "ring-rgbw", name: "RGBW ring board guide", kind: "guide", path: "hardware/spotlight-v1/out/ring_board_guide_rgbw.html" },
+      { id: "ring-ww", name: "WW ring board guide", kind: "guide", path: "hardware/spotlight-v1/out/ring_board_guide_ww.html" },
+      { id: "schematic", name: "Schematic", kind: "schematic", path: "hardware/spotlight-v1/pixel_schematic.html" },
+      { id: "signals-board", name: "Signals on the board", kind: "signals", path: "hardware/spotlight-v1/out/pixel_signal_paths.html" },
+      { id: "signals-schematic", name: "Signals on the schematic", kind: "signals", path: "hardware/spotlight-v1/out/pixel_schematic_signals.html" },
+    ] },
+  { id: "spotlight-v2", name: "Spotlight V2", about: "A hexagonal body with a slide-out cartridge and a bent aluminium cup for the heat.",
+    pages: [
+      { id: "model", name: "3D model", kind: "model", path: "hardware/spotlight-v2/out/spotlight_v2_viewer.html" },
+    ] },
+  { id: "board-v2", name: "V2 control board", about: "One through-hole board for every light, around a socketed XIAO ESP32-C6.",
+    pages: [
+      { id: "board", name: "3D board and build guide", kind: "guide", path: "hardware/board-v2/out/board_viewer.html" },
+      { id: "schematic", name: "Schematic", kind: "schematic", path: "hardware/board-v2/out/schematic.html" },
+      { id: "signals-board", name: "Signals on the board", kind: "signals", path: "hardware/board-v2/out/signal_flow.html" },
+      { id: "signals-schematic", name: "Signals on the schematic", kind: "signals", path: "hardware/board-v2/out/schematic_signals.html" },
+    ] },
+  { id: "eave-lights", name: "Eave lights", about: "Permanent 12 V bullets under the soffit, in printed pucks on screwed-up bases.",
+    pages: [
+      { id: "model", name: "3D model", kind: "model", path: "hardware/eave-lights/out/eave_lights_viewer.html" },
+      { id: "planner", name: "Run planner", kind: "tool", path: "hardware/eave-lights/out/run_planner.html" },
+      { id: "guide", name: "Build guide", kind: "guide", path: "hardware/eave-lights/out/eave_build_guide.html" },
+    ] },
+  { id: "house-numbers", name: "Lit house numbers", about: "Monoline digits lit by bullets along their centre lines, in six styles.",
+    pages: [
+      { id: "model", name: "3D model", kind: "model", path: "hardware/house-numbers/out/viewer/index.html",
+        file: "hardware/house-numbers/out/house_numbers_viewer.html" },
+      { id: "designer", name: "Sign designer", kind: "tool", path: "hardware/house-numbers/out/sign_designer.html" },
+      { id: "guide", name: "Build guide", kind: "guide", path: "hardware/house-numbers/out/house_numbers_build_guide.html" },
+    ] },
+];
+
+const FROM_DISK = location.protocol === "file:";
+const PAGES = PROJECTS.flatMap(p => p.pages.map(g => ({ ...g, project: p, key: `${p.id}/${g.id}`,
+  url: new URL(FROM_DISK && g.file ? g.file : g.path, location.href).href })));
+// Both paths of a page lead to it, so a link to either one inside a page lands on the right entry.
+const BY_URL = new Map();
+for (const g of PAGES) for (const p of [g.path, g.file]) if (p) BY_URL.set(new URL(p, location.href).href, g);
+
+const $ = id => document.getElementById(id);
+const frame = $("frame"), list = $("list"), filter = $("filter");
+let current = null;
+let shown = null;  // the URL last put in the frame, or reached by a link inside it
+
+function bare(href) { const u = new URL(href); u.hash = ""; u.search = ""; return u.href; }
+function hrefOf(g) { return `#/${g.key}`; }
+
+// Sidebar and overview cards
+for (const p of PROJECTS) {
+  const group = document.createElement("div");
+  group.className = "group";
+  group.innerHTML = `<h2>${p.name}</h2>`;
+  for (const g of p.pages.map(x => PAGES.find(y => y.project === p && y.id === x.id))) {
+    const a = document.createElement("a");
+    a.className = "item"; a.href = hrefOf(g); a.dataset.key = g.key;
+    a.dataset.text = `${p.name} ${g.name} ${g.kind}`.toLowerCase();
+    a.innerHTML = `<span class="name"></span><span class="kind">${g.kind}</span>`;
+    a.querySelector(".name").textContent = g.name;
+    group.append(a);
+  }
+  list.append(group);
+
+  const card = document.createElement("div");
+  card.className = "card";
+  card.innerHTML = `<h3></h3><p></p><div class="pages"></div>`;
+  card.querySelector("h3").textContent = p.name;
+  card.querySelector("p").textContent = p.about;
+  for (const g of PAGES.filter(g => g.project === p)) {
+    const a = document.createElement("a");
+    a.href = hrefOf(g); a.textContent = g.name;
+    card.querySelector(".pages").append(a);
+  }
+  $("cards").append(card);
+}
+const empty = document.createElement("p");
+empty.className = "empty"; empty.textContent = "No pages match."; empty.hidden = true;
+list.append(empty);
+
+$("note").textContent = FROM_DISK
+  ? "Opened from disk, so the browser stops the hub following links inside a page, and the house numbers' 3D model " +
+    "shows one style. " +
+    "Serve the repository (python3 -m http.server 3044 from its root) for the full set."
+  : "Links between pages open here, in the hub. Open ↗ shows the current page on its own.";
+
+// Showing a page, or the overview
+function show(g, { load = true } = {}) {
+  current = g;
+  document.title = g ? `${g.name} · ${g.project.name} · Gloam` : "Gloam";
+  for (const a of list.querySelectorAll(".item")) {
+    if (g && a.dataset.key === g.key) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
+  $("home").hidden = !!g;
+  frame.hidden = !g;
+  const i = g ? PAGES.indexOf(g) : -1;
+  $("prev").disabled = i <= 0;
+  $("next").disabled = i >= PAGES.length - 1;
+  $("reload").disabled = !g;
+  $("pop").hidden = !g;
+  if (g) {
+    $("crumb").innerHTML = `<small></small> › <b></b>`;
+    $("crumb").querySelector("small").textContent = g.project.name;
+    $("crumb").querySelector("b").textContent = g.name;
+    $("pop").href = g.url;
+    if (load && shown !== g.url) frame.src = shown = g.url;
+    list.querySelector(`[aria-current]`)?.scrollIntoView({ block: "nearest" });
+  } else {
+    $("crumb").innerHTML = `<b>All pages</b>`;
+  }
+  document.body.classList.remove("open");
+}
+
+function route() {
+  const key = location.hash.replace(/^#\/?/, "");
+  show(PAGES.find(g => g.key === key) || null);
+}
+
+function go(g) {
+  if (g) location.hash = hrefOf(g);  // hashchange routes it
+  else { history.pushState(null, "", location.pathname + location.search); route(); }
+}
+
+// The frame's address, when the browser lets us read it (served from one origin; not from disk in most browsers)
+function frameHref() {
+  try { return frame.contentWindow.location.href; } catch { return null; }
+}
+
+// After a page loads: follow its own navigation in the sidebar, and keep links to other listed pages in the hub
+frame.addEventListener("load", () => {
+  const href = frameHref();
+  if (!href || href === "about:blank") return;
+  const g = BY_URL.get(bare(href));
+  shown = g ? g.url : bare(href);
+  if (g && g !== current) {
+    history.replaceState(null, "", hrefOf(g));
+    show(g, { load: false });
+  } else if (!g) {
+    $("crumb").innerHTML = `<small>Not in the list</small> › <code></code>`;
+    $("crumb").querySelector("code").textContent = bare(href).replace(new URL(".", location.href).href, "");
+    $("pop").href = href;
+  }
+  let doc;
+  try { doc = frame.contentDocument; } catch { return; }
+  if (!doc) return;
+  doc.addEventListener("click", e => {
+    const a = e.target.closest?.("a[href]");
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const target = BY_URL.get(bare(a.href));
+    if (!target || (target === current && new URL(a.href).hash)) return;  // in-page anchors stay in the page
+    e.preventDefault();
+    go(target);
+  });
+  doc.addEventListener("keydown", keys);
+});
+
+// Controls
+$("prev").onclick = () => go(PAGES[PAGES.indexOf(current) - 1]);
+$("next").onclick = () => go(PAGES[PAGES.indexOf(current) + 1]);
+$("reload").onclick = () => { try { frame.contentWindow.location.reload(); } catch { frame.src = current.url; } };
+$("menu").onclick = () => document.body.classList.toggle("open");
+document.querySelector(".brand").onclick = e => { e.preventDefault(); go(null); };
+
+filter.addEventListener("input", () => {
+  const q = filter.value.trim().toLowerCase();
+  let count = 0;
+  for (const group of list.querySelectorAll(".group")) {
+    let any = false;
+    for (const a of group.querySelectorAll(".item")) {
+      const hit = !q || q.split(/\s+/).every(w => a.dataset.text.includes(w));
+      a.hidden = !hit; any ||= hit; count += hit;
+    }
+    group.hidden = !any;
+  }
+  empty.hidden = count > 0;
+});
+filter.addEventListener("keydown", e => {
+  if (e.key === "Enter") { const a = list.querySelector(".item:not([hidden])"); if (a) { location.hash = a.getAttribute("href"); filter.blur(); } }
+  if (e.key === "Escape") { filter.value = ""; filter.dispatchEvent(new Event("input")); filter.blur(); }
+});
+
+function keys(e) {
+  const t = e.target;
+  if (e.metaKey || e.ctrlKey || e.altKey || t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+  if (e.key === "/") { e.preventDefault(); document.body.classList.add("open"); filter.focus(); filter.select(); }
+  else if (e.key === "[" && !$("prev").disabled) { e.preventDefault(); $("prev").click(); }
+  else if (e.key === "]" && !$("next").disabled) { e.preventDefault(); $("next").click(); }
+}
+document.addEventListener("keydown", keys);
+window.addEventListener("hashchange", route);
+window.addEventListener("popstate", route);
+route();
+</script>
+</body>
+</html>
