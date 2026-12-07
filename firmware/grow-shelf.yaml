@@ -1,0 +1,30 @@
+# Grow light shelf (hardware/grow-shelf): three lit levels of LED bars on a wire shelf, each dimmed by its own
+# MOSFET on the driver board. Thread only; switch the network package to border_router.yaml if it's out of the
+# mesh's reach.
+#
+# Set up for the shelf planner's default plan: a 48 x 24 in shelf, six 1000 mm bars of 14.4 W/m strip a level
+# (85 W), a Mean Well GST160A12 a level, 150 mm from the LEDs to the plants. Replace each level's max_power and
+# ppfd with the planner's lines for your shelf, or with what a PAR meter reads at 100 %. A fourth level takes
+# D10 on the driver's OUT4.
+
+substitutions:
+  name: grow-shelf
+  friendly_name: Grow Shelf
+  api_key: !secret grow_shelf_api_key
+  lights_on: "06:00:00"             # the day's first settings; change them in Home Assistant after that
+  day_hours: "16"
+  fade_minutes: "15"
+
+packages:
+  base: !include packages/base.yaml
+  network: !include packages/thread.yaml
+  grow: !include packages/grow.yaml
+  level_1: !include
+    file: packages/grow_level.yaml
+    vars: { n: "1", level_name: Level 1, pin: D3, max_power: "100%", ppfd: "156" }
+  level_2: !include
+    file: packages/grow_level.yaml
+    vars: { n: "2", level_name: Level 2, pin: D8, max_power: "100%", ppfd: "156" }
+  level_3: !include
+    file: packages/grow_level.yaml
+    vars: { n: "3", level_name: Level 3, pin: D9, max_power: "100%", ppfd: "156" }

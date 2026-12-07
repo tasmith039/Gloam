@@ -220,7 +220,8 @@ Check both against Seeed's wiki before you rely on them.
 ## Breakout for extra parts
 
 J4, above the XIAO, is 36 plated holes on a 2.54 mm grid for adding parts later, such as a sensor, a button, a relay
-board or a second LED feed. None of the three lights uses it. Seen from the front, with the top of the light up:
+board or a second LED feed. Of the lights so far, only the grow light shelf uses it: D3, D8, D9, D10, 5V and GND go
+to its four-channel MOSFET driver. Seen from the front, with the top of the light up:
 
 ```
  5V   5V   5V    5V | 12V    12V  12V  12V     <- top edge of the board

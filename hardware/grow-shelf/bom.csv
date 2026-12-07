@@ -1,0 +1,32 @@
+key,per,item,qty,spec,where,approx_usd,notes
+channel,bar,Aluminium LED channel,1,"17 x 7 mm U profile for 10 mm strip, 1 m lengths, end caps included",Amazon / AliExpress,4.00,"A 1 m length makes a 1000 mm bar as it comes; for shorter bars, cut it with a hacksaw and file the end. Leave the diffuser off: it costs about 10 % of the light. The channel is the heat sink."
+strip,bar,12 V white LED strip,1 m,"12 V, 4000 K, CRI 90+, about 14.4 W/m, 10 mm wide, self-adhesive",Amazon / AliExpress,4.00,"Look for a datasheet that gives lm/W, or µmol/J. Cut only at the marked cut points. Stick it to clean, dry aluminium; press it down along its length."
+bar_lead,bar,2-core 18 AWG cable,0.4 m,"Red/black zip cord or 2-core flex",Hardware store,0.20,"Bars go in pairs. One bar of each pair has a lead to the junction; a 120 mm jumper joins its pads to its partner's, at the same end. Solder to the strip's pads, sleeve with heat-shrink, and out through a hole drilled in the end cap."
+wago_j,level,WAGO 221-415 lever connector (5 port),2,"One + bus, one - bus; 24 to 12 AWG",Hardware store / Amazon,1.00,"In the junction clip. Each takes the feed and up to four pairs of bars, so eight bars a level."
+feed,level,2-core 14 AWG cable,2.5 m,"Red/black, 14 AWG (2.1 mm²); the planner gives the length",Hardware store / Amazon,1.50,"From the box to the level's junction, down the back right post. 14 AWG takes the 8 A a level may draw."
+zip_ties,level,Zip ties,6,"100 mm",Hardware store,0.05,"Two through each junction clip, the rest to tidy the bar leads along the shelf's wires."
+supply,supply,12 V desktop power supply,1,"Mean Well GST60A12, GST90A12, GST120A12, GST160A12 or GST220A12: the planner picks",DigiKey / Mouser,30.00,"One per level. It plugs into a wall socket, so there's no mains wiring. Cut the DC plug off; if the lead has more than two cores, find + and - with a meter."
+board,controller,Landscape Spotlight V2 control board (shelf build),1,"XIAO ESP32-C6, Thread; see hardware/board-v2",See the board's own BOM,25.00,"The MR16 column without Q1, R3, R5 and J2: J1 and its plug, F1, D1-D4, C1, U1 (R-78E5.0-1.0), D6, the XIAO and its headers, U2, C2, R4. Six wires from J4 go to the driver."
+wago_box,controller,WAGO 221-415 lever connector (5 port),2,"Supply 1's + bus and the GND bus",Hardware store / Amazon,1.00,"A fourth level's supply needs a sixth GND port: add a 221-413 beside the GND bus."
+fuse_holder,controller,Inline ATM (mini blade) fuse holder,4,"14 AWG leads",Amazon / auto parts,2.00,"The board (1 A) and one per level. The rack has room for five."
+fuses,controller,ATM fuses,1 set,"1 A, and the planner's size per level (10 A for 90 W)",Auto parts,5.00,
+gland,controller,1/4 in NPT nylon cable gland,6,"For 3 to 6.5 mm cable (or 5 to 10 mm for 14 AWG zip cord), with its locknut",Amazon / DigiKey,0.80,"Indoors they're strain reliefs: three supplies in, three feeds out. The back wall's 1/4 NPT holes are V1's: run the tap through if the print is tight."
+gland_plug,controller,1/4 in NPT blanking plug,2,For the two spare entries,Amazon,0.50,Or leave them open: it's indoors.
+insert,controller,M3 brass heat-set insert,12,"4.6 mm OD x 5.7 mm (as V2)",Amazon,0.10,"Four in the lid's bosses, four in the board's standoffs, four in the driver's."
+lid_screw,controller,M3 x 10 stainless button-head screw,4,ISO 7380,Amazon / hardware store,0.10,
+board_screw,controller,M3 x 6 stainless button-head screw,8,ISO 7380,Amazon / hardware store,0.08,Both boards to their standoffs.
+splice,controller,Heat-shrink butt splice,4,"14-12 AWG",Hardware store,0.30,"Supplies 2 and 3's + straight into their levels' fuse holders, and each fuse's outgoing lead into its feed's + core."
+box_ties,controller,Zip ties,4,"200 mm",Hardware store,0.05,Through the floor's slot pairs and round a shelf wire.
+stripboard,driver,Stripboard,1,"At least 80 x 56 mm (32 x 22 holes), 2.54 mm pitch",Amazon / hobby shop,2.00,Drill a 3.2 mm hole in each corner for the standoffs.
+hct125,driver,SN74HCT125N,1,DIP-14,DigiKey / Mouser,0.60,"Lifts the XIAO's 3.3 V PWM to 5 V gate drive, as on the V2 board. In a socket."
+socket,driver,14-pin DIP socket,1,,DigiKey / Mouser,0.20,
+mosfet,driver,Infineon IRLB8721PBF,4,"30 V logic-level N-MOSFET, TO-220",DigiKey / Mouser,1.00,"One per level, switching the level's - side. About 0.8 W at 8 A, so each gets a heat sink."
+heatsink,driver,Clip-on TO-220 heat sink,4,"About 20 x 13 mm, 20 °C/W or better (e.g. Aavid 577202B00000G)",DigiKey / Mouser,0.80,"Each tab is its MOSFET's drain: keep the four heat sinks from touching each other."
+r_gate,driver,100 Ω resistor,4,1/4 W,DigiKey / Mouser,0.05,Gate resistors.
+r_in,driver,10 kΩ resistor,4,1/4 W,DigiKey / Mouser,0.05,"Hold U1's inputs low while the XIAO boots, so no level flashes on."
+r_pd,driver,100 kΩ resistor,4,1/4 W,DigiKey / Mouser,0.05,Gate to source: hold each MOSFET off if U1 is out of its socket.
+c_dec,driver,100 nF ceramic capacitor,1,,DigiKey / Mouser,0.10,Across U1's supply pins.
+tb_out,driver,"5.08 mm screw terminal block, 4-pole",1,"Phoenix MKDS 1,5/4-5,08 or similar, 13.5 A",DigiKey / Mouser,1.50,OUT1-OUT4: each level's - core.
+tb_gnd,driver,"5.08 mm screw terminal block, 2-pole",1,"Phoenix MKDS 1,5/2-5,08 or similar",DigiKey / Mouser,0.80,The source bus's lead to the GND WAGO.
+bus_wire,driver,14 AWG solid copper wire,0.3 m,Bare or stripped,Hardware store,0.20,"Soldered along the four source legs and the GND terminal, and on along each drain's track: the stripboard's tracks can't carry 8 A on their own."
+j4_wires,driver,Hook-up wire,6 x 150 mm,24 AWG,,0.20,"D3, D8, D9, D10, 5V and GND from the V2 board's J4 to the driver's input header."

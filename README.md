@@ -1,7 +1,8 @@
 # Gloam
 
-Open, printable outdoor lights that join one Thread mesh and run in Home Assistant through ESPHome. Each light is a
-parametric enclosure written in Python, an open control board, and a shared set of ESPHome packages.
+Open, printable outdoor lights that join one Thread mesh and run in Home Assistant through ESPHome, and an indoor grow
+light shelf on the same board and firmware. Each light is a parametric enclosure written in Python, an open control
+board, and a shared set of ESPHome packages.
 
 **Status:** early. These are concept designs. Parts of the spotlights have been printed and a pixel board has been
 built and lit on the bench. Nothing here has been rain-tested, and the V2 board hasn't been ordered yet. Treat every
@@ -16,6 +17,7 @@ number as a starting point and check it against your own parts.
 | **V2 control board** | One through-hole board for every light: a socketed XIAO ESP32-C6, a 12 V regulator and bridge, a level-shifted pixel output, a switched MR16 output, and a breakout of spare pins, I²C and power rails. Written in tscircuit, with Gerbers and BOMs. | Rev A laid out and reviewed; not ordered | [`hardware/board-v2`](hardware/board-v2/README.md) |
 | **Eave lights** | Permanent lights under the soffit, like the commercial "permanent outdoor lights": 12 V bullets in printed pucks that click onto screwed-up bases, a spacing gauge, a sealed controller box, and a run planner for any length of eave. | Concept; sliced, nothing printed | [`hardware/eave-lights`](hardware/eave-lights/README.md) |
 | **Lit house numbers** | Monoline digits lit by bullets along their centre lines, in six styles: face-lit, halo-lit, a street name lit through a stencil or in raised letters, a column on a post, and loose digits on studs. With a sign designer and a build guide. | Concept; sliced, nothing printed | [`hardware/house-numbers`](hardware/house-numbers/README.md) |
+| **Grow light shelf** | Indoors: a seed-starting rack from a wire shelving unit, with LED bars on printed clips under each shelf. Each level is a dimmable light; the controller keeps the day length and sunrise fade on its own clock and counts each level's DLI. With a shelf planner and a build guide. | Concept; sliced, nothing printed | [`hardware/grow-shelf`](hardware/grow-shelf/README.md) |
 
 [`hardware/common`](hardware/common/printfile.py) holds the print-file writer every model uses.
 
@@ -57,6 +59,7 @@ loads its models with `fetch`).
 | V2 board | [3D board and build guide](hardware/board-v2/out/board_viewer.html), [schematic](hardware/board-v2/out/schematic.html), signal paths [on the board](hardware/board-v2/out/signal_flow.html) and [on the schematic](hardware/board-v2/out/schematic_signals.html) |
 | Eave lights | [3D model](hardware/eave-lights/out/eave_lights_viewer.html), [run planner](hardware/eave-lights/out/run_planner.html), [build guide](hardware/eave-lights/out/eave_build_guide.html) |
 | Lit house numbers | [3D model](hardware/house-numbers/out/viewer/index.html), [sign designer](hardware/house-numbers/out/sign_designer.html), [build guide](hardware/house-numbers/out/house_numbers_build_guide.html) |
+| Grow light shelf | [3D model](hardware/grow-shelf/out/grow_shelf_viewer.html), [shelf planner](hardware/grow-shelf/out/shelf_planner.html), [build guide](hardware/grow-shelf/out/grow_build_guide.html) |
 
 ## Getting started
 
@@ -81,7 +84,7 @@ npm run build      # Gerbers, BOM and the board's files in out/
 The firmware needs ESPHome 2026.11 or newer: start with [`firmware/README.md`](firmware/README.md).
 
 **Printing.** The 3MFs are Bambu Studio projects set up for a Bambu Lab P2S: PLA for the fit checks, then ASA (or
-PETG) for outdoors. Other slicers open them as plain 3MFs; check the walls, infill and supports for your printer.
+PETG) for outdoors. The grow shelf is indoors and prints in PETG. Other slicers open them as plain 3MFs; check the walls, infill and supports for your printer.
 `hardware/common/printfile.py` can write plain 3MF sheets for any bed size.
 
 ## Repository layout
@@ -95,6 +98,7 @@ hardware/
   board-v2/          the V2 control board (tscircuit): Gerbers, BOMs, board pages
   eave-lights/       pucks, gauge, controller box, run planner, build guide, BOM
   house-numbers/     six styles of lit sign, sign designer, build guide, BOM
+  grow-shelf/        bar clips, junction, tray risers, controller box, shelf planner, build guide, BOM
 docs/ideas.md        light types and pages worth adding
 index.html           the hub: every page in one window
 tools/               thread-dataset.mjs: a new Thread network dataset for a Gloam border router

@@ -1,0 +1,87 @@
+# Grow light shelf: the day (hardware/grow-shelf). The device file adds one grow_level.yaml per lit level; this
+# package keeps the day they all follow. The controller runs the day on its own clock (set from Home Assistant), so
+# the plants get their hours even when Home Assistant is down.
+#
+# Home Assistant shows: Lights on at, Day length, Sunrise fade, and a Follow the day switch. Each level fades up
+# from "Lights on at" over the fade, and fades out so it's dark at "Lights on at" + "Day length". Turning a level on
+# or off by hand holds until the next sunrise or sunset. Switch Follow the day off to run the levels by hand.
+
+substitutions:
+  lights_on: "06:00:00"
+  day_hours: "16"
+  fade_minutes: "15"
+
+time:
+  - platform: homeassistant
+    id: grow_time
+
+globals:
+  - id: grow_daytime_now            # inside the day (fades included), worked out every 10 s
+    type: bool
+    initial_value: "false"
+  - id: grow_clock_ok               # the clock has been set since boot
+    type: bool
+    initial_value: "false"
+
+datetime:
+  - platform: template
+    id: grow_lights_on
+    name: Lights on at
+    type: time
+    optimistic: true
+    restore_value: true
+    initial_value: ${lights_on}
+    entity_category: config
+
+number:
+  - platform: template
+    id: grow_day_hours
+    name: Day length
+    unit_of_measurement: h
+    min_value: 0
+    max_value: 24
+    step: 0.5
+    mode: box
+    optimistic: true
+    restore_value: true
+    initial_value: ${day_hours}
+    entity_category: config
+  - platform: template
+    id: grow_fade
+    name: Sunrise fade
+    unit_of_measurement: min
+    min_value: 0
+    max_value: 120
+    step: 5
+    mode: box
+    optimistic: true
+    restore_value: true
+    initial_value: ${fade_minutes}
+    entity_category: config
+
+switch:
+  - platform: template
+    id: grow_follow
+    name: Follow the day
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+
+binary_sensor:
+  - platform: template
+    name: Daytime
+    lambda: return id(grow_daytime_now);
+
+interval:
+  - interval: 10s
+    then:
+      - lambda: |-
+          auto now = id(grow_time).now();
+          if (!now.is_valid()) return;
+          id(grow_clock_ok) = true;
+          const int start = id(grow_lights_on).hour * 60 + id(grow_lights_on).minute;
+          const int len = (int) roundf(id(grow_day_hours).state * 60.0f);
+          const int fade = (int) roundf(id(grow_fade).state);
+          const int t = ((now.hour * 60 + now.minute) - start + 1440) % 1440;
+          // the sunset fade starts early, so it's dark at the end of the day
+          id(grow_daytime_now) = len >= 1440 || t < std::max(0, len - fade);

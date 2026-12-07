@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grow Light Shelf · Shelf Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root {
+  --bg: #eef0ea; --panel: #f8f9f5; --fg: #1b201c; --muted: #5b645c; --line: #d5dad0; --chip: #e2e6dc;
+  --accent: #3f7d3a; --accent-ink: #fff; --ok: #2f7d4f; --warn: #b7791f; --bad: #b3261e; --feed: #2f6fb3;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #101411; --panel: #151a16; --fg: #e4e8e1; --muted: #98a197; --line: #273029; --chip: #1e2520;
+    --accent: #7cc46f; --accent-ink: #0d1a0b; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #101411; --panel: #151a16; --fg: #e4e8e1; --muted: #98a197; --line: #273029; --chip: #1e2520;
+    --accent: #7cc46f; --accent-ink: #0d1a0b; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font-body); }
+.wrap { display: grid; grid-template-columns: 360px minmax(0, 1fr); min-height: 100vh; }
+aside { background: var(--panel); border-right: 1px solid var(--line); padding: 24px 22px 40px; display: grid; gap: 18px; align-content: start; }
+main { padding: 26px 28px 60px; display: grid; gap: 22px; align-content: start; min-width: 0; }
+.eyebrow { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font: 600 28px/1.1 var(--font-display); letter-spacing: -0.01em; }
+h2 { margin: 0 0 10px; font: 600 16px/1.2 var(--font-display); }
+h3 { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { margin: 8px 0 0; color: var(--muted); }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
+legend { padding: 0; margin-bottom: 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+label.f { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 10px; align-items: center; font-size: 13px; }
+label.f small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+input, select { font: 400 13px var(--font-mono); padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 100%; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.runs { display: grid; gap: 6px; }
+.run { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; align-items: center; }
+.run select { grid-column: 1 / 4; }
+.runs .hd { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; font-size: 11px; color: var(--muted); }
+.run + .run { border-top: 1px dashed var(--line); padding-top: 6px; }
+button { font: 500 13px/1 var(--font-body); padding: 8px 11px; border-radius: 7px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); cursor: pointer; }
+button.x { padding: 6px 0; width: 28px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.card .k { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.card .v { font: 600 24px/1.15 var(--font-display); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.card .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+section.ctl { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 14px; min-width: 0; }
+.ctl-h { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.ctl-h h2 { margin: 0; }
+.pill { font: 500 12px/1 var(--font-mono); padding: 5px 8px; border-radius: 999px; background: var(--chip); color: var(--fg); }
+.pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+svg.strip { width: 100%; height: auto; display: block; }
+svg .axis { stroke: var(--line); }
+svg .chain { stroke: var(--fg); stroke-width: 2; }
+svg .run-b { stroke: var(--muted); stroke-dasharray: 3 3; }
+svg .lbl { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg .lbl.f { fill: var(--feed); }
+svg .volt { fill: none; stroke: var(--accent); stroke-width: 2; }
+svg .lim { stroke: var(--bad); stroke-dasharray: 5 4; }
+svg .feed { fill: var(--feed); }
+svg .feedline { stroke: var(--feed); stroke-width: 1.5; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { font: 500 11px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+td.n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.warns { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.warns li.bad::marker { color: var(--bad); } .warns li.warn::marker { color: var(--warn); } .warns li.ok::marker { color: var(--ok); }
+pre { margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--chip); font: 400 12.5px/1.5 var(--font-mono); overflow-x: auto; }
+.copy { float: right; margin: -4px 0 6px 8px; }
+.note { font-size: 12.5px; color: var(--muted); margin: 0; }
+.links a { color: var(--accent); }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); } main { padding: 20px 16px 50px; } }
+</style>
+<style>
+svg.map { width: 100%; height: auto; display: block; }
+svg.map .shelf { fill: none; stroke: var(--line); stroke-width: 2; }
+svg.map .tray { fill: none; stroke: var(--fg); stroke-opacity: .35; stroke-width: 1.2; }
+svg.map .bar { fill: var(--panel); stroke: var(--fg); stroke-width: 1; }
+svg.map .post { fill: var(--muted); }
+svg.map .lbl { fill: var(--muted); font: 400 11px var(--font-mono); }
+.scale { display: flex; align-items: center; gap: 8px; font: 400 11.5px var(--font-mono); color: var(--muted); }
+.scale .ramp { flex: 1; height: 10px; border-radius: 3px; }
+.yaml-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside>
+    <header>
+      <p class="eyebrow">Gloam · grow light shelf</p>
+      <h1>Shelf planner</h1>
+      <p class="lede">Put in your shelf, your strip and what you're growing. It works out the light at the plants and the DLI, how bright to run each level, the supplies and fuses, the parts to print, and the ESPHome lines. It updates as you type.</p>
+      <p class="note links"><a href="grow_shelf_viewer.html" target="_blank" rel="noopener">3D model</a> · <a href="grow_build_guide.html" target="_blank" rel="noopener">Build guide</a></p>
+    </header>
+
+    <fieldset>
+      <legend>The shelf</legend>
+      <label class="f"><span>Length, mm<small>48 in is 1219</small></span><input id="shL" type="number" step="1" min="400"></label>
+      <label class="f"><span>Depth, mm<small>24 in is 610, 18 in is 457</small></span><input id="shD" type="number" step="1" min="250"></label>
+      <label class="f"><span>Lit levels<small>one supply and one MOSFET each</small></span><input id="levels" type="number" step="1" min="1" max="4"></label>
+      <label class="f"><span>Trays per level<small>1020 trays, 275 × 535 mm</small></span><input id="trays" type="number" step="1" min="1" max="8"></label>
+      <label class="f"><span>Sides<small>round each level</small></span><select id="walls"><option value="0">Open</option><option value="0.7">White panels</option><option value="0.9">Mylar</option></select></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The bars</legend>
+      <label class="f"><span>Bars per level</span><input id="bars" type="number" step="1" min="1" max="8"></label>
+      <label class="f"><span>Bar length, mm<small>between the posts</small></span><input id="barL" type="number" step="10" min="200"></label>
+      <label class="f">Strip<select id="strip"></select></label>
+      <label class="f"><span>Watts per metre<small>the strip's rating at 12 V</small></span><input id="wpm" type="number" step="0.1" min="1"></label>
+      <label class="f"><span>Efficacy, µmol/J<small>light out per watt in; see below</small></span><input id="eff" type="number" step="0.05" min="0.5" max="4"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The plants</legend>
+      <label class="f">Growing<select id="crop"></select></label>
+      <label class="f"><span>Target DLI<small>mol/m²/day</small></span><input id="dli" type="number" step="0.5" min="1" max="40"></label>
+      <label class="f"><span>Day length, h</span><input id="hours" type="number" step="0.5" min="1" max="24"></label>
+      <label class="f"><span>LEDs to the plants, mm<small>their tops; risers and shelf steps change it</small></span><input id="gap" type="number" step="5" min="30"></label>
+    </fieldset>
+    <div style="display:flex;gap:8px"><button id="reset" type="button">Reset</button></div>
+  </aside>
+
+  <main>
+    <div class="cards" id="cards"></div>
+
+    <section class="ctl">
+      <div class="ctl-h"><h2>Light at the plants, at full</h2><span class="pill" id="uniPill"></span></div>
+      <svg class="map" id="map" viewBox="0 0 900 460" role="img" aria-label="PPFD over the trays, seen from above"></svg>
+      <div class="scale"><span>0</span><span class="ramp" id="ramp"></span><span id="scaleMax"></span><span>µmol/m²/s</span></div>
+      <p class="note">Seen from above: the shelf, its posts, the trays and the bars, with the light the plants' tops get at 100 % brightness. The far ends of the trays get the least: the bars stop short of the posts.</p>
+    </section>
+
+    <section class="ctl">
+      <h2>Each level</h2>
+      <table id="levelTable"></table>
+      <ul class="warns" id="warns"></ul>
+    </section>
+
+    <section class="ctl">
+      <div class="yaml-h"><h2>ESPHome</h2><button id="copy" class="copy" type="button">Copy</button></div>
+      <p class="note">Replace the <code>packages:</code> lines of <code>firmware/grow-shelf.yaml</code> with these. Each level's <code>ppfd</code> is its PPFD at 100 % brightness, so the controller can add up its DLI. Measure it with a PAR meter once the shelf is up, and put that in instead.</p>
+      <pre id="yaml"></pre>
+    </section>
+
+    <section class="ctl">
+      <h2>Shopping and printing</h2>
+      <table id="bom"></table>
+    </section>
+
+    <section class="ctl">
+      <h2>How it works it out</h2>
+      <ul class="warns">
+        <li>Each bar is a line of LEDs that throw their light down like a flat lamp (Lambertian). The planner adds up every bar's light on a grid over the trays, at the plants' height. Light that misses the trays is lost, unless the sides reflect it back once (white panels about 70 %, Mylar about 90 %).</li>
+        <li>A bar's light is its watts × the efficacy × 0.95, the bare channel's loss. Its watts are the strip's watts per metre × the strip's length, 12 mm shorter than the bar. 12 V strips draw a little less at their far end; that's ignored.</li>
+        <li>Efficacy is the strip's light per watt, in µmol/J. Good white strips are about 2.0 to 2.5, cheap ones 1.3 to 1.8. Without a datasheet, lumens per watt × 0.014 is near enough for 4000 K white. 1.8 is a cautious start.</li>
+        <li>DLI (daily light integral) is the PPFD × the day's seconds ÷ a million: PPFD × hours × 0.0036. The target DLIs are starting points for seedlings under lights, not rules.</li>
+        <li>Each level has its own Mean Well GST supply, loaded to no more than 80 % of its rating. If none is big enough, the firmware's power cap dims the level to fit. Fuses are the next ATM size above 1.25 × the level's current. A level may draw up to 8 A: that's the driver's MOSFETs on their heat sinks, and the 14 AWG feed.</li>
+        <li>Bars sit on the shelf's wires, every 25.4 mm. They're spread evenly over the depth, each on its nearest wire. Bars further apart than about 1.5 × the height make stripes of light.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script>
+const PLAN = {"shelf":{"l":1219.2,"d":609.6,"gap":304.8,"levels":3,"mesh":25.4,"post_in":12.7,"post_d":25.4},"bar":{"n":6,"l":1000.0,"clip_in":100.0,"clip_span":900.0,"trim":12},"tray":{"l":275.0,"d":535.0,"h":60.0,"per":4},"riser":25.0,"seedling":40.0,"gap0":210.0,"optics":0.95,"cap":0.8,"level_max_a":8.0,"pins":["D3","D8","D9","D10"],"strips":[{"key":"w144","label":"12 V white strip, 14.4 W/m","wpm":14.4,"eff":1.8},{"key":"w192","label":"12 V white strip, 19.2 W/m","wpm":19.2,"eff":1.7},{"key":"w96","label":"12 V white strip, 9.6 W/m","wpm":9.6,"eff":1.9},{"key":"custom","label":"Something else","wpm":12.0,"eff":1.6}],"crops":[{"key":"micro","label":"Microgreens","dli":8,"hours":16},{"key":"seedlings","label":"Vegetable seedlings","dli":10,"hours":16},{"key":"lettuce","label":"Lettuce and leafy greens","dli":14,"hours":16},{"key":"herbs","label":"Herbs","dli":12,"hours":16},{"key":"fruiting","label":"Tomato and pepper starts","dli":16,"hours":16},{"key":"custom","label":"Something else","dli":12,"hours":16}],"supplies":[{"model":"GST60A12","watts":60.0},{"model":"GST90A12","watts":80.0},{"model":"GST120A12","watts":102.0},{"model":"GST160A12","watts":138.0},{"model":"GST220A12","watts":180.0}],"grams":{"clip":3.33,"junction":7.41,"post":2.43,"riser":28.35,"box":490.7},"check":{"ppfd":156.4,"min":50.0,"max":196.0}};
+const $ = (id) => document.getElementById(id);
+const FUSES = [1, 2, 3, 5, 7.5, 10, 15, 20];
+const KEY = 'grow-planner-v1';
+const DEF = {
+  shL: Math.round(PLAN.shelf.l), shD: Math.round(PLAN.shelf.d), levels: PLAN.shelf.levels, trays: PLAN.tray.per, walls: '0',
+  bars: PLAN.bar.n, barL: PLAN.bar.l, strip: PLAN.strips[0].key, wpm: PLAN.strips[0].wpm, eff: PLAN.strips[0].eff,
+  crop: 'seedlings', dli: PLAN.crops[1].dli, hours: PLAN.crops[1].hours, gap: 150,
+};
+let S;
+try { S = Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = structuredClone(DEF); }
+
+for (const s of PLAN.strips) $('strip').add(new Option(s.label, s.key));
+for (const c of PLAN.crops) $('crop').add(new Option(`${c.label} (${c.dli})`, c.key));
+const FIELDS = Object.keys(DEF);
+function fill() { for (const f of FIELDS) $(f).value = S[f]; }
+for (const f of FIELDS) $(f).addEventListener('input', () => {
+  const el = $(f);
+  S[f] = el.type === 'number' ? parseFloat(el.value) : el.value;
+  if (f === 'strip') { const s = PLAN.strips.find((x) => x.key === S.strip); S.wpm = s.wpm; S.eff = s.eff; $('wpm').value = s.wpm; $('eff').value = s.eff; }
+  if (f === 'crop') { const c = PLAN.crops.find((x) => x.key === S.crop); S.dli = c.dli; S.hours = c.hours; $('dli').value = c.dli; $('hours').value = c.hours; }
+  update();
+});
+$('reset').addEventListener('click', () => { S = structuredClone(DEF); fill(); update(); });
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('yaml').textContent); $('copy').textContent = 'Copied'; }
+  catch { $('copy').textContent = 'Select and copy'; }
+  setTimeout(() => { $('copy').textContent = 'Copy'; }, 1400);
+});
+
+// ---------- the sums: the same as grow_shelf.py's ppfd_grid() ----------
+function meshYs(D) {
+  const p = PLAN.shelf.mesh;
+  const n = Math.round((D - p) / p) + 1;
+  return Array.from({ length: n }, (_, k) => -(n - 1) * p / 2 + k * p);
+}
+function barYs(D, n) {
+  const ys = meshYs(D);
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const want = -D / 2 + D * (i + 0.5) / n;
+    // the nearest wire; half-way between two, the outer one, as grow_shelf.py's snap_y() does
+    const key = (w) => [Math.round(Math.abs(w - want) * 1e6), -Math.abs(w)];
+    out.push(ys.reduce((a, b) => {
+      const ka = key(a), kb = key(b);
+      return kb[0] < ka[0] || (kb[0] === ka[0] && kb[1] < ka[1]) ? b : a;
+    }));
+  }
+  return out;
+}
+function grid(o) {
+  const { L, D, ys, barL, watts, eff, h, walls, ax, ay, nx, ny } = o;
+  const phi = watts * eff * PLAN.optics, seg = 40, dphi = phi / seg;
+  const xs = Array.from({ length: seg }, (_, k) => -barL / 2 + (k + 0.5) * barL / seg);
+  let src = [];
+  for (const y of ys) for (const x of xs) src.push([x, y, 1]);
+  if (walls > 0) {
+    const more = [];
+    for (const [x, y] of src) more.push([L - x, y, walls], [-L - x, y, walls], [x, D - y, walls], [x, -D - y, walls]);
+    src = src.concat(more);
+  }
+  const E = new Float64Array(nx * ny);
+  const hm = h / 1000;
+  for (let j = 0; j < ny; j++) {
+    const gy = -ay / 2 + (ay * j) / (ny - 1);
+    for (let i = 0; i < nx; i++) {
+      const gx = -ax / 2 + (ax * i) / (nx - 1);
+      let e = 0;
+      for (const [x, y, f] of src) {
+        const r2 = ((gx - x) ** 2 + (gy - y) ** 2 + h * h) / 1e6;
+        e += f * dphi * (hm * hm / r2) / (Math.PI * r2);
+      }
+      E[j * nx + i] = e;
+    }
+  }
+  return E;
+}
+const sum = (a) => a.reduce((x, y) => x + y, 0);
+
+function plan() {
+  const L = S.shL, D = S.shD, n = Math.max(1, Math.round(S.bars));
+  const ys = barYs(D, n);
+  const watts = S.wpm * Math.max(0, S.barL - PLAN.bar.trim) / 1000;
+  const ax = Math.min(S.trays * PLAN.tray.l, L), ay = Math.min(PLAN.tray.d, D);
+  const nx = 44, ny = 22;
+  const E = grid({ L, D, ys, barL: S.barL, watts, eff: S.eff, h: S.gap, walls: parseFloat(S.walls), ax, ay, nx, ny });
+  const avg = sum(E) / E.length, min = Math.min(...E), max = Math.max(...E);
+  const lw = n * watts;
+  const pick = PLAN.supplies.find((s) => s.watts * PLAN.cap >= lw) || PLAN.supplies[PLAN.supplies.length - 1];
+  const maxPower = Math.min(1, pick.watts * PLAN.cap / lw);
+  const amps = lw * maxPower / 12;
+  const fuse = FUSES.find((f) => f >= 1.25 * amps) || FUSES[FUSES.length - 1];
+  const full = avg * maxPower;
+  const dliFull = full * S.hours * 0.0036;
+  const bright = Math.min(1, S.dli / Math.max(dliFull, 1e-9));
+  const pitch = n > 1 ? (ys[ys.length - 1] - ys[0]) / (n - 1) : 0;
+  const clips = Math.max(2, Math.ceil((S.barL - 2 * PLAN.bar.clip_in) / PLAN.bar.clip_span) + 1);
+  return { L, D, n, ys, watts, lw, ax, ay, nx, ny, E, avg, min, max, pick, maxPower, amps, fuse, full, dliFull, bright, pitch, clips };
+}
+
+// ---------- drawing ----------
+function heat(u) {
+  // dark soil to leaf green to warm light
+  const stops = [[0, [36, 30, 24]], [0.35, [58, 110, 52]], [0.7, [170, 200, 80]], [1, [255, 236, 170]]];
+  u = Math.max(0, Math.min(1, u));
+  for (let k = 1; k < stops.length; k++) {
+    const [u1, c1] = stops[k], [u0, c0] = stops[k - 1];
+    if (u <= u1) { const t = (u - u0) / (u1 - u0); return `rgb(${c0.map((c, i) => Math.round(c + (c1[i] - c) * t)).join(',')})`; }
+  }
+  return 'rgb(255,236,170)';
+}
+function drawMap(p) {
+  const W = 900, H = 460, pad = 30;
+  const k = Math.min((W - 2 * pad) / p.L, (H - 2 * pad) / p.D);
+  const X = (x) => W / 2 + x * k, Y = (y) => H / 2 - y * k;
+  const out = [];
+  const top = Math.max(p.max * p.maxPower, 1);
+  const cw = p.ax / (p.nx - 1) * k, ch = p.ay / (p.ny - 1) * k;
+  for (let j = 0; j < p.ny; j++) for (let i = 0; i < p.nx; i++) {
+    const x = -p.ax / 2 + p.ax * i / (p.nx - 1), y = -p.ay / 2 + p.ay * j / (p.ny - 1);
+    out.push(`<rect x="${(X(x) - cw / 2).toFixed(1)}" y="${(Y(y) - ch / 2).toFixed(1)}" width="${(cw + 0.6).toFixed(1)}" height="${(ch + 0.6).toFixed(1)}" fill="${heat(p.E[j * p.nx + i] * p.maxPower / top)}"/>`);
+  }
+  out.push(`<rect class="shelf" x="${X(-p.L / 2)}" y="${Y(p.D / 2)}" width="${p.L * k}" height="${p.D * k}"/>`);
+  for (let t = 0; t < S.trays; t++) {
+    const x0 = -p.ax / 2 + t * PLAN.tray.l;
+    out.push(`<rect class="tray" x="${X(x0)}" y="${Y(p.ay / 2)}" width="${PLAN.tray.l * k}" height="${p.ay * k}" rx="4"/>`);
+  }
+  for (const y of p.ys) out.push(`<rect class="bar" x="${X(-S.barL / 2)}" y="${Y(y) - 8.5 * k}" width="${S.barL * k}" height="${17 * k}" rx="1.5" opacity=".9"/>`);
+  const pi = PLAN.shelf.post_in, pr = PLAN.shelf.post_d / 2;
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) out.push(`<circle class="post" cx="${X(sx * (p.L / 2 - pi))}" cy="${Y(sy * (p.D / 2 - pi))}" r="${pr * k}"/>`);
+  out.push(`<text class="lbl" x="${X(-p.L / 2)}" y="${Y(-p.D / 2) + 18}">front</text>`);
+  $('map').innerHTML = out.join('');
+  $('ramp').style.background = `linear-gradient(90deg, ${[0, 0.2, 0.4, 0.6, 0.8, 1].map(heat).join(',')})`;
+  $('scaleMax').textContent = Math.round(top);
+}
+
+function update() {
+  localStorage.setItem(KEY, JSON.stringify(S));
+  const p = plan();
+  const f0 = (v) => Math.round(v).toString();
+  const cards = [
+    ['PPFD at full', `${f0(p.full)}`, `µmol/m²/s on average · ${f0(p.min * p.maxPower)}–${f0(p.max * p.maxPower)}`],
+    ['DLI at full', p.dliFull.toFixed(1), `mol/m²/day over ${S.hours} h`],
+    ['Run it at', `${f0(100 * p.bright)} %`, p.bright >= 1 ? (p.dliFull < S.dli * 0.9 ? `full, and still ${(S.dli - p.dliFull).toFixed(1)} short` : 'full brightness') : `for a DLI of ${S.dli}`],
+    ['Each level', `${f0(p.lw)} W`, `${p.n} bars · ${p.amps.toFixed(1)} A at 12 V`],
+    ['Supply a level', p.pick.model, p.maxPower < 1 ? `capped at ${f0(100 * p.maxPower)} %` : `${f0(100 * p.lw / p.pick.watts)} % of its ${p.pick.watts} W`],
+    ['Fuse a level', `${p.fuse} A`, 'ATM blade, in the box'],
+  ];
+  $('cards').innerHTML = cards.map(([k, v, s]) => `<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+  drawMap(p);
+  const uni = p.min / p.avg;
+  $('uniPill').textContent = `min ÷ average ${uni.toFixed(2)}`;
+  $('uniPill').className = `pill ${uni >= 0.6 ? 'ok' : uni >= 0.4 ? 'warn' : 'bad'}`;
+
+  const rows = [];
+  for (let k = 0; k < S.levels; k++) {
+    rows.push(`<tr><td>Level ${k + 1}</td><td class="n">${PLAN.pins[k] || '—'}</td><td class="n">${f0(p.lw)} W</td><td class="n">${p.amps.toFixed(1)} A</td><td>${p.pick.model}</td><td class="n">${p.fuse} A</td><td class="n">${f0(100 * p.maxPower)} %</td><td class="n">${f0(p.full)}</td></tr>`);
+  }
+  $('levelTable').innerHTML = `<thead><tr><th>Level</th><th>Pin</th><th>Watts</th><th>Current</th><th>Supply</th><th>Fuse</th><th>Cap</th><th>PPFD at 100 %</th></tr></thead><tbody>${rows.join('')}</tbody>`;
+
+  const W = [];
+  const add = (cls, t) => W.push(`<li class="${cls}">${t}</li>`);
+  if (S.levels > 4) add('bad', 'The driver has four channels: four lit levels at most per controller.');
+  if (p.amps > PLAN.level_max_a) add('bad', `A level draws ${p.amps.toFixed(1)} A: over the driver's ${PLAN.level_max_a} A. Use fewer or shorter bars, or a lower-power strip.`);
+  if (p.maxPower < 1) add('warn', `No GST supply covers ${f0(p.lw)} W at 80 %: the firmware caps each level at ${f0(100 * p.maxPower)} %.`);
+  if (S.barL / 2 + 4 > p.L / 2 - PLAN.shelf.post_in - PLAN.shelf.post_d / 2 - 4) add('bad', `Bars of ${S.barL} mm don't fit between the posts. Keep them under ${f0(p.L - 2 * PLAN.shelf.post_in - PLAN.shelf.post_d - 16)} mm.`);
+  if (S.trays * PLAN.tray.l > p.L - 2 * PLAN.shelf.post_d) add('bad', `${S.trays} trays don't fit along the shelf.`);
+  if (PLAN.tray.d > p.D) add('warn', 'The shelf is shallower than a 1020 tray: the trays overhang it.');
+  if (new Set(p.ys).size < p.ys.length) add('bad', 'Two bars land on the same wire: fewer bars, or a deeper shelf.');
+  if (p.n > 1 && p.pitch > 1.5 * S.gap) add('warn', `The bars are ${f0(p.pitch)} mm apart, more than 1.5 × the ${S.gap} mm height: expect stripes. Raise the trays less, or add bars.`);
+  if (uni < 0.4) add('warn', 'The tray ends get under 40 % of the average: turn the end trays round now and then, or add side panels.');
+  if (p.dliFull < S.dli * 0.9) add('warn', `At full the DLI is ${p.dliFull.toFixed(1)}, short of ${S.dli}. Bring the plants closer (risers), add bars or side panels, or lengthen the day.`);
+  else if (p.dliFull < S.dli) add('ok', `At full the DLI is ${p.dliFull.toFixed(1)}, just under ${S.dli}: near enough. Risers or side panels make up the rest.`);
+  else add('ok', `A DLI of ${S.dli} needs ${f0(100 * p.bright)} % brightness for ${S.hours} h: a PPFD of about ${f0(p.full * p.bright)}.`);
+  if (p.full * p.bright > 400) add('warn', 'Over 400 µmol/m²/s is more than seedlings want: shorten the day or dim further.');
+  const gapNoRiser = PLAN.gap0;
+  add('ok', `Shelves ${Math.round(PLAN.shelf.gap / 25.4)} in apart leave ${f0(gapNoRiser)} mm from the LEDs to the soil. Each ${PLAN.riser} mm riser step takes ${PLAN.riser} mm off; each shelf step moves it 25.4 mm.`);
+  $('warns').innerHTML = W.join('');
+
+  const lines = ['packages:', '  base: !include packages/base.yaml', '  network: !include packages/thread.yaml', '  grow: !include packages/grow.yaml'];
+  for (let k = 0; k < Math.min(S.levels, 4); k++) {
+    lines.push(`  level_${k + 1}: !include`, `    file: packages/grow_level.yaml`,
+      `    vars: { n: "${k + 1}", level_name: Level ${k + 1}, pin: ${PLAN.pins[k]}, max_power: "${f0(100 * p.maxPower)}%", ppfd: "${f0(p.full)}" }`);
+  }
+  lines.splice(0, 0, 'substitutions:', `  day_hours: "${S.hours}"`, '');
+  $('yaml').textContent = lines.join('\n');
+
+  const L = S.levels;
+  const g = PLAN.grams;
+  const clips = L * p.n * p.clips, risers = L * S.trays * 4;
+  const grams = clips * g.clip + L * (g.junction + g.post) + risers * g.riser + g.box;
+  const metres = L * p.n * (S.barL / 1000);
+  const bom = [
+    ['Aluminium channel, 17 × 7 mm', `${L * p.n} × ${S.barL} mm`, S.barL <= 1000 ? `${L * p.n} × 1 m lengths${S.barL < 1000 ? ', cut down' : ''}` : `${Math.ceil(L * p.n / Math.max(1, Math.floor(2000 / S.barL)))} × 2 m lengths, cut down`],
+    ['12 V white LED strip', `${(L * p.n * (S.barL - PLAN.bar.trim) / 1000).toFixed(1)} m`, `${S.wpm} W/m; a 5 m reel does ${Math.floor(5000 / (S.barL - PLAN.bar.trim))} bars`],
+    ['Mean Well supply', `${L} × ${p.pick.model}`, 'one per level'],
+    ['ATM fuses', `${L} × ${p.fuse} A + 1 × 1 A`, 'and a spare of each'],
+    ['WAGO 221-415', `${2 * L + 2}`, 'two per junction, two in the box'],
+    ['2-core 14 AWG feed', `${(L * 2.5).toFixed(1)} m`, 'about 2.5 m per level for a 54 in rack; measure yours'],
+    ['2-core 18 AWG for the bars', `${(L * p.n * 0.4).toFixed(1)} m`, 'a lead per pair of bars and a jumper'],
+    ['Bar clips (printed)', `${clips}`, `${p.clips} per bar · ${g.clip} g each`],
+    ['Junction and post clips (printed)', `${L} + ${L}`, ''],
+    ['Tray risers (printed)', `${risers}`, `one ${PLAN.riser} mm step under every tray · ${g.riser} g each`],
+    ['Controller box and lid (printed)', '1', `${f0(g.box)} g`],
+    ['All the printing', `≈${f0(grams)} g`, 'PETG'],
+  ];
+  $('bom').innerHTML = `<thead><tr><th>What</th><th>How many</th><th>Notes</th></tr></thead><tbody>${bom.map((r) => `<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody>`;
+}
+
+fill();
+update();
+</script>
+</body>
+</html>

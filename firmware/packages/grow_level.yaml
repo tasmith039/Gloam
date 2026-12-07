@@ -1,0 +1,100 @@
+# One lit level of the grow light shelf: its bars, dimmed by PWM through one of the driver board's MOSFETs, and its
+# light hours and DLI today. Included once per level from the device file, with vars:
+#   n           the level's number: 1, 2, ...
+#   level_name  its name in Home Assistant
+#   pin         the XIAO pad wired to its MOSFET on the driver: D3, D8, D9 or D10 on the V2 board's J4
+#   max_power   the power cap: its supply's budget over the level's watts, from the shelf planner ("100%" if it fits)
+#   ppfd        µmol/m²/s at the plants at 100 % brightness (after the cap), from the planner or a PAR meter
+# Brightness is linear (gamma 1), so 50 % is half the light, and the DLI sum stays simple.
+
+output:
+  - platform: ledc
+    id: level_${n}_pwm
+    pin: ${pin}
+    frequency: 2000Hz               # the driver's MOSFETs switch cleanly here; low enough to keep them cool
+    max_power: ${max_power}
+
+globals:
+  - id: level_${n}_phase            # the day's phase this level last acted on: -1 not yet, 0 night, 1 day
+    type: int
+    initial_value: "-1"
+  - id: level_${n}_mol              # mol/m² so far today
+    type: float
+    initial_value: "0"
+  - id: level_${n}_secs             # seconds lit so far today
+    type: float
+    initial_value: "0"
+  - id: level_${n}_day              # the day of the year the sums are for
+    type: int
+    initial_value: "-1"
+
+light:
+  - platform: monochromatic
+    id: level_${n}
+    name: ${level_name}
+    output: level_${n}_pwm
+    gamma_correct: 1.0
+    default_transition_length: 1s
+    restore_mode: RESTORE_DEFAULT_OFF   # the day sets it within 10 s of the clock being set
+
+interval:
+  - interval: 10s
+    then:
+      - lambda: |-
+          static uint32_t last = millis();
+          const uint32_t ms = millis();
+          const float dt = (ms - last) / 1000.0f;
+          last = ms;
+          auto *l = id(level_${n});
+          // follow the day: act only when its phase changes, so a hand-set level holds until the next one
+          if (!id(grow_follow).state) {
+            id(level_${n}_phase) = -1;
+          } else if (id(grow_clock_ok)) {
+            const int phase = id(grow_daytime_now) ? 1 : 0;
+            if (phase != id(level_${n}_phase)) {
+              const bool booting = id(level_${n}_phase) < 0;
+              const uint32_t fade = booting ? 2000 : (uint32_t) (id(grow_fade).state * 60000.0f);
+              auto call = phase ? l->turn_on() : l->turn_off();
+              call.set_transition_length(fade);
+              call.perform();
+              id(level_${n}_phase) = phase;
+            }
+          }
+          // today's sums, reset at midnight
+          auto now = id(grow_time).now();
+          if (now.is_valid() && now.day_of_year != id(level_${n}_day)) {
+            id(level_${n}_day) = now.day_of_year;
+            id(level_${n}_mol) = 0;
+            id(level_${n}_secs) = 0;
+          }
+          const float b = l->current_values.is_on() ? l->current_values.get_brightness() : 0.0f;
+          id(level_${n}_mol) += ${ppfd} * b * dt / 1e6f;
+          if (b > 0.0f) id(level_${n}_secs) += dt;
+
+sensor:
+  - platform: template
+    name: ${level_name} PPFD
+    unit_of_measurement: µmol/m²/s
+    icon: mdi:sprout
+    accuracy_decimals: 0
+    state_class: measurement
+    update_interval: 60s
+    lambda: |-
+      auto *l = id(level_${n});
+      return ${ppfd} * (l->current_values.is_on() ? l->current_values.get_brightness() : 0.0f);
+  - platform: template
+    name: ${level_name} DLI today
+    unit_of_measurement: mol/m²/d
+    icon: mdi:sprout
+    accuracy_decimals: 2
+    state_class: total_increasing
+    update_interval: 60s
+    lambda: return id(level_${n}_mol);
+  - platform: template
+    name: ${level_name} light today
+    unit_of_measurement: h
+    device_class: duration
+    accuracy_decimals: 2
+    state_class: total_increasing
+    update_interval: 60s
+    lambda: return id(level_${n}_secs) / 3600.0f;
