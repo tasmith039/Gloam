@@ -1,0 +1,119 @@
+# Gloam: notes for coding agents
+
+Gloam is a set of open, printable outdoor lights that run in Home Assistant through ESPHome over Thread. Each light is
+a parametric enclosure in Python (manifold3d), an open control board (tscircuit), and shared ESPHome packages. Start
+with [README.md](README.md); each project's README has its options, parts and status.
+
+## This repository is public
+
+Nothing tied to one person's setup goes in. That means:
+- No keys, tokens, passwords, Wi-Fi names or Thread datasets. Firmware uses the generic secrets in
+  `firmware/secrets.example.yaml` (`wifi_ssid`, `wifi_password`, `thread_tlv`, `<name>_api_key`). `secrets.yaml` is
+  git-ignored: never commit it.
+- No real device names, home paths (`/Users/...`), IP addresses, hostnames, or deploy scripts for one Home Assistant
+  install. Installs are `esphome run` or the ESPHome dashboard.
+- No links to private pages (claude.ai artifacts, private repos). Pages link to each other by relative path.
+- No 3MFs saved by Bambu Studio itself: they carry the account's `DesignerUserId`. Only commit the 3MFs the scripts write.
+- No real addresses. Signs use the placeholder number 2468 and the street BIRCH LANE.
+- No "the user's ..." comments. Write comments about the design, not about who asked for it.
+
+Before committing, scan what `git add -A --dry-run` would add, including inside 3MFs (they're zip files), for any of
+the above.
+
+## Layout and environment
+
+```text
+hardware/common/        printfile.py (Bambu Studio / 3MF writer) and the base print settings
+hardware/spotlight-v1/  V1 enclosure (spotlight.py), perfboard guides, netlist, schematic, signal paths
+hardware/spotlight-v2/  V2 enclosure (spotlight_v2.py)
+hardware/board-v2/      V2 control board in tscircuit (index.tsx, lib/, scripts/)
+hardware/eave-lights/   eave_lights.py, build_guide.py, run planner
+hardware/house-numbers/ house_numbers.py, build_guide.py, sign designer
+firmware/               ESPHome packages/ and an example config per light
+tools/                  thread-dataset.mjs
+docs/ideas.md           light types and pages worth adding
+```
+
+- **Python:** one venv at the repo root (`python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`; run
+  with Python 3.14). Run every script from its own folder as `../../.venv/bin/python <script>.py`: they find their
+  neighbours by relative path.
+- **Node:** 22 or newer. `hardware/board-v2` needs `npm install` first. `spotlight-v1/pixel_schematic_v1.ts` runs with
+  plain `node` (TypeScript type stripping) and imports `board-v2/scripts/schematic-lib.ts`.
+- **ESPHome:** 2026.11 or newer (Thread border router mode and OTA `encryption`). Older versions fail on `min_version`.
+
+## How the projects depend on each other
+
+Change a shared piece and rerun everything that uses it.
+
+- `spotlight-v1/spotlight.py` is a library as well as a model: V2, the eave lights and the house numbers all
+  `import spotlight as v1` for shapes, the cable gland, the viewer payload, `PX_HOLE_D` (the 12 mm bullet hole) and
+  `write_3mf`.
+- `spotlight-v2/spotlight_v2.py` is imported by the eave lights and house numbers for the control board's 3D parts.
+  The parts' positions are copied by hand from `board-v2/out/placement.json` (the constants after "electronics: the
+  control board"), so update them when a part moves on the board. The printed dummy board reads its outline and holes
+  from `board-v2/out/circuit.json` at run time, so build the board first. `board-v2/lib/outline.ts` must match V2's
+  bore and rod positions.
+- `house-numbers/build_guide.py` loads `eave-lights/build_guide.py` for its CSS, tick-box script and SVG helpers. It
+  asserts on the eave script's progress line, so a change there can break the house numbers' guide.
+- `common/printfile.py` calls `set_circular_segments(48)` when it's imported, which changes the default resolution of
+  any circle made afterwards without an explicit segment count. The models import it partway through a run, as the
+  originals did. Don't move that import without checking the 3MFs come out the same.
+
+## Generated files
+
+Everything in each project's `out/` folder is generated and committed: viewers, guides, planners, previews, 3MFs,
+BOMs, Gerbers. Edit the generator or its `*_template.html`, never the output, then regenerate.
+
+| Project | Checks only | Everything |
+| --- | --- | --- |
+| spotlight-v1 | none: a run always writes `out/` | `spotlight.py`, then `pixel_board_guide.py`, `ring_board_guide.py`, `pixel_netlist.py && pixel_signal_paths.py` |
+| spotlight-v2 | `spotlight_v2.py --quick` | `spotlight_v2.py` |
+| board-v2 | `npm run drc`, `npm run review` | `npm run build`, then `page`, `signals`, `schematic`, `bom` |
+| eave-lights | `eave_lights.py --quick` | `eave_lights.py` |
+| house-numbers | `house_numbers.py --quick` | `house_numbers.py --gallery` (all six styles, the pages, previews and guide) |
+
+- Every model prints a `CHECK:` line to stderr for each fit problem; read them, don't rely on the exit code. The eave
+  lights' and house numbers' `--quick` exit 1 on a problem; V2's `--quick` always exits 0; V1 has no `--quick` (any
+  run regenerates its `out/`, which should come out the same if nothing changed). V1 prints four known CHECK lines
+  (the pixel board's parts against the body's bore); its comments explain why the model is short there. Everything
+  else passes clean.
+- `house_numbers.py --gallery` runs each style in its own process (`--dump out/styles`, git-ignored) and then builds
+  the viewer, designer, BOM and guide from the dumps. The designer page re-implements the layout rules in JavaScript:
+  keep `designer_template.html` in step with the Python layout code.
+- Page links between a project's pages are set in its `LINKS` and resolved relative to `out/`. Check them by serving
+  the repo (`python3 -m http.server 3044` from the root) and opening the pages; they also open from disk.
+- The viewers load three.js from jsdelivr (pinned to 0.160.0). Everything else is inline.
+
+## Print files
+
+- `write_3mf` packs parts onto as few plates as fit a Bambu Lab P2S bed and writes a Bambu Studio project with the
+  settings in the project's `bambu_p2s_*.config` (made by `spotlight-v1/make_bambu_config.py`). PLA fit checks come
+  first, then ASA for outdoors.
+- Regenerate the 3MF whenever a printed part changes, and slice it to check it:
+  `/Applications/BambuStudio.app/Contents/MacOS/BambuStudio --slice 0 --outputdir <dir> <file>.3mf`
+  (the `Invalid T command (T65535)` log lines are harmless). Each plate's G-code header has the time and weight; the
+  READMEs record them, so update those tables too.
+- Plate and object names must not contain `< > : / \ | ? * "`, or Bambu Studio won't open the file.
+
+## Firmware
+
+- `firmware/packages/` is shared; each light's YAML sets substitutions and picks packages. The power cap
+  (`packages/power_cap.h`) limits addressable lights in software, so keep `channel_watts` and `max_watts` honest.
+- To validate, copy `secrets.example.yaml` to `secrets.yaml` with random keys (`openssl rand -base64 32`; ESPHome
+  rejects the all-zeros key) and run `esphome config <file>.yaml` for every file. Do it in a scratch copy, or delete
+  `secrets.yaml` afterwards.
+- `firmware/README.md` says what has been tested and how. Don't claim a config has compiled or run on hardware unless
+  it has.
+
+## Writing the docs
+
+- Plain English, short sentences, British spelling as the existing docs use it (colour, centre, aluminium).
+- Millimetres first, inches in brackets where people buy by the inch (6 in (152 mm) digits, 1/4 in NPT glands).
+- Say what is unproven: nothing here has been rain-tested, and the V2 board hasn't been ordered. Status lines carry
+  a date.
+- Each project's README has the same parts: what it is, status, pages, parts, options, print files (with sliced
+  times and weights), firmware, files, still to decide.
+
+## Not decided yet
+
+There is no licence. Don't add one, or headers claiming one, until the owner picks it.
