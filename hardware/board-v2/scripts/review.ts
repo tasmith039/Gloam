@@ -271,6 +271,31 @@ const edgeDist = (x: number, y: number) => Math.min(...edges.map((e) => segDist(
     if (d < ed) { ed = d; edn = a.id }
   }
   check("Silkscreen to board edge", ed >= JLC.silkToEdge, `closest ${f2(ed)} mm (${edn}); wanted ${JLC.silkToEdge}`)
+
+  // The board's own drawings (the cathode bars and the QR code, not the footprints' outlines) against the pads and the
+  // edge: the fab trims silkscreen off bare copper, which would break up the code. Then drawings and labels against
+  // the vias, which only warns: the mask covers the vias, so silkscreen over one still prints, if a little rough.
+  const drawn: Line[] = []
+  for (const p of of("pcb_silkscreen_path").filter((p) => !p.pcb_component_id)) for (let i = 0; i + 1 < p.route.length; i++)
+    drawn.push({ x1: p.route[i].x, y1: p.route[i].y, x2: p.route[i + 1].x, y2: p.route[i + 1].y,
+      w: Math.max(SILK_MIN_STROKE, p.stroke_width ?? 0.1), layer: p.layer, id: "drawing" })
+  const along = (l: Line, f: (x: number, y: number) => void) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(l.x2 - l.x1, l.y2 - l.y1) / 0.05))
+    for (let k = 0; k <= n; k++) f(l.x1 + ((l.x2 - l.x1) * k) / n, l.y1 + ((l.y2 - l.y1) * k) / n)
+  }
+  let dp = 99, dpn = "", de = 99
+  for (const l of drawn) along(l, (x, y) => {
+    for (const p of pads) { const g = padDist(x, y, p) - l.w / 2; if (g < dp) { dp = g; dpn = `${p.ref} pad at (${f2(p.x)}, ${f2(p.y)})` } }
+    de = Math.min(de, edgeDist(x, y) - l.w / 2)
+  })
+  check("Silkscreen drawings clear of pads", dp >= JLC.silkToPad, `closest ${f2(dp)} mm (${dpn}); wanted ${JLC.silkToPad}`)
+  check("Silkscreen drawings to board edge", de >= JLC.silkToEdge, `closest ${f2(de)} mm; wanted ${JLC.silkToEdge}`)
+  const overVias = new Set<string>()
+  for (const l of [...drawn, ...labels.flatMap((a) => a.ls)]) along(l, (x, y) => {
+    for (const v of vias) if (Math.hypot(x - v.x, y - v.y) - v.r - l.w / 2 < JLC.silkToPad) overVias.add(`${l.id} at (${f2(v.x)}, ${f2(v.y)})`)
+  })
+  check("Silkscreen clear of vias", overVias.size === 0 ? true : "warn",
+    overVias.size ? `over or next to a via: ${[...overVias].join(", ")}` : `every drawing and label at least ${JLC.silkToPad} mm away`)
 }
 
 // ---------------------------------------------------------------- 5. ground pour

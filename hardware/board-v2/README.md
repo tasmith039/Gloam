@@ -7,9 +7,11 @@ parts are through-hole, so it can be soldered by hand. Designed in [tscircuit](h
 **One board for every style of light.** It has footprints for the bullet pixels, the WS2812B rings and a switched
 MR16, and you fit only the parts your light needs. See [What to fit](#what-to-fit).
 
-**Status (2026-12-04):** rev A is laid out and routed, with Gerbers ready to order. It includes the switched output
+**Status (2026-12-07):** rev A is laid out and routed, with Gerbers ready to order. It includes the switched output
 for an MR16 and a breakout of spare pins, an I²C bus and power rails for adding parts later. It has been through a
-[design review](#design-review) for common PCB flaws. Nothing is ordered or built yet.
+[design review](#design-review) for common PCB flaws. On 2026-12-07 the silkscreen gained each part's value, a pin
+table, the project's name with a QR code to this repository, a date, and a place for JLCPCB's order number (see
+[On the silkscreen](#on-the-silkscreen)); no copper moved. Nothing is ordered or built yet.
 
 **3D board and build guide:** [Spotlight V2 board](out/board_viewer.html). It shows the board in
 3D, built up one step at a time with the holes for each step ringed, plus the parts list. Pick bullets, rings or MR16
@@ -170,7 +172,8 @@ The part numbers were checked on 2026-12-04: each is in production, and each fit
 
 Fit only the parts your light needs (see [What to fit](#what-to-fit)).
 
-1. Fit the lowest parts first: R1–R5, C2, C4, the diodes, then U2 or its socket.
+1. Fit the lowest parts first: R1–R5, C2, C4, the diodes, then U2 or its socket. Each resistor's and capacitor's
+   value is printed after its name ("R4 10k", "C2 100n"): R4 and R5 sit close together and are 10k and 100k.
 2. **Diodes:** put each diode's band at the bar on the silkscreen. D1–D4 have their bars on the right. D6's bar is at
    its top, toward the XIAO. D7, the small glass one under R1, has its bar on the right. Bend its leads a little way
    from the body: the glass cracks if they're bent right at it.
@@ -201,6 +204,8 @@ The firmware is ESPHome.
 | D0 | GPIO0 | LED data, through U2 |
 | D1 | GPIO1 | NTC (ADC1) |
 | D2 | GPIO2 | The MR16 switch, through U2 and Q1. High turns it on. |
+
+The same table is printed on the back, behind the XIAO.
 
 For an MR16, use a `gpio` output and a `binary` light: many LED MR16s flicker or ignore dimming on DC. For a plain
 12 V LED, use a `ledc` output and a `monochromatic` light to dim it.
@@ -285,6 +290,28 @@ one_wire:
     pin: GPIO21
 ```
 
+## On the silkscreen
+
+**Front:** each part's name, with the value after it for the resistors and capacitors; the terminal blocks' and the
+breakout's pins; JP1's pins and which supply each light wants; U1's IN and OUT; the diodes' bands, the electrolytics'
+"+", and which way round the XIAO and Q1 go.
+
+**Back:**
+
+- The title and its date, "SPOTLIGHT V2 rev A" and "2026-12", down the left edge. Change `DATE` in `index.tsx` with
+  the rev.
+- The XIAO pins the board uses and their GPIO numbers, behind the XIAO, and the breakout's GPIO numbers.
+- "GLOAM", the repository's address, and a QR code to it, behind the bridge diodes. The code is 12.2 mm square: 25 ×
+  25 squares of 0.42 mm with a 2-square quiet zone, which is as big as fits between the pads there. Its light squares
+  are printed and its dark ones left as bare mask, so it reads dark on light like any other code. It holds the address
+  in capitals (`HTTPS://GITHUB.COM/TASMITH039/GLOAM`), which a QR code stores in fewer bits than lower case; GitHub
+  ignores the case. `lib/qr.tsx` draws it with the `qrcode` package.
+- `JLCJLCJLCJLC`, where JLCPCB prints its order number (see [Ordering](#ordering)).
+
+**What's unproven:** the QR code reads back from a render of the Gerber, as seen from behind, even blurred to about
+what a print does to its edges. Nobody has scanned one off a real board yet, and 0.42 mm squares are small for
+silkscreen. If it won't scan, it costs nothing but space: the address is printed beside it.
+
 ## Ordering
 
 Upload `out/spotlight-v2-gerbers.zip` to JLCPCB (or any fab that reads KiCad-named Gerbers). The board specs:
@@ -296,7 +323,9 @@ Upload `out/spotlight-v2-gerbers.zip` to JLCPCB (or any fab that reads KiCad-nam
 - Clearance: at least 0.25 mm
 - Silkscreen: characters 0.84 mm tall, lines 0.15 mm wide
 
-The board is well inside JLCPCB's standard rules, and the default options are fine. The zip holds the nine files the
+The board is well inside JLCPCB's standard rules, and the default options are fine, but one. Set **Remove Order
+Number** to **Specify a location**: JLCPCB then prints its order number over the `JLCJLCJLCJLC` on the back, and not
+wherever it finds room (which could be among the breakout's labels). The zip holds the nine files the
 fab makes the board from: copper, mask and silkscreen for each face, the outline, and the plated and unplated drill
 files. The fab layer (part outlines) and the paste layers (empty, as every part is through-hole) stay in `out/gerbers/`.
 The Gerbers have been read back with [gerbonara](https://gitlab.com/gerbolyze/gerbonara), and it finds every layer,
@@ -312,6 +341,7 @@ both drill files and the outline.
 | `lib/to220.tsx` | Q1's footprint: a TO-220 laid flat, with its outline |
 | `lib/breakout.tsx` | J4, the breakout: its holes, labels on both faces, and the keepouts that keep copper off the labels |
 | `lib/silk.ts` | Silkscreen text sizes, and label widths for lining labels up |
+| `lib/qr.tsx` | The QR code on the back, drawn in silkscreen strokes and mirrored to read from behind |
 | `scripts/build.tsx` | Renders and autoroutes the board, tidies the traces, then writes everything in `out/` |
 | `scripts/straighten.ts` | Straightens the autorouter's traces, keeping every clearance, and counts each net's pieces so the build can check none comes apart |
 | `scripts/drc.ts` | Runs `@tscircuit/checks`' design rule checks on `out/circuit.json` |
@@ -364,7 +394,8 @@ later with the [QuinLED Dig-Next-2](https://quinled.info/dig-next/), the
 and with Adafruit's advice on [powering](https://learn.adafruit.com/adafruit-neopixel-uberguide/powering-neopixels) and
 [level shifting](https://learn.adafruit.com/neopixel-levelshifter/shifting-levels) for NeoPixels.
 
-`npm run review` repeats the board checks on the built board and fails if any check fails. Rev A passes all 20:
+`npm run review` repeats the board checks on the built board and fails if any check fails. Rev A passes 22 of its
+23 checks; the other warns, as below:
 
 | Check | Limit | Rev A |
 | --- | --- | --- |
@@ -380,6 +411,8 @@ and with Adafruit's advice on [powering](https://learn.adafruit.com/adafruit-neo
 | Silkscreen character height, line width | 0.8 mm, 0.15 mm ([JLCPCB](https://jlcpcb.com/blog/pcb-silkscreen)) | 0.84 mm, 0.15 mm |
 | Silkscreen clear of pads, the edge, outlines and other labels | 0.15 mm, 0.3 mm to the edge, 0.7 mm between labels on one line | Clear |
 | Every silkscreen character has a glyph in the font | | Yes |
+| The board's own silkscreen drawings (the QR code, the diodes' bands) clear of pads and the edge | 0.15 mm, 0.3 mm | 0.61 mm, 3.99 mm |
+| Silkscreen clear of vias (only warns: the mask covers the vias, so silkscreen over one still prints) | 0.15 mm | D1's band crosses the via at (34.08, −5.12) |
 | Ground pads joined to the back pour | All | 26 of 26 |
 
 The Gerbers were read back with gerbonara and rendered, and the silkscreen checked by eye on both faces.

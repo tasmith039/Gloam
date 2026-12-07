@@ -1,12 +1,12 @@
 %TF.GenerationSoftware,tscircuit,circuit-json-to-gerber,0.0.127*%
-%TF.CreationDate,2026-12-06T19:36:00.602Z*%
+%TF.CreationDate,2026-12-07T18:36:12.427Z*%
 %TF.SameCoordinates,Original*%
 %TF.FileFunction,Paste,Top*%
 %TF.FilePolarity,Positive*%
 %FSLAX46Y46*%
 %MOMM*%
 G04 Gerber Fmt 4.6, Leading zero omitted, Abs format (unit mm)*
-G04 Created by tscircuit (builder) date 2026-12-06T19:36:00.602Z*
+G04 Created by tscircuit (builder) date 2026-12-07T18:36:12.427Z*
 G01*
 %LPD*%
 G75*
@@ -85,7 +85,9 @@ G04 aperture START LIST*
 %ADD35C,0.144000*%
 %ADD36C,0.126000*%
 %ADD37C,0.300000*%
-%ADD38C,0.800000*%
+%ADD38C,0.440000*%
+%ADD39C,0.180000*%
+%ADD40C,0.800000*%
 %TD*%
 G04 aperture END LIST*
 M02*

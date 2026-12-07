@@ -22,7 +22,8 @@ import { boardOutline, ROD_HOLES } from "./lib/outline"
 import { XiaoSocket } from "./lib/xiao"
 import { To220Flat } from "./lib/to220"
 import { Breakout, BreakoutBack, BREAKOUT_PINS } from "./lib/breakout"
-import { BIG, endAt, startAt, TEXT, TITLE } from "./lib/silk"
+import { BIG, endAt, startAt, TEXT, textWidth, TITLE } from "./lib/silk"
+import { QrSilk } from "./lib/qr"
 
 const POWER = "0.8mm"
 const SIGNAL = "0.3mm"
@@ -30,6 +31,50 @@ const BREAKOUT = { x: 0, y: 28.46 }   // rows at y 23.38 (D3-D10), 25.92 (3V3), 
 const XIAO_NET = (net: string) => /^D\d+$/.test(net)   // a breakout hole wired straight to the XIAO pin of that name
 // the footprints' own pin names are too small to read, so they're off ("_nopinlabels") and the useful ones are
 // printed at full size below
+
+// the board's date, printed beside its title on the back: change it with the rev
+const DATE = "2026-12"
+// The repository, printed on the back and in a QR code beside it. The code holds the address in capitals: QR codes
+// store capitals, digits and a few marks in fewer bits, which keeps it to 25 x 25 squares. Web addresses ignore case
+// in the scheme and host, and GitHub in the owner and repository names too.
+const REPO = "github.com/tasmith039/Gloam"
+const REPO_QR = `HTTPS://${REPO.toUpperCase()}`
+// 25 squares and the quiet zone's 2 a side, 0.42 mm each: 12.2 mm, as big as fits between D6, the bridge, C1 and F1
+const QR = { x: 18.25, y: 3.4, module: 0.42 }
+// Parts printed with their value after their name ("R4 10k"), so the ones that look alike don't get swapped: where
+// each sits, its rotation, how far its name stands off the body (along the part's own +Y), its value as printed, and
+// how far the pair moves along its line from the middle of the part (C3's, clear of the via left of it).
+const VALUED: Record<string, { x: number; y: number; rot: number; off: number; value: string; along?: number }> = {
+  R1: { x: -16.92, y: -24, rot: 0, off: 1.5, value: "680" },
+  R2: { x: -18, y: 22, rot: 0, off: 1.5, value: "10k" },
+  R3: { x: -4, y: -10.4, rot: 90, off: 1.5, value: "100" },
+  R4: { x: -17, y: 0, rot: 90, off: 1.5, value: "10k" },
+  R5: { x: -32.3, y: -5.08, rot: 90, off: 1.5, value: "100k" },
+  C1: { x: 18.5, y: 11, rot: 0, off: 6, value: "470u" },
+  C2: { x: -17.5, y: 11, rot: 0, off: 1.5, value: "100n" },
+  C3: { x: 13.5, y: -21, rot: 0, off: 5, value: "330u", along: 1 },
+  C4: { x: -17.5, y: 16.5, rot: 0, off: 1.5, value: "100n" },
+}
+type Ref = "R1" | "R2" | "R3" | "R4" | "R5" | "C1" | "C2" | "C3" | "C4"
+const PAIR_GAP = 0.9   // a little over a space, so the review's 0.7 mm between words holds
+// name and value side by side, centred where the name stood: how far along the line each one's centre moves
+const pairShift = (ref: Ref) => {
+  const n = textWidth(ref), v = textWidth(VALUED[ref].value), w = n + PAIR_GAP + v, a = VALUED[ref].along ?? 0
+  return { name: a - w / 2 + n / 2, value: a + w / 2 - v / 2 }
+}
+// the name's place, in the part's own frame (pcbSx offsets turn with the part)
+const nameAt = (ref: Ref) => ({ "& silkscreentext": { pcbX: pairShift(ref).name, pcbY: VALUED[ref].off } })
+const at = (ref: Ref) => ({ pcbX: VALUED[ref].x, pcbY: VALUED[ref].y, pcbRotation: VALUED[ref].rot || undefined,
+  pcbSx: nameAt(ref) })
+// the value's place on the board: along the reading direction from the name, which turns with the part
+const valueAt = (ref: Ref) => {
+  const { x, y, rot, off } = VALUED[ref], s = pairShift(ref).value
+  return rot === 90 ? { pcbX: x - off, pcbY: y + s, pcbRotation: 90 } : { pcbX: x + s, pcbY: y + off }
+}
+// behind the XIAO: the pins in use, their ESP32-C6 GPIO numbers and what they do. The font's letters are all one
+// width, so lines padded to one length line up. (D4 and D5, the I2C bus, are on the breakout with their numbers.)
+// "GPIO0" reads as "GPIOO" in this font, so the numbers get a column of their own under a heading, as on the breakout.
+const PIN_TABLE = ["XIAO GPIO     ", "D0      0 DATA", "D1      1 NTC ", "D2      2 SW  "]
 
 export default () => (
   <board outline={boardOutline()} layers={2} thickness="1.6mm" fabricatorPreset="jlcpcb_economy" routeRemaining
@@ -70,7 +115,7 @@ export default () => (
     <diode name="D3" footprint="axial_p10.16mm_id1.1_od2" pcbX={31.08} pcbY={2} manufacturerPartNumber="1N5819" />
     <diode name="D4" footprint="axial_p10.16mm_id1.1_od2" pcbX={31.08} pcbY={6} manufacturerPartNumber="1N5819" />
     <capacitor name="C1" capacitance="470uF" polarized footprint="electrolytic_p5mm_d10mm_id1mm_od1.8mm"
-      pcbX={18.5} pcbY={11} manufacturerPartNumber="Panasonic EEU-FR1E471 (25 V, 10 x 12.5)" />
+      {...at("C1")} manufacturerPartNumber="Panasonic EEU-FR1E471 (25 V, 10 x 12.5)" />
 
     {/* --- 5 V. U1 sits 2.5 mm right of where rev A first had it, so a TSR 2-2450N's 14 mm case clears J4's header pins */}
     <chip name="U1" footprint="pinrow3_p2.54_id1.1_od1.9_nopinlabels" pcbX={18.5} pcbY={22}
@@ -84,7 +129,7 @@ export default () => (
       pcbSx={{ "& silkscreentext": { pcbX: 4.95, pcbY: 0 } }}
       pinLabels={{ pin1: "V12", pin2: "LED_V", pin3: "V5" }} manufacturerPartNumber="3-pin header + shunt" />
     <capacitor name="C3" capacitance="330uF" polarized footprint="electrolytic_p3.5mm_d8mm_id1mm_od1.8mm"
-      pcbX={13.5} pcbY={-21} manufacturerPartNumber="Panasonic EEU-FR1E331 (25 V, 8 x 11.5)" />
+      {...at("C3")} manufacturerPartNumber="Panasonic EEU-FR1E331 (25 V, 8 x 11.5)" />
     {/* four positions: a 3-pole block in 1-3 for the pixel lights, a 2-pole block in 3-4 for an MR16 */}
     <chip name="J2" footprint="pinrow4_p5.08_id1.3_od2.5_nopinlabels" pcbX={0} pcbY={-29}
       pinLabels={{ pin1: "GND", pin2: "DATA", pin3: "LED_V", pin4: "SW" }}
@@ -92,10 +137,10 @@ export default () => (
 
     {/* --- switched 12 V output (MR16 or a plain 12 V LED) */}
     <To220Flat name="Q1" pcbX={-7.5} pcbY={-16.2} mpn="IRLZ44N (logic-level, laid flat)" />
-    <resistor name="R3" resistance="100" footprint="axial_p10.16mm_id1_od1.8" pcbX={-4} pcbY={-10.4} pcbRotation={90} />
-    <resistor name="R4" resistance="10k" footprint="axial_p10.16mm_id1_od1.8" pcbX={-17} pcbY={0} pcbRotation={90} />
+    <resistor name="R3" resistance="100" footprint="axial_p10.16mm_id1_od1.8" {...at("R3")} />
+    <resistor name="R4" resistance="10k" footprint="axial_p10.16mm_id1_od1.8" {...at("R4")} />
     {/* gate pull-down, on gate 2's output (R3 is only 100 R): Q1 stays off if U2 has no 5 V or isn't in its socket */}
-    <resistor name="R5" resistance="100k" footprint="axial_p10.16mm_id1_od1.8" pcbX={-32.3} pcbY={-5.08} pcbRotation={90} />
+    <resistor name="R5" resistance="100k" footprint="axial_p10.16mm_id1_od1.8" {...at("R5")} />
 
     {/* --- ESP32 and data */}
     <XiaoSocket name="U3" pcbX={0} pcbY={8} />
@@ -103,8 +148,8 @@ export default () => (
       pcbSx={{ "& silkscreentext": { pcbX: 0, pcbY: 9.7 } }}
       pinLabels={{ pin1: "OE1", pin2: "A1", pin3: "Y1", pin4: "OE2", pin5: "A2", pin6: "Y2", pin7: "GND",
         pin8: "Y3", pin9: "A3", pin10: "OE3", pin11: "Y4", pin12: "A4", pin13: "OE4", pin14: "VCC" }} />
-    <capacitor name="C2" capacitance="100nF" footprint="axial_p5.08mm_id0.9_od1.6" pcbX={-17.5} pcbY={11} />
-    <resistor name="R1" resistance="680" footprint="axial_p10.16mm_id1_od1.8" pcbX={-16.92} pcbY={-24} />
+    <capacitor name="C2" capacitance="100nF" footprint="axial_p5.08mm_id0.9_od1.6" {...at("C2")} />
+    <resistor name="R1" resistance="680" footprint="axial_p10.16mm_id1_od1.8" {...at("R1")} />
     {/* data clamp, under R1: from U2's side of R1 to 5 V, band (cathode) on the right */}
     <diode name="D7" footprint="axial_p7.62mm_id0.9_od1.6" pcbX={-18.69} pcbY={-26.8}
       pcbSx={{ "& silkscreentext": { pcbX: 6.4, pcbY: 0 } }}
@@ -116,8 +161,8 @@ export default () => (
     {/* --- temperature */}
     <chip name="J3" footprint="jst2_xh" pcbX={-27} pcbY={16} pinLabels={{ pin1: "NTC", pin2: "GND" }}
       manufacturerPartNumber="JST B2B-XH-A" />
-    <resistor name="R2" resistance="10k" footprint="axial_p10.16mm_id1_od1.8" pcbX={-18} pcbY={22} />
-    <capacitor name="C4" capacitance="100nF" footprint="axial_p5.08mm_id0.9_od1.6" pcbX={-17.5} pcbY={16.5} />
+    <resistor name="R2" resistance="10k" footprint="axial_p10.16mm_id1_od1.8" {...at("R2")} />
+    <capacitor name="C4" capacitance="100nF" footprint="axial_p5.08mm_id0.9_od1.6" {...at("C4")} />
 
     {/* --- connections: input and bridge */}
     <trace from=".J1 > .A" to="net.VIN_A" />
@@ -235,5 +280,23 @@ export default () => (
     <silkscreenpath route={[{ x: 9.5, y: 7.9 }, { x: 11.5, y: 7.9 }]} strokeWidth="0.3mm" />
     <silkscreenpath route={[{ x: -16.9, y: -27.8 }, { x: -16.9, y: -25.8 }]} strokeWidth="0.3mm" />
     <silkscreentext text="12V DC IN, either way" pcbX={0} pcbY={-25.6} fontSize={TEXT} layer="bottom" />
+
+    {/* each value after its part's name */}
+    {(Object.keys(VALUED) as Ref[]).map((ref) => (
+      <silkscreentext key={`val${ref}`} text={VALUED[ref].value} {...valueAt(ref)} fontSize={TEXT} />
+    ))}
+
+    {/* back: the date beside the title, and what the XIAO pins the board uses do, behind the XIAO */}
+    <silkscreentext text={DATE} pcbX={-32.6} pcbY={6} pcbRotation={90} fontSize={TEXT} layer="bottom" />
+    {PIN_TABLE.map((t, i) => (
+      <silkscreentext key={t} text={t} pcbX={0} pcbY={13.8 - 1.8 * i} fontSize={TEXT} layer="bottom" />
+    ))}
+    {/* JLCPCB prints its order number where it finds this, instead of somewhere of its own choosing */}
+    <silkscreentext text="JLCJLCJLCJLC" pcbX={-12} pcbY={-2.6} fontSize={BIG} layer="bottom" />
+
+    {/* back, behind the bridge: the project's name and a QR code to the repository */}
+    <QrSilk text={REPO_QR} pcbX={QR.x} pcbY={QR.y} module={QR.module} layer="bottom" />
+    <silkscreentext text="GLOAM" pcbX={QR.x} pcbY={-4.6} fontSize="2mm" layer="bottom" />
+    <silkscreentext text={REPO} pcbX={QR.x} pcbY={-8.4} fontSize={TEXT} layer="bottom" />
   </board>
 )
