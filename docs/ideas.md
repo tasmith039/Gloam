@@ -4,20 +4,9 @@ Light types that would build on what exists: the same board family, the same fir
 run. Designed so far: [Spotlight V1](../hardware/spotlight-v1/README.md), [Spotlight V2](../hardware/spotlight-v2/README.md),
 the [eave lights](../hardware/eave-lights/README.md), the [lit house numbers](../hardware/house-numbers/README.md),
 the [grow light shelf](../hardware/grow-shelf/README.md), the [closet light](../hardware/closet-light/README.md), the
-[garage parking guide](../hardware/parking-guide/README.md) and the [solar path stake](../hardware/solar-stake/README.md).
-
-## Next up: a portable workshop light (battery)
-
-A handheld or stand-mounted work light that runs on a power-tool battery or 18650 cells.
-
-- **Light.** A high-CRI (90+) COB or LED panel in a printed body with an aluminium heat spreader; a tilting head, a
-  magnet, a hook and a 1/4-20 tripod thread.
-- **Power.** A tool-battery adapter (18–20 V) or a 2S/3S 18650 pack with a protection board, a buck converter, a
-  low-voltage cutoff and a battery gauge on an ADC pin.
-- **Control.** Works with no network: a button for on, off and brightness. The XIAO adds Home Assistant control and
-  a battery level when it's in range; Wi-Fi sleeps, or Thread or BLE keeps the drain low.
-- **Reuses.** The warm-white ring's MOSFET driver (PWM dimming), the XIAO and ESPHome packages, the printing setup.
-  New: battery management, a button UI, heat.
+[garage parking guide](../hardware/parking-guide/README.md), the [solar path stake](../hardware/solar-stake/README.md),
+the [portable workshop light](../hardware/workshop-light/README.md) and the
+[hardscape light](../hardware/hardscape-light/README.md).
 
 ## Other types worth doing
 
@@ -30,7 +19,7 @@ A handheld or stand-mounted work light that runs on a power-tool battery or 1865
 | **Wall wash / flood** | A wide, shallow flood on a wall bracket. | The V2 rings, cup and seal; a new body |
 | **Step / deck light** | A small face that mounts flush in a riser. Needs a smaller board, likely SMD or a one-pixel version. | Firmware; a new mini board |
 | **Downlight / moonlight** | Hangs in a tree and points down: a spot with a strap mount. | V2 as it is, plus a new mount |
-| **Hardscape / paver light** | A slim strip under a wall cap. | The firmware's strip config |
+| **Paver light** | Set flush in a patio's paving, beside the hardscape light's walls. Needs a walk-over lid and a drain. | The hardscape light's box and zones, the well light's seal |
 | **String / festoon controller** | A sealed controller box that drives a bought pixel string on the run. | The V2 board in a tee-pod-style box |
 | **Indoor can-less retrofit** | Smart can-less downlights flashed to ESPHome: reflash the Tuya (BK7231N) ones in place, swap an ESP32 into the Bluetooth-only ones. | ESPHome packages |
 | **Power / hub box** | Holds the supply, the main fuse and a mains-powered border router, so no light has to be the router. | The tee pod, the V2 board |

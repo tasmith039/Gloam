@@ -1,0 +1,128 @@
+# The hardscape light (hardware/hardscape-light): strip under a wall's cap in two zones, each dimmed by PWM through a
+# MOSFET module, and an evening schedule on the box's own clock.
+#
+# A little after sunset (the sun 2° under the horizon, worked out from the clock and latitude and longitude) both
+# zones fade up to the evening brightness; at "Lights off at" they fade out. The schedule acts only when the evening
+# starts or ends, so a zone turned up, down or off by hand holds until the next change. With "Follow the evening" off
+# the zones are left to Home Assistant. The clock comes from Home Assistant; once it's set, the schedule runs without
+# it.
+#
+# Pins: D3 zone 1's module, D8 zone 2's, both on the V2 board's J4. The device file sets name, friendly_name and
+# api_key, and can set any of the substitutions below; the wall planner gives the first three.
+
+substitutions:
+  zone_1_max: "100%"                # caps a zone whose current is over its module's 5 A
+  zone_2_max: "100%"
+  evening: "60"                     # the evening brightness, %, until it's changed in Home Assistant
+  lights_off: "23:00:00"            # and when they go off, until it's changed
+  latitude: "45.0°"                 # put in yours, to a degree or so: it sets the time of sunset
+  longitude: "0.0°"
+  dusk_elevation: "-2"              # the sun this far under the horizon is dusk
+  fade_s: "60"                      # the evening's fades
+
+time:
+  - platform: homeassistant
+    id: hs_time
+
+sun:
+  id: hs_sun
+  time_id: hs_time
+  latitude: ${latitude}
+  longitude: ${longitude}
+
+globals:
+  - id: hs_phase                    # the evening's phase the zones last acted on: -1 not yet, 0 off, 1 evening
+    type: int
+    initial_value: "-1"
+
+datetime:
+  - platform: template
+    id: hs_off
+    name: Lights off at
+    type: time
+    optimistic: true
+    restore_value: true
+    initial_value: ${lights_off}
+    entity_category: config
+
+number:
+  - platform: template
+    id: hs_evening
+    name: Evening brightness
+    unit_of_measurement: "%"
+    min_value: 5
+    max_value: 100
+    step: 5
+    mode: slider
+    optimistic: true
+    restore_value: true
+    initial_value: ${evening}
+    entity_category: config
+
+switch:
+  - platform: template
+    id: hs_follow
+    name: Follow the evening
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+
+text_sensor:
+  - platform: sun
+    name: Next sunset
+    type: sunset
+    elevation: ${dusk_elevation}°
+    format: "%H:%M"
+
+output:
+  - platform: ledc
+    id: zone_1_pwm
+    pin: D3
+    frequency: 1000Hz               # the modules' gates are slow: keep it low
+    max_power: ${zone_1_max}
+  - platform: ledc
+    id: zone_2_pwm
+    pin: D8
+    frequency: 1000Hz
+    max_power: ${zone_2_max}
+
+light:
+  - platform: monochromatic
+    id: zone_1
+    name: Zone 1
+    output: zone_1_pwm
+    default_transition_length: 1s
+    restore_mode: RESTORE_DEFAULT_OFF
+  - platform: monochromatic
+    id: zone_2
+    name: Zone 2
+    output: zone_2_pwm
+    default_transition_length: 1s
+    restore_mode: RESTORE_DEFAULT_OFF
+
+interval:
+  - interval: 20s
+    then:
+      - lambda: |-
+          auto now = id(hs_time).now();
+          if (!now.is_valid() || !id(hs_follow).state) {
+            if (!id(hs_follow).state) id(hs_phase) = -1;
+            return;
+          }
+          // the evening: from dusk until "Lights off at", which may be after midnight
+          const bool dark = id(hs_sun).elevation() < ${dusk_elevation};
+          const int t = now.hour * 60 + now.minute;
+          const int off = id(hs_off).hour * 60 + id(hs_off).minute;
+          const bool before_off = off >= 12 * 60 ? (t >= 12 * 60 && t < off) : (t >= 12 * 60 || t < off);
+          const int phase = (dark && before_off) ? 1 : 0;
+          if (phase == id(hs_phase)) return;
+          const bool booting = id(hs_phase) < 0;
+          id(hs_phase) = phase;
+          if (booting && phase == 0) return;   // after a restart outside the evening, leave the zones as they were
+          const uint32_t fade = booting ? 2000 : ${fade_s} * 1000;
+          for (auto *l : {id(zone_1), id(zone_2)}) {
+            auto call = phase ? l->turn_on() : l->turn_off();
+            if (phase) call.set_brightness(id(hs_evening).state / 100.0f);
+            call.set_transition_length(fade);
+            call.perform();
+          }

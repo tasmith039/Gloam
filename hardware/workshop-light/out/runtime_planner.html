@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workshop Light · Run-time Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root {
+  --bg: #f1eee8; --panel: #faf8f4; --fg: #1f1c18; --muted: #645d54; --line: #dcd6cc; --chip: #e8e3da;
+  --accent: #b4561a; --accent-ink: #fff; --ok: #2f7d4f; --warn: #b7791f; --bad: #b3261e; --feed: #2f6fb3;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #f0954f; --accent-ink: #1d1206; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #f0954f; --accent-ink: #1d1206; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font-body); }
+.wrap { display: grid; grid-template-columns: 360px minmax(0, 1fr); min-height: 100vh; }
+aside { background: var(--panel); border-right: 1px solid var(--line); padding: 24px 22px 40px; display: grid; gap: 18px; align-content: start; }
+main { padding: 26px 28px 60px; display: grid; gap: 22px; align-content: start; min-width: 0; }
+.eyebrow { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font: 600 28px/1.1 var(--font-display); letter-spacing: -0.01em; }
+h2 { margin: 0 0 10px; font: 600 16px/1.2 var(--font-display); }
+h3 { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { margin: 8px 0 0; color: var(--muted); }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
+legend { padding: 0; margin-bottom: 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+label.f { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 10px; align-items: center; font-size: 13px; }
+label.f small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+input, select { font: 400 13px var(--font-mono); padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 100%; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.runs { display: grid; gap: 6px; }
+.run { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; align-items: center; }
+.run select { grid-column: 1 / 4; }
+.runs .hd { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; font-size: 11px; color: var(--muted); }
+.run + .run { border-top: 1px dashed var(--line); padding-top: 6px; }
+button { font: 500 13px/1 var(--font-body); padding: 8px 11px; border-radius: 7px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); cursor: pointer; }
+button.x { padding: 6px 0; width: 28px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.card .k { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.card .v { font: 600 24px/1.15 var(--font-display); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.card .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+section.ctl { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 14px; min-width: 0; }
+.ctl-h { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.ctl-h h2 { margin: 0; }
+.pill { font: 500 12px/1 var(--font-mono); padding: 5px 8px; border-radius: 999px; background: var(--chip); color: var(--fg); }
+.pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+svg.strip { width: 100%; height: auto; display: block; }
+svg .axis { stroke: var(--line); }
+svg .chain { stroke: var(--fg); stroke-width: 2; }
+svg .run-b { stroke: var(--muted); stroke-dasharray: 3 3; }
+svg .lbl { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg .lbl.f { fill: var(--feed); }
+svg .volt { fill: none; stroke: var(--accent); stroke-width: 2; }
+svg .lim { stroke: var(--bad); stroke-dasharray: 5 4; }
+svg .feed { fill: var(--feed); }
+svg .feedline { stroke: var(--feed); stroke-width: 1.5; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { font: 500 11px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+td.n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.warns { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.warns li.bad::marker { color: var(--bad); } .warns li.warn::marker { color: var(--warn); } .warns li.ok::marker { color: var(--ok); }
+pre { margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--chip); font: 400 12.5px/1.5 var(--font-mono); overflow-x: auto; }
+.copy { float: right; margin: -4px 0 6px 8px; }
+.note { font-size: 12.5px; color: var(--muted); margin: 0; }
+.links a { color: var(--accent); }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); } main { padding: 20px 16px 50px; } }
+</style>
+<style>
+svg.chart { width: 100%; height: auto; display: block; }
+svg.chart .grid { stroke: var(--line); }
+svg.chart .ax { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg.chart .ln { fill: none; stroke: var(--accent); stroke-width: 2.2; }
+svg.chart .pt { fill: var(--accent); }
+svg.chart .ln2 { fill: none; stroke: var(--feed); stroke-width: 2.2; }
+svg.chart .hot { stroke: var(--bad); stroke-dasharray: 5 4; }
+svg.chart .pt2 { fill: var(--feed); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.yaml-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.sleep-row { display: grid; grid-template-columns: minmax(0, 1fr) 80px; gap: 8px; align-items: center; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside>
+    <header>
+      <p class="eyebrow">Gloam · workshop light</p>
+      <h1>Run-time planner</h1>
+      <p class="lede">Put in your cells, your strip and your heat sink. It works out how long a charge lasts at each brightness, how hot the heat sink gets, how long it keeps asleep, and the ESPHome settings. It updates as you type.</p>
+      <p class="note links"><a href="workshop_light_viewer.html" target="_blank" rel="noopener">3D model</a> · <a href="workshop_build_guide.html" target="_blank" rel="noopener">Build guide</a></p>
+    </header>
+
+    <fieldset>
+      <legend>The cells</legend>
+      <label class="f"><span>Each cell, mAh<small>three 18650s in series</small></span><input id="mah" type="number" step="100" min="500" max="4000"></label>
+      <label class="f"><span>Usable, %<small>down to the cut-off, and ageing</small></span><input id="usable" type="number" step="1" min="50" max="100"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The light</legend>
+      <label class="f">Strip<select id="strip"></select></label>
+      <label class="f"><span>Watts per metre<small>the strip's rating at 24 V</small></span><input id="wpm" type="number" step="0.5" min="1"></label>
+      <label class="f"><span>Lumens per watt<small>from its datasheet</small></span><input id="lmw" type="number" step="5" min="20"></label>
+      <label class="f"><span>Rows</span><input id="rows" type="number" step="1" min="1" max="5"></label>
+      <label class="f"><span>Each row, mm</span><input id="rowL" type="number" step="10" min="50" max="140"></label>
+      <label class="f"><span>Brightness, %<small>the one you use most</small></span><input id="bright" type="number" step="5" min="5" max="100"></label>
+      <label class="f"><span>Boost efficiency, %</span><input id="eff" type="number" step="1" min="50" max="98"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The heat sink</legend>
+      <label class="f"><span>To the air, K/W<small>standing in still air; measure yours</small></span><input id="rth" type="number" step="0.1" min="0.5" max="10"></label>
+      <label class="f"><span>The room, °C</span><input id="ambient" type="number" step="1" min="-10" max="45"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The XIAO</legend>
+      <label class="f"><span>Awake, mA at 5 V<small>Thread's radio on; measure yours</small></span><input id="xiaoMa" type="number" step="5" min="5"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Asleep, µA from the pack</legend>
+      <div id="sleepRows" style="display:grid;gap:6px"></div>
+    </fieldset>
+    <div style="display:flex;gap:8px"><button id="reset" type="button">Reset</button></div>
+  </aside>
+
+  <main>
+    <div class="cards" id="cards"></div>
+
+    <section class="ctl">
+      <div class="ctl-h"><h2>Hours a charge, by brightness</h2><span class="pill" id="runPill"></span></div>
+      <svg class="chart" id="runCurve" viewBox="0 0 900 300" role="img" aria-label="Hours a charge against brightness"></svg>
+      <p class="note">From a full pack to the firmware's cut-off, with the brightness held. The dot is yours.</p>
+    </section>
+
+    <section class="ctl">
+      <div class="ctl-h"><h2>The heat sink, by brightness</h2><span class="pill" id="heatPill"></span></div>
+      <svg class="chart" id="heatCurve" viewBox="0 0 900 300" role="img" aria-label="The heat sink's temperature against brightness"></svg>
+      <div class="legend" id="heatLegend"></div>
+    </section>
+
+    <section class="ctl">
+      <h2>Checks</h2>
+      <ul class="warns" id="warns"></ul>
+    </section>
+
+    <section class="ctl">
+      <div class="yaml-h"><h2>ESPHome</h2><button id="copy" class="copy" type="button">Copy</button></div>
+      <p class="note">Put these in the <code>substitutions:</code> of <code>firmware/workshop-light.yaml</code>.</p>
+      <pre id="yaml"></pre>
+    </section>
+
+    <section class="ctl">
+      <h2>How it works it out</h2>
+      <ul class="warns">
+        <li>The strip's watts are its watts per metre × its rows × each row's length. At a brightness b it uses b × that, through the boost module at its efficiency, from the pack. The XIAO adds its awake current at 5 V through the buck module.</li>
+        <li>The pack holds three cells × their mAh × 3.6 V each, and the usable share of that. Hours a charge are that ÷ the watts from the pack.</li>
+        <li>Most of the strip's watts end up as heat in the heat sink: 70 % here. The heat sink settles at the room's temperature + those watts × its K/W. That takes half an hour or so; until then it's cooler.</li>
+        <li>Over 60 °C the firmware dims the light, in a line down to a quarter at 75 °C. If the heat sink would settle over 60 °C at your brightness, the light settles where the dimming and the heat meet, and the run time is worked out there.</li>
+        <li>The XL6009 is good for about 15 W out from three cells. Over that, the firmware's power cap limits the brightness.</li>
+        <li>Asleep, the buck module, the XIAO, the charger module, the BMS and the battery divider each take a little from the pack all the time. Every 12 h it wakes for 20 s to report the battery. Kept reachable, it's awake all the time instead.</li>
+        <li>These are estimates. The heat sink's K/W, the awake current and the asleep current are the ones to measure.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script>
+const PLAN = {"cells":3,"cell_mah":3000.0,"usable":0.9,"cell_v":3.6,"boost_eff":0.9,"boost_max_w":15.0,"rows":5,"row_l":140.0,"bright":1.0,"rth":3.0,"heat":0.7,"ambient":25.0,"hot_c":60.0,"cut_c":75.0,"hot_floor":0.25,"low_v":3.3,"low_cap":0.25,"empty_v":3.05,"xiao_ma":30.0,"buck_eff":0.85,"charge_ma":1000.0,"check_h":12.0,"check_s":20.0,"idle_min":10,"batt_div":[1000.0,220.0],"sleep":[{"what":"MP1584 buck, no load (an estimate)","ua":250.0},{"what":"XIAO ESP32-C6 asleep, through its 5 V pin (an estimate)","ua":50.0},{"what":"the charger module, no USB in (a guess)","ua":30.0},{"what":"3S BMS board","ua":15.0},{"what":"battery divider, 1 MΩ + 220 kΩ","ua":10.3}],"strips":[{"key":"cob14","label":"24 V COB, 14 W/m, CRI 90+","wpm":14.0,"lmw":95},{"key":"cob10","label":"24 V COB, 10 W/m, CRI 90+","wpm":10.0,"lmw":100},{"key":"cob20","label":"24 V COB, 20 W/m","wpm":20.0,"lmw":90},{"key":"custom","label":"Something else","wpm":14.0,"lmw":90}],"check":{"run_h":2.64,"temp":45.6}};
+const $ = (id) => document.getElementById(id);
+const KEY = 'workshop-planner-v1';
+const DEF = {
+  mah: PLAN.cell_mah, usable: Math.round(PLAN.usable * 100), strip: PLAN.strips[0].key, wpm: PLAN.strips[0].wpm,
+  lmw: PLAN.strips[0].lmw, rows: PLAN.rows, rowL: PLAN.row_l, bright: Math.round(PLAN.bright * 100),
+  eff: Math.round(PLAN.boost_eff * 100), rth: PLAN.rth, ambient: PLAN.ambient, xiaoMa: PLAN.xiao_ma,
+  sleep: PLAN.sleep.map((s) => s.ua),
+};
+let S;
+try { S = Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = structuredClone(DEF); }
+if (!Array.isArray(S.sleep) || S.sleep.length !== DEF.sleep.length) S.sleep = DEF.sleep.slice();
+
+for (const s of PLAN.strips) $('strip').add(new Option(s.label, s.key));
+const FIELDS = Object.keys(DEF).filter((k) => k !== 'sleep');
+PLAN.sleep.forEach((s, i) => {
+  const row = document.createElement('label');
+  row.className = 'sleep-row';
+  row.innerHTML = `<span></span><input type="number" step="1" min="0" id="sl${i}">`;
+  row.querySelector('span').textContent = s.what;
+  $('sleepRows').append(row);
+  row.querySelector('input').addEventListener('input', (e) => { S.sleep[i] = parseFloat(e.target.value) || 0; update(); });
+});
+function fill() {
+  for (const f of FIELDS) $(f).value = S[f];
+  S.sleep.forEach((v, i) => { $(`sl${i}`).value = v; });
+}
+for (const f of FIELDS) $(f).addEventListener('input', () => {
+  const el = $(f);
+  S[f] = el.type === 'number' ? parseFloat(el.value) : el.value;
+  if (f === 'strip') { const s = PLAN.strips.find((x) => x.key === S.strip); S.wpm = s.wpm; S.lmw = s.lmw; $('wpm').value = s.wpm; $('lmw').value = s.lmw; }
+  update();
+});
+$('reset').addEventListener('click', () => { S = structuredClone(DEF); fill(); update(); });
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('yaml').textContent); $('copy').textContent = 'Copied'; }
+  catch { $('copy').textContent = 'Select and copy'; }
+  setTimeout(() => { $('copy').textContent = 'Copy'; }, 1400);
+});
+
+// ---------- the sums: the same as workshop_light.py's run_plan() ----------
+function heatCap(t) {
+  if (t <= PLAN.hot_c) return 1;
+  const u = (t - PLAN.hot_c) / (PLAN.cut_c - PLAN.hot_c);
+  return u >= 1 ? PLAN.hot_floor : 1 - u * (1 - PLAN.hot_floor);
+}
+function steady(b, wFull, ambient, rth, heat) {
+  const T = (x) => ambient + wFull * x * heat * rth;
+  if (heatCap(T(b)) >= b) return b;
+  let lo = 0, hi = b;
+  for (let i = 0; i < 50; i++) {
+    const mid = (lo + hi) / 2;
+    if (heatCap(T(mid)) >= mid) lo = mid; else hi = mid;
+  }
+  return lo;
+}
+function plan(bright = S.bright / 100) {
+  const wFull = S.wpm * S.rows * S.rowL / 1000;
+  const maxPower = Math.min(1, PLAN.boost_max_w / wFull);
+  const b = Math.min(bright, maxPower);
+  const bEff = steady(b, wFull, S.ambient, S.rth, PLAN.heat);
+  const lightW = wFull * bEff;
+  const packV = PLAN.cells * PLAN.cell_v;
+  const xiaoW = S.xiaoMa * 5.0 / 1000 / PLAN.buck_eff;
+  const packW = lightW / (S.eff / 100) + xiaoW;
+  const packWh = PLAN.cells * S.mah / 1000 * PLAN.cell_v * (S.usable / 100);
+  const sleepUa = S.sleep.reduce((a, v) => a + v, 0);
+  const awakeMa = xiaoW / packV * 1000;
+  const standby = sleepUa / 1000 * 24 + 24 / PLAN.check_h * PLAN.check_s / 3600 * awakeMa;
+  return { wFull, maxPower, b, bEff, lightW, lumens: lightW * S.lmw, lux1m: lightW * S.lmw / Math.PI, packW, packWh,
+           runH: packWh / packW, temp: S.ambient + lightW * PLAN.heat * S.rth, tempRaw: S.ambient + wFull * b * PLAN.heat * S.rth,
+           peakA: wFull * maxPower / (S.eff / 100) / (PLAN.cells * 3.0), sleepUa, standbyMah: standby,
+           standbyDays: S.mah * (S.usable / 100) / standby, reachMah: awakeMa * 24,
+           reachDays: S.mah * (S.usable / 100) / (awakeMa * 24), chargeH: S.mah / PLAN.charge_ma * 1.15 };
+}
+
+function axes(W, H, l, r, t, b, top, step, unit) {
+  const Y = (v) => H - b - v / top * (H - t - b);
+  const out = [];
+  for (let v = 0; v <= top + 1e-9; v += step) out.push(`<line class="grid" x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${l - 8}" y="${Y(v) + 4}" text-anchor="end">${v}${unit}</text>`);
+  return out;
+}
+function drawRun(p) {
+  const W = 900, H = 300, l = 60, r = 20, t = 16, b = 34;
+  const pts = [];
+  for (let k = 1; k <= 20; k++) pts.push([k * 5, plan(k / 20).runH]);
+  const top = Math.ceil(Math.max(...pts.map((q) => q[1])) * 1.1);
+  const X = (pct) => l + (pct - 5) / 95 * (W - l - r), Y = (h) => H - b - h / top * (H - t - b);
+  const out = axes(W, H, l, r, t, b, top, top > 20 ? 5 : top > 8 ? 2 : 1, ' h');
+  for (let pct = 10; pct <= 100; pct += 10) out.push(`<text class="ax" x="${X(pct)}" y="${H - 12}" text-anchor="middle">${pct} %</text>`);
+  out.push(`<path class="ln" d="${pts.map((q, i) => `${i ? 'L' : 'M'}${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join('')}"/>`);
+  out.push(`<circle class="pt" cx="${X(S.bright)}" cy="${Y(p.runH)}" r="5"/>`);
+  $('runCurve').innerHTML = out.join('');
+  $('runPill').textContent = `${p.runH.toFixed(1)} h at ${S.bright} %`;
+}
+function drawHeat(p) {
+  const W = 900, H = 300, l = 60, r = 20, t = 16, b = 34;
+  const raw = [], settled = [];
+  for (let k = 1; k <= 20; k++) {
+    const q = plan(k / 20);
+    raw.push([k * 5, q.tempRaw]); settled.push([k * 5, q.temp]);
+  }
+  const top = Math.max(PLAN.cut_c + 10, Math.ceil(Math.max(...raw.map((q) => q[1])) / 10) * 10 + 10);
+  const X = (pct) => l + (pct - 5) / 95 * (W - l - r), Y = (c) => H - b - c / top * (H - t - b);
+  const out = axes(W, H, l, r, t, b, top, 20, ' °C');
+  for (let pct = 10; pct <= 100; pct += 10) out.push(`<text class="ax" x="${X(pct)}" y="${H - 12}" text-anchor="middle">${pct} %</text>`);
+  out.push(`<line class="hot" x1="${l}" x2="${W - r}" y1="${Y(PLAN.hot_c)}" y2="${Y(PLAN.hot_c)}"/>`);
+  out.push(`<path class="ln2" d="${raw.map((q, i) => `${i ? 'L' : 'M'}${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join('')}" stroke-dasharray="4 4"/>`);
+  out.push(`<path class="ln" d="${settled.map((q, i) => `${i ? 'L' : 'M'}${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join('')}"/>`);
+  out.push(`<circle class="pt" cx="${X(S.bright)}" cy="${Y(p.temp)}" r="5"/>`);
+  $('heatCurve').innerHTML = out.join('');
+  $('heatPill').textContent = `≈${Math.round(p.temp)} °C at ${S.bright} %`;
+  $('heatLegend').innerHTML = `<span><i style="background:var(--accent)"></i>Where it settles, with the firmware's dimming</span>` +
+    `<span><i style="background:var(--feed)"></i>Without it</span><span><i style="background:var(--bad)"></i>Dims from ${PLAN.hot_c} °C</span>`;
+}
+
+function update() {
+  localStorage.setItem(KEY, JSON.stringify(S));
+  const p = plan();
+  const f0 = (v) => Math.round(v).toString();
+  const hm = (h) => h >= 1 ? `${Math.floor(h)} h ${String(Math.round((h % 1) * 60)).padStart(2, '0')} m` : `${Math.round(h * 60)} m`;
+  const cards = [
+    ['A charge lasts', hm(p.runH), `at ${f0(100 * p.bEff)} %${p.bEff < S.bright / 100 - 0.005 ? ', dimmed by the heat' : ''}`],
+    ['The light', `≈${f0(p.lumens)} lm`, `${p.lightW.toFixed(1)} W · ≈${f0(p.lux1m)} lux at 1 m`],
+    ['From the pack', `${p.packW.toFixed(1)} W`, `${(p.packW / (PLAN.cells * PLAN.cell_v)).toFixed(2)} A at 10.8 V · ${p.peakA.toFixed(2)} A flat, full`],
+    ['The heat sink', `≈${f0(p.temp)} °C`, `once warm, in a ${S.ambient} °C room`],
+    ['Asleep', `≈${f0(p.standbyDays)} days`, `${f0(p.sleepUa)} µA · kept reachable ≈${f0(p.reachDays)} days`],
+    ['Charging', `≈${p.chargeH.toFixed(1)} h`, `from flat, at ${(PLAN.charge_ma / 1000).toFixed(1)} A`],
+  ];
+  $('cards').innerHTML = cards.map(([k, v, s]) => `<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+  drawRun(p);
+  drawHeat(p);
+
+  const W = [];
+  const add = (cls, t) => W.push(`<li class="${cls}">${t}</li>`);
+  if (p.maxPower < 1) add('warn', `${p.wFull.toFixed(1)} W of strip is more than the boost module's ${PLAN.boost_max_w} W: the firmware caps it at ${f0(100 * p.maxPower)} %. Use fewer rows or a lower-power strip.`);
+  if (p.bEff < p.b - 0.005) add('warn', `At ${S.bright} % the heat sink would pass ${PLAN.hot_c} °C, so the light settles at ${f0(100 * p.bEff)} %. A bigger heat sink, or fins upright in moving air, lets it run brighter.`);
+  else add('ok', `The heat sink settles at ≈${f0(p.temp)} °C: under the ${PLAN.hot_c} °C where the firmware starts to dim.`);
+  if (p.tempRaw > 70) add('warn', 'Over 70 °C at full without the dimming: PETG softens near 75 °C. Keep the NTC fitted.');
+  if (p.peakA > 4) add('bad', `${p.peakA.toFixed(1)} A from a nearly flat pack is more than the XL6009's 4 A switch.`);
+  if (p.runH < 1.5) add('warn', `Under an hour and a half at ${S.bright} %. Bigger cells or a lower brightness last longer.`);
+  if (p.lumens < 400) add('warn', `≈${f0(p.lumens)} lm is dim for a work light: 800 or more lights a bench well.`);
+  if (S.rows * S.rowL > 700) add('warn', 'Five rows of 140 mm is all the heat sink\'s face takes.');
+  $('warns').innerHTML = W.join('');
+
+  $('yaml').textContent = ['substitutions:', `  max_power: "${f0(100 * p.maxPower)}%"`, `  hot_c: "${PLAN.hot_c}"`,
+    `  cut_c: "${PLAN.cut_c}"`].join('\n');
+}
+
+fill();
+update();
+</script>
+</body>
+</html>

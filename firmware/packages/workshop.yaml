@@ -1,0 +1,375 @@
+# The portable workshop light (hardware/workshop-light): a battery work light with one button.
+#
+# The button runs it with no network at all. Press: on at the last brightness, or off. Hold: the brightness ramps,
+# up one hold and down the next. Double press: one to four flashes for the battery. Home Assistant sees the same
+# light, the battery, the heat sink's temperature and the brightness limit.
+#
+# Every few seconds the firmware works out the most the light may be: dimmed from hot_c on the heat sink down to
+# hot_floor at cut_c, capped at low_cap with each cell under low_v, and off under empty_v (packages/workshop.h, the
+# same sums as brightness_cap() in workshop_light.py). It holds the light under that.
+#
+# Off for idle_off, the XIAO sleeps; the button wakes it, and a timer every check_in to report the battery. With
+# Stay reachable on it doesn't sleep, so Home Assistant can turn it on.
+#
+# Pins: D0 the pack's divider (1 MΩ + 220 kΩ), D1 the NTC (10 kΩ from D5, which feeds it only while it's read), D2 the
+# button (a 1 MΩ pull-up on the board, pressed is low), D3 Q2 (the strip), D4 Q1 (the boost module's ground). The
+# device file sets name, friendly_name and api_key, and can set any of the substitutions below; the run-time planner
+# gives them.
+
+substitutions:
+  max_power: "100%"                 # caps the strip, if it's more than the boost module's 15 W
+  hot_c: "60"                       # the heat sink over this, °C: start to dim
+  cut_c: "75"                       # and at this, down to hot_floor
+  hot_floor: "0.25"
+  low_v: "3.30"                     # each cell under this: cap it at low_cap
+  low_cap: "0.25"
+  empty_v: "3.05"                   # each cell under this: off
+  cells: "3"
+  pack_ratio: "5.545"               # the pack's divider, (1 MΩ + 220 kΩ) / 220 kΩ
+  ntc_b: "3950"                     # the NTC's B constant, from its listing
+  idle_off: 10min                   # off this long, it sleeps
+  check_in: 12h                     # asleep, it wakes this often to report the battery
+  report_for: 4s                    # stays up this long once Home Assistant is connected
+
+esphome:
+  includes:
+    - packages/workshop.h
+  on_boot:
+    - priority: 600                 # the light is set up by now; the network isn't, and needn't be
+      then:
+        - lambda: |-
+            const auto cause = esp_sleep_get_wakeup_cause();
+            id(woken_by_button) = cause == ESP_SLEEP_WAKEUP_EXT1 || cause == ESP_SLEEP_WAKEUP_GPIO;
+        - if:
+            condition:
+              lambda: return id(woken_by_button);
+            then:
+              - script.execute: read_sensors
+              - script.execute: light_on            # woken by a press: light first
+            else:
+              - script.execute: check_in            # woken by the timer, or just powered up
+
+api:
+  reboot_timeout: 0s                # it sleeps when it's off: never reboot for want of Home Assistant
+
+openthread:
+  device_type: MTD                  # an end device: it sleeps, so it can't route for the others
+
+deep_sleep:
+  id: sleeper
+  sleep_duration: ${check_in}
+  wakeup_pin:
+    number: D2
+    inverted: true                  # pressed is low
+    allow_other_uses: true
+
+power_supply:
+  - id: boost_power
+    pin: D4                         # Q1: the boost module draws nothing while the light is off
+    enable_time: 20ms
+    keep_on_time: 1s
+
+output:
+  - platform: ledc
+    id: strip_pwm
+    pin: D3                         # Q2
+    frequency: 20000Hz              # over hearing, and no flicker on a phone's camera
+    power_supply: boost_power
+    max_power: ${max_power}
+  - platform: gpio
+    id: ntc_feed
+    pin: D5
+
+light:
+  - platform: monochromatic
+    id: strip
+    name: Light
+    output: strip_pwm
+    restore_mode: ALWAYS_OFF
+    default_transition_length: 300ms
+    on_turn_on:
+      - script.stop: idle_timer
+    on_turn_off:
+      - script.execute: idle_timer
+    on_state:
+      - lambda: |-
+          // the brightness it was last at is the one a press turns it on at, even after a sleep
+          if (id(strip).remote_values.is_on())
+            id(last_brightness) = id(strip).remote_values.get_brightness();
+
+globals:
+  - id: last_brightness
+    type: float
+    restore_value: true             # kept in flash, so it survives deep sleep
+    initial_value: "0.6"
+  - id: cap_now
+    type: float
+    initial_value: "1.0"
+  - id: ramp_up
+    type: bool
+    initial_value: "true"
+  - id: woken_by_button
+    type: bool
+    initial_value: "false"
+  - id: flashes                     # show_battery's working
+    type: int
+    initial_value: "1"
+  - id: was_on
+    type: bool
+    initial_value: "false"
+  - id: was_brightness
+    type: float
+    initial_value: "1.0"
+
+binary_sensor:
+  - platform: gpio
+    id: the_button
+    pin:
+      number: D2
+      mode: INPUT                   # the 1 MΩ pull-up is on the board: the internal one would cost 70 µA asleep
+      inverted: true
+      allow_other_uses: true
+    filters:
+      - delayed_on_off: 20ms
+    on_multi_click:
+      - timing:                     # a hold: ramp while it's held
+          - ON for at least 500ms
+        then:
+          - script.execute: ramp
+      - timing:                     # a double press: show the battery
+          - ON for at most 400ms
+          - OFF for at most 300ms
+          - ON for at most 400ms
+          - OFF for at least 300ms
+        then:
+          - script.execute: show_battery
+      - timing:                     # a press: on or off
+          - ON for at most 400ms
+          - OFF for at least 300ms
+        then:
+          - if:
+              condition:
+                light.is_on: strip
+              then:
+                - light.turn_off: strip
+              else:
+                - script.execute: light_on
+  - platform: template
+    name: Battery low
+    device_class: battery
+    lambda: return id(battery_level).state < 20;
+
+sensor:
+  - platform: adc
+    id: pack_v
+    name: Battery
+    pin: D0
+    attenuation: 12db
+    samples: 8
+    update_interval: never          # read_sensors reads it
+    accuracy_decimals: 2
+    unit_of_measurement: V
+    entity_category: diagnostic
+    filters:
+      - multiply: ${pack_ratio}
+    on_value:
+      - component.update: battery_level
+  - platform: template
+    id: battery_level
+    name: Battery level
+    unit_of_measurement: "%"
+    device_class: battery
+    accuracy_decimals: 0
+    update_interval: never
+    lambda: |-
+      // each cell's resting voltage against its charge, near enough; under load it reads a little low
+      const float v = id(pack_v).state / ${cells};
+      const float pts[][2] = {{3.05, 0}, {3.30, 5}, {3.50, 12}, {3.60, 22}, {3.70, 40}, {3.80, 58},
+                              {3.90, 72}, {4.00, 84}, {4.10, 95}, {4.15, 100}};
+      if (isnan(v)) return NAN;
+      if (v <= pts[0][0]) return 0.0f;
+      for (int i = 1; i < 10; i++)
+        if (v < pts[i][0])
+          return pts[i - 1][1] + (v - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]) * (pts[i][1] - pts[i - 1][1]);
+      return 100.0f;
+  - platform: adc
+    id: ntc_v
+    pin: D1
+    attenuation: 12db
+    update_interval: never          # read_sensors reads it, with D5 on
+  - platform: resistance
+    id: ntc_r
+    sensor: ntc_v
+    configuration: DOWNSTREAM       # 3.3 V (D5), 10 kΩ, D1, the NTC, GND
+    resistor: 10kOhm
+    reference_voltage: 3.3V
+  - platform: ntc
+    id: heat_c
+    name: Heat sink
+    sensor: ntc_r
+    calibration:
+      b_constant: ${ntc_b}
+      reference_temperature: 25°C
+      reference_resistance: 10kOhm
+  - platform: template
+    id: limit
+    name: Brightness limit
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    update_interval: never
+    lambda: return id(cap_now) * 100.0f;
+
+switch:
+  - platform: template
+    id: stay_reachable
+    name: Stay reachable            # awake while it's off, so Home Assistant can turn it on; it costs the standby
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    entity_category: config
+    on_turn_on:
+      - script.stop: idle_timer
+    on_turn_off:
+      - if:
+          condition:
+            light.is_off: strip
+          then:
+            - script.execute: idle_timer
+
+interval:
+  - interval: 5s
+    then:
+      - script.execute: read_sensors
+      - script.wait: read_sensors
+      - script.execute: apply_cap
+
+script:
+  - id: read_sensors
+    mode: single
+    then:
+      - output.turn_on: ntc_feed
+      - delay: 5ms
+      - component.update: ntc_v
+      - output.turn_off: ntc_feed
+      - component.update: pack_v
+      - lambda: |-
+          const workshop::Settings k{${hot_c}f, ${cut_c}f, ${hot_floor}f, ${low_v}f, ${low_cap}f, ${empty_v}f};
+          id(cap_now) = workshop::cap(id(heat_c).state, id(pack_v).state / ${cells}, k);
+      - component.update: limit
+  - id: apply_cap
+    mode: single
+    then:
+      - if:
+          condition:
+            lambda: return id(strip).remote_values.is_on() && id(cap_now) <= 0.0f;
+          then:
+            - logger.log: "The pack is empty: off"
+            - light.turn_off: strip
+      - if:
+          condition:
+            lambda: |-
+              return id(strip).remote_values.is_on() && id(cap_now) > 0.0f &&
+                     id(strip).remote_values.get_brightness() > id(cap_now) + 0.005f;
+          then:
+            - light.turn_on:
+                id: strip
+                brightness: !lambda return id(cap_now);
+                transition_length: 2s
+  - id: light_on
+    mode: single
+    then:
+      - if:
+          condition:
+            lambda: return id(cap_now) > 0.0f;
+          then:
+            - light.turn_on:
+                id: strip
+                brightness: !lambda return std::min(std::max(id(last_brightness), 0.05f), id(cap_now));
+          else:
+            - script.execute: show_battery      # empty: one flash, and stay off
+  - id: ramp
+    mode: single
+    then:
+      - while:
+          condition:
+            and:
+              - binary_sensor.is_on: the_button
+              - lambda: return id(cap_now) > 0.0f;
+          then:
+            - lambda: |-
+                auto &now = id(strip).current_values;
+                float b = now.is_on() ? now.get_brightness() : 0.0f;
+                b += id(ramp_up) ? 0.02f : -0.02f;
+                b = std::min(std::max(b, 0.05f), id(cap_now));
+                auto call = id(strip).turn_on();
+                call.set_brightness(b);
+                call.set_transition_length(0);
+                call.perform();
+            - delay: 40ms
+      - lambda: id(ramp_up) = !id(ramp_up);
+  - id: show_battery
+    mode: single
+    then:
+      - lambda: |-
+          const float lvl = id(battery_level).state;
+          id(flashes) = isnan(lvl) ? 1 : lvl > 75 ? 4 : lvl > 50 ? 3 : lvl > 25 ? 2 : 1;
+          id(was_on) = id(strip).remote_values.is_on();
+          id(was_brightness) = id(strip).remote_values.get_brightness();
+      - light.turn_off:
+          id: strip
+          transition_length: 0s
+      - delay: 300ms
+      - repeat:
+          count: !lambda return id(flashes);
+          then:
+            - light.turn_on:
+                id: strip
+                brightness: 30%
+                transition_length: 0s
+            - delay: 200ms
+            - light.turn_off:
+                id: strip
+                transition_length: 0s
+            - delay: 300ms
+      - if:
+          condition:
+            lambda: return id(was_on);
+          then:
+            - light.turn_on:
+                id: strip
+                brightness: !lambda return id(was_brightness);
+  - id: idle_timer
+    mode: restart
+    then:
+      - delay: ${idle_off}
+      - script.execute: go_to_sleep
+  - id: check_in
+    mode: single
+    then:
+      - script.execute: read_sensors
+      - if:
+          condition:
+            # powered up or reset, not woken from sleep: stay up for a while, so it can be added to Home Assistant
+            lambda: return esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_UNDEFINED;
+          then:
+            - delay: 5min
+      - wait_until:
+          condition:
+            api.connected:
+          timeout: 40s
+      - script.execute: read_sensors
+      - delay: ${report_for}
+      - script.execute: go_to_sleep
+  - id: go_to_sleep
+    mode: single
+    then:
+      - if:
+          condition:
+            or:
+              - switch.is_on: stay_reachable
+              - light.is_on: strip
+              - binary_sensor.is_on: the_button
+          then:
+            - logger.log: "Staying awake"
+          else:
+            - deep_sleep.enter: sleeper    # deep_sleep.prevent wouldn't stop this, so the check is here

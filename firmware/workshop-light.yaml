@@ -1,0 +1,23 @@
+# Portable workshop light (hardware/workshop-light): a battery work light with one button, asleep while it's off.
+# Thread only, as an end device. The button works with no network; Home Assistant needs a Thread border router in
+# reach: a Gloam spotlight set up as one, or one you have.
+#
+# Set up for the run-time planner's default: five 140 mm rows of 14 W/m 24 V COB strip (9.8 W) on a heat sink of
+# about 3 K/W, three 18650s in series. Put the planner's substitutions in for yours.
+#
+# The first time, flash it over USB (esphome run workshop-light.yaml) with the lid off: after a power-up it stays
+# awake for 5 minutes, so Home Assistant can find it. After that, turn on Stay reachable in Home Assistant before an
+# update over the air.
+
+substitutions:
+  name: workshop-light
+  friendly_name: Workshop Light
+  api_key: !secret workshop_light_api_key
+  max_power: "100%"
+  hot_c: "60"
+  cut_c: "75"
+
+packages:
+  base: !include packages/base.yaml
+  network: !include packages/thread.yaml
+  workshop: !include packages/workshop.yaml

@@ -1,0 +1,21 @@
+# Hardscape light (hardware/hardscape-light): strip under a garden wall's cap in two zones, from the eave lights' box
+# with the V2 board (power and logic only) and two MOSFET modules. Thread only; switch the network package to
+# border_router.yaml if it's out of the mesh's reach.
+#
+# Set up for the wall planner's default: 2.0 m and 1.2 m of 10 W/m 12 V COB strip, an LPV-60-12. Put the planner's
+# substitutions in for yours, and your latitude and longitude: they set the time of sunset.
+
+substitutions:
+  name: hardscape-light
+  friendly_name: Hardscape Light
+  api_key: !secret hardscape_light_api_key
+  zone_1_max: "100%"
+  zone_2_max: "100%"
+  evening: "60"
+  latitude: "45.0°"
+  longitude: "0.0°"
+
+packages:
+  base: !include packages/base.yaml
+  network: !include packages/thread.yaml
+  hardscape: !include packages/hardscape.yaml

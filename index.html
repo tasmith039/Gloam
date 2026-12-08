@@ -177,6 +177,18 @@ const PROJECTS = [
       { id: "planner", name: "Solar planner", kind: "tool", path: "hardware/solar-stake/out/solar_planner.html" },
       { id: "guide", name: "Build guide", kind: "guide", path: "hardware/solar-stake/out/solar_build_guide.html" },
     ] },
+  { id: "workshop-light", name: "Portable workshop light", about: "A high-CRI work light on a 3S pack: a button runs it off the network, Home Assistant when in range.",
+    pages: [
+      { id: "model", name: "3D model", kind: "model", path: "hardware/workshop-light/out/workshop_light_viewer.html" },
+      { id: "planner", name: "Run-time planner", kind: "tool", path: "hardware/workshop-light/out/runtime_planner.html" },
+      { id: "guide", name: "Build guide", kind: "guide", path: "hardware/workshop-light/out/workshop_build_guide.html" },
+    ] },
+  { id: "hardscape-light", name: "Hardscape light", about: "Strip under a garden wall's cap in two zones, fading up at dusk and off at a set time.",
+    pages: [
+      { id: "model", name: "3D model", kind: "model", path: "hardware/hardscape-light/out/hardscape_light_viewer.html" },
+      { id: "planner", name: "Wall planner", kind: "tool", path: "hardware/hardscape-light/out/wall_planner.html" },
+      { id: "guide", name: "Build guide", kind: "guide", path: "hardware/hardscape-light/out/hardscape_build_guide.html" },
+    ] },
 ];
 
 const FROM_DISK = location.protocol === "file:";

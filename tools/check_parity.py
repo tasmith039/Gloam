@@ -22,6 +22,12 @@ What's covered:
   sun_elev() against the viewer's elev(); stake_step() against stake::step() in firmware/packages/solar_stake.h,
   compiled, over a spread of states and readings; the package's default substitutions against the model's constants.
 
+- workshop light: run_plan() against the planner's plan() over a spread of brightnesses, rooms, strips, cells and heat
+  sinks; brightness_cap() against workshop::cap() in firmware/packages/workshop.h, compiled, over a spread of
+  temperatures, cell voltages and settings; the package's default substitutions against the model's constants.
+- hardscape light: run_plan() against the planner's plan() over a spread of zones, strips, leads and brightnesses;
+  the firmware's default substitutions against the model's.
+
 Not covered: the house numbers' sign designer (its layout rules are in designer_template.html) and the eave lights'
 run planner (its sums are only in JavaScript).
 """
@@ -285,7 +291,7 @@ def substitutions(path):
         if inside:
             if line.strip() and not line.startswith(" "):
                 break
-            m = re.match(r"^\s+([a-z_]+):\s*\"?([^\"#]*?)\"?\s*(#.*)?$", line)
+            m = re.match(r"^\s+([a-z0-9_]+):\s*\"?([^\"#]*?)\"?\s*(#.*)?$", line)
             if m:
                 out[m.group(1)] = m.group(2).strip()
     return out
@@ -551,8 +557,130 @@ def solar():
         problem("firmware step(): the stand-in didn't answer every case")
 
 
+# ================================================================= the portable workshop light
+WORKSHOP_CPP = r"""
+#include <cmath>
+#include <cstdio>
+#include "workshop.h"
+int main() {
+  float t, v, hot, cut, floor_, low, low_cap, empty;
+  while (scanf("%f %f %f %f %f %f %f %f", &t, &v, &hot, &cut, &floor_, &low, &low_cap, &empty) == 8) {
+    const workshop::Settings k{hot, cut, floor_, low, low_cap, empty};
+    printf("%.6f\n", workshop::cap(t < -999 ? NAN : t, v < -999 ? NAN : v, k));
+  }
+}
+"""
+
+
+def workshop():
+    print("workshop light")
+    ws = load_model("workshop-light", "workshop_light")
+
+    # the planner's sums
+    planner = page("workshop-light", "runtime_planner.html")
+    plan_js = js_json(planner, "PLAN")
+    prelude = "\n".join([f"const PLAN = {json.dumps(plan_js)};", js_const(planner, "DEF"), js_function(planner, "heatCap"),
+                         js_function(planner, "steady"), js_function(planner, "plan")])
+    cases = [(b, amb, wpm, mah, rth) for b in (0.1, 0.5, 1.0) for amb in (10.0, 25.0, 40.0) for wpm in (8.0, 14.0, 24.0)
+             for mah in (2500.0, 3500.0) for rth in (1.5, 3.0, 6.0)]
+    progs = [f"{prelude}\nconst S = Object.assign(structuredClone(DEF), {{ ambient: {amb}, wpm: {wpm}, mah: {mah}, "
+             f"rth: {rth} }});\nconst __result = plan({b});" for b, amb, wpm, mah, rth in cases]
+    names = {"w_full": "wFull", "max_power": "maxPower", "b": "b", "b_eff": "bEff", "light_w": "lightW", "lumens": "lumens",
+             "lux_1m": "lux1m", "pack_w": "packW", "pack_wh": "packWh", "run_h": "runH", "temp": "temp",
+             "temp_raw": "tempRaw", "peak_a": "peakA", "sleep_ua": "sleepUa", "standby_mah": "standbyMah",
+             "standby_days": "standbyDays", "reach_mah": "reachMah", "reach_days": "reachDays", "charge_h": "chargeH"}
+    for (b, amb, wpm, mah, rth), g in zip(cases, run_js(progs)):
+        if g is None:
+            continue
+        py = ws.run_plan(b, amb, wpm, mah, rth)
+        compare(f"planner plan(), {b:.0%} at {amb:g} °C, {wpm:g} W/m, {mah:g} mAh, {rth:g} K/W",
+                {names[k]: v for k, v in py.items()}, g, rel=1e-6)
+
+    # the firmware's defaults
+    yaml_path = os.path.join(ROOT, "firmware", "packages", "workshop.yaml")
+    subs = substitutions(yaml_path)
+    subs.update(substitutions(os.path.join(ROOT, "firmware", "workshop-light.yaml")))
+    k = ws.settings()
+    want = {"hot_c": k["hot_c"], "cut_c": k["cut_c"], "hot_floor": k["hot_floor"], "low_v": k["low_v"],
+            "low_cap": k["low_cap"], "empty_v": k["empty_v"], "cells": ws.CELLS,
+            "pack_ratio": sum(ws.BATT_DIV) / ws.BATT_DIV[1]}
+    for name, py in want.items():
+        if name not in subs:
+            problem(f"firmware: no {name} substitution")
+        elif not math.isclose(float(subs[name]), py, rel_tol=1e-3):
+            problem(f"firmware: {name} is {subs[name]}, the model's is {py:g}")
+
+    # the firmware's cap() against brightness_cap()
+    cxx = shutil.which("clang++") or shutil.which("g++")
+    if not cxx:
+        problem("no C++ compiler on the PATH: the workshop light's cap() wasn't checked")
+        return
+    settings = [ws.settings(), ws.settings(hot_c=50.0, cut_c=70.0, hot_floor=0.1), ws.settings(low_v=3.4, low_cap=0.5)]
+    temps = [None, -10.0, 25.0, 59.9, 60.0, 60.1, 67.5, 74.9, 75.0, 90.0]
+    volts = [None, 2.9, 3.05, 3.06, 3.29, 3.3, 3.31, 4.2]
+    rows = [(t, v, kk) for kk in settings for t in temps for v in volts]
+    with tempfile.TemporaryDirectory() as tmp:
+        cpp, exe = os.path.join(tmp, "workshop.cpp"), os.path.join(tmp, "workshop")
+        with open(cpp, "w") as fh:
+            fh.write(WORKSHOP_CPP)
+        r = subprocess.run([cxx, "-std=c++17", "-O1", "-I", os.path.dirname(yaml_path), "-o", exe, cpp],
+                           capture_output=True, text=True)
+        if r.returncode:
+            problem("firmware: workshop.h didn't compile in the check's stand-in:\n" + r.stderr[:2000])
+            return
+        lines = [f"{-1000 if t is None else t!r} {-1000 if v is None else v!r} {kk['hot_c']} {kk['cut_c']} {kk['hot_floor']} "
+                 f"{kk['low_v']} {kk['low_cap']} {kk['empty_v']}" for t, v, kk in rows]
+        out = subprocess.run([exe], input="\n".join(lines) + "\n", capture_output=True, text=True, check=True).stdout
+    got = out.split()
+    bad = 0
+    for (t, v, kk), g in zip(rows, got):
+        want_c = ws.brightness_cap(t, v, kk)
+        if not math.isclose(float(g), want_c, abs_tol=2e-5):
+            bad += 1
+            if bad <= 4:
+                problem(f"firmware cap(): at {t} °C and {v} V a cell it gives {g}, the Python {want_c:.6f}")
+    if bad > 4:
+        problem(f"firmware cap(): and {bad - 4} more of {len(rows)}")
+    if len(got) != len(rows):
+        problem("firmware cap(): the stand-in didn't answer every case")
+
+
+# ================================================================= the hardscape light
+def hardscape():
+    print("hardscape light")
+    hs = load_model("hardscape-light", "hardscape_light")
+    planner = page("hardscape-light", "wall_planner.html")
+    plan_js = js_json(planner, "PLAN")
+    prelude = "\n".join([f"const PLAN = {json.dumps(plan_js)};", js_function(planner, "zonePlan"), js_function(planner, "plan")])
+    zone_sets = [[(2.0, 2.3, False), (1.2, 5.0, False)], [(5.0, 10.0, False), (0.3, 0.0, True)],
+                 [(4.0, 3.0, True), (8.0, 20.0, False)], [(0.5, 1.0, False), (3.0, 0.5, True)]]
+    cases = [(zs, wpm, awg, rail, lmw, b) for zs in zone_sets for wpm in (6.0, 10.0, 14.4) for awg in ("18", "14")
+             for rail in (0.0, 0.12, 0.3) for lmw in (100.0,) for b in (0.6, 1.0)]
+    progs = []
+    for zs, wpm, awg, rail, lmw, b in cases:
+        zones = json.dumps([{"length": L, "feed": f, "both": both} for L, f, both in zs])
+        progs.append(f"{prelude}\nconst __result = plan({zones}, {wpm}, {json.dumps(awg)}, {rail}, {lmw}, {b});")
+    for (zs, wpm, awg, rail, lmw, b), g in zip(cases, run_js(progs)):
+        if g is None:
+            continue
+        py = hs.run_plan(zs, wpm, awg, rail, lmw, b)
+        compare(f"planner plan(), {zs}, {wpm:g} W/m, {awg} AWG, rails {rail:g} Ω/m, at {b:.0%}", py, g, rel=1e-6)
+
+    # the firmware's defaults
+    subs = substitutions(os.path.join(ROOT, "firmware", "packages", "hardscape.yaml"))
+    subs.update(substitutions(os.path.join(ROOT, "firmware", "hardscape-light.yaml")))
+    pl = hs.run_plan()
+    want = {"evening": hs.BRIGHT * 100, "zone_1_max": pl["zones"][0]["max_power"] * 100,
+            "zone_2_max": pl["zones"][1]["max_power"] * 100}
+    for name, py in want.items():
+        if name not in subs:
+            problem(f"firmware: no {name} substitution")
+        elif not math.isclose(float(subs[name].rstrip("%")), py, rel_tol=1e-3):
+            problem(f"firmware: {name} is {subs[name]}, the model's is {py:g}")
+
+
 def main():
-    for check in (parking, grow, closet, solar):
+    for check in (parking, grow, closet, solar, workshop, hardscape):
         try:
             check()
         except Exception as e:                            # a page or a model changed shape: say so, carry on

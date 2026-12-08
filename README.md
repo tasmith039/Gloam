@@ -21,6 +21,8 @@ number as a starting point and check it against your own parts.
 | **Closet light** | Indoors, on one 18650 cell: a bar of warm-white strip under a shelf that fades on when the door opens, from a magnetic contact that wakes the XIAO out of deep sleep. A charge lasts months and tops up over USB-C. With a battery planner and a build guide. | Concept; sliced, nothing printed | [`hardware/closet-light`](hardware/closet-light/README.md) |
 | **Garage parking guide** | A light bar on the garage's front wall that goes green, amber, then red as the car nears its stop, from an ultrasonic sensor at bumper height. The bar fills in towards the middle as the car closes in, and goes dark once it's parked. A button saves the stop. With a planner for the bar's height and a build guide. | Concept; sliced, nothing printed | [`hardware/parking-guide`](hardware/parking-guide/README.md) |
 | **Solar path stake** | A path light with no cable to bury: a small panel on its lid charges one 18650, and at dusk six warm-white LEDs glow under its hood while the XIAO sleeps with the light's pin held on. The panel is its dusk sensor. With a solar planner for your winter sun and a build guide. | Concept; sliced, nothing printed | [`hardware/solar-stake`](hardware/solar-stake/README.md) |
+| **Portable workshop light** | A battery work light for the bench, the car or the loft: high-CRI COB strip on a finned heat sink, in a head that tilts over a base of three 18650 cells. One button runs it with no network; in reach of Thread, Home Assistant sees the light, the battery and the heat. It dims itself when hot or low, charges from USB-C, and sticks to steel or screws onto a tripod. With a run-time planner and a build guide. | Concept; sliced, nothing printed | [`hardware/workshop-light`](hardware/workshop-light/README.md) |
+| **Hardscape light** | A line of warm light under the cap of a garden wall: 12 V COB strip in an aluminium channel on printed clips, each wall a dimmable zone. The eave lights' box on the back of the wall holds the V2 board and the zones' MOSFETs, and keeps an evening schedule on its own clock: on after sunset, off at a set time. With a wall planner for the voltage drop and a build guide. | Concept; sliced, nothing printed | [`hardware/hardscape-light`](hardware/hardscape-light/README.md) |
 
 [`hardware/common`](hardware/common/printfile.py) holds the print-file writer every model uses.
 
@@ -66,6 +68,8 @@ loads its models with `fetch`).
 | Closet light | [3D model](hardware/closet-light/out/closet_light_viewer.html), [battery planner](hardware/closet-light/out/battery_planner.html), [build guide](hardware/closet-light/out/closet_build_guide.html) |
 | Garage parking guide | [3D model](hardware/parking-guide/out/parking_guide_viewer.html), [planner](hardware/parking-guide/out/parking_planner.html), [build guide](hardware/parking-guide/out/parking_build_guide.html) |
 | Solar path stake | [3D model](hardware/solar-stake/out/solar_stake_viewer.html), [solar planner](hardware/solar-stake/out/solar_planner.html), [build guide](hardware/solar-stake/out/solar_build_guide.html) |
+| Portable workshop light | [3D model](hardware/workshop-light/out/workshop_light_viewer.html), [run-time planner](hardware/workshop-light/out/runtime_planner.html), [build guide](hardware/workshop-light/out/workshop_build_guide.html) |
+| Hardscape light | [3D model](hardware/hardscape-light/out/hardscape_light_viewer.html), [wall planner](hardware/hardscape-light/out/wall_planner.html), [build guide](hardware/hardscape-light/out/hardscape_build_guide.html) |
 
 ## Getting started
 
@@ -108,6 +112,8 @@ hardware/
   closet-light/      battery body, lid, far clip, battery planner, build guide, BOM
   parking-guide/     box, lid, sensor pod, far clip, planner, build guide, BOM
   solar-stake/       tub, lid, hood, post, spike, solar planner, build guide, BOM
+  workshop-light/    base, head, arms, lid, hook, run-time planner, build guide, BOM
+  hardscape-light/   channel clips, lead clips, box and bridge, wall planner, build guide, BOM
 docs/ideas.md        light types and pages worth adding
 index.html           the hub: every page in one window
 tools/               thread-dataset.mjs: a new Thread network dataset for a Gloam border router;
@@ -131,5 +137,5 @@ warranty: you build and install them at your own risk.
   cap against real heat, and rain- and soak-test the seals.
 - **Firmware:** prebuilt releases with a browser installer, group control on the mesh itself, and a look at Matter
   over Thread so Apple Home, Google Home and SmartThings can use the lights.
-- **More lights:** a battery workshop light is next, then path lights, a motion flood, post caps and more: see
+- **More lights:** path lights, a motion flood, post caps and more: see
   [docs/ideas.md](docs/ideas.md).

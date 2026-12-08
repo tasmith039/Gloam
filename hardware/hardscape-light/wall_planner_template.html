@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hardscape Light · Wall Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root {
+  --bg: #f1eee8; --panel: #faf8f4; --fg: #1f1c18; --muted: #645d54; --line: #dcd6cc; --chip: #e8e3da;
+  --accent: #5f7330; --accent-ink: #fff; --ok: #2f7d4f; --warn: #b7791f; --bad: #b3261e; --feed: #2f6fb3;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #b5cc7a; --accent-ink: #141a08; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #b5cc7a; --accent-ink: #141a08; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font-body); }
+.wrap { display: grid; grid-template-columns: 360px minmax(0, 1fr); min-height: 100vh; }
+aside { background: var(--panel); border-right: 1px solid var(--line); padding: 24px 22px 40px; display: grid; gap: 18px; align-content: start; }
+main { padding: 26px 28px 60px; display: grid; gap: 22px; align-content: start; min-width: 0; }
+.eyebrow { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font: 600 28px/1.1 var(--font-display); letter-spacing: -0.01em; }
+h2 { margin: 0 0 10px; font: 600 16px/1.2 var(--font-display); }
+h3 { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { margin: 8px 0 0; color: var(--muted); }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
+legend { padding: 0; margin-bottom: 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+label.f { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 10px; align-items: center; font-size: 13px; }
+label.f small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+input, select { font: 400 13px var(--font-mono); padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 100%; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.runs { display: grid; gap: 6px; }
+.run { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; align-items: center; }
+.run select { grid-column: 1 / 4; }
+.runs .hd { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; font-size: 11px; color: var(--muted); }
+.run + .run { border-top: 1px dashed var(--line); padding-top: 6px; }
+button { font: 500 13px/1 var(--font-body); padding: 8px 11px; border-radius: 7px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); cursor: pointer; }
+button.x { padding: 6px 0; width: 28px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.card .k { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.card .v { font: 600 24px/1.15 var(--font-display); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.card .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+section.ctl { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 14px; min-width: 0; }
+.ctl-h { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.ctl-h h2 { margin: 0; }
+.pill { font: 500 12px/1 var(--font-mono); padding: 5px 8px; border-radius: 999px; background: var(--chip); color: var(--fg); }
+.pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+svg.strip { width: 100%; height: auto; display: block; }
+svg .axis { stroke: var(--line); }
+svg .chain { stroke: var(--fg); stroke-width: 2; }
+svg .run-b { stroke: var(--muted); stroke-dasharray: 3 3; }
+svg .lbl { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg .lbl.f { fill: var(--feed); }
+svg .volt { fill: none; stroke: var(--accent); stroke-width: 2; }
+svg .lim { stroke: var(--bad); stroke-dasharray: 5 4; }
+svg .feed { fill: var(--feed); }
+svg .feedline { stroke: var(--feed); stroke-width: 1.5; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { font: 500 11px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+td.n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.warns { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.warns li.bad::marker { color: var(--bad); } .warns li.warn::marker { color: var(--warn); } .warns li.ok::marker { color: var(--ok); }
+pre { margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--chip); font: 400 12.5px/1.5 var(--font-mono); overflow-x: auto; }
+.copy { float: right; margin: -4px 0 6px 8px; }
+.note { font-size: 12.5px; color: var(--muted); margin: 0; }
+.links a { color: var(--accent); }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); } main { padding: 20px 16px 50px; } }
+</style>
+<style>
+.zone { display: grid; gap: 8px; padding: 10px 0; border-top: 1px dashed var(--line); }
+.zone:first-of-type { border-top: 0; padding-top: 0; }
+.zone h3 { margin: 0; font: 600 13px/1.2 var(--font-body); }
+.chk { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+svg.drop { width: 100%; height: auto; display: block; }
+svg.drop .grid { stroke: var(--line); }
+svg.drop .ax { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg.drop .ln { fill: none; stroke: var(--accent); stroke-width: 2.2; }
+svg.drop .ln2 { fill: none; stroke: var(--feed); stroke-width: 2.2; }
+svg.drop .knee { stroke: var(--bad); stroke-dasharray: 5 4; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.scroll { overflow-x: auto; }
+.yaml-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside>
+    <header>
+      <p class="eyebrow">Gloam · hardscape light</p>
+      <h1>Wall planner</h1>
+      <p class="lede">Put in each zone's strip and its lead. It works out the watts and amps, how much dimmer the far end is, the lumens, a fuse a zone, the supply, and the ESPHome settings. It updates as you type.</p>
+      <p class="note links"><a href="__VIEWER_URL__" target="_blank" rel="noopener">3D model</a> · <a href="__GUIDE_URL__" target="_blank" rel="noopener">Build guide</a></p>
+    </header>
+
+    <fieldset>
+      <legend>The zones</legend>
+      <div id="zoneRows"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>The strip</legend>
+      <label class="f">Strip<select id="strip"></select></label>
+      <label class="f"><span>Watts per metre<small>its rating at 12 V</small></span><input id="wpm" type="number" step="0.5" min="1"></label>
+      <label class="f"><span>Lumens per watt<small>from its datasheet</small></span><input id="lmw" type="number" step="5" min="20"></label>
+      <label class="f"><span>Its rails, Ω a metre<small>there and back; 0.12 is typical</small></span><input id="rail" type="number" step="0.01" min="0"></label>
+      <label class="f"><span>Evening brightness, %</span><input id="bright" type="number" step="5" min="5" max="100"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The leads</legend>
+      <label class="f"><span>Cable<small>2-core, the same for every zone</small></span><select id="awg"></select></label>
+    </fieldset>
+    <div style="display:flex;gap:8px"><button id="reset" type="button">Reset</button></div>
+  </aside>
+
+  <main>
+    <div class="cards" id="cards"></div>
+
+    <section class="ctl">
+      <div class="ctl-h"><h2>Along each zone</h2><span class="pill" id="dropPill"></span></div>
+      <svg class="drop" id="dropChart" viewBox="0 0 900 300" role="img" aria-label="The voltage along each zone at full brightness"></svg>
+      <div class="legend" id="dropLegend"></div>
+      <p class="note">The voltage on the strip at full brightness, from the end the lead joins to the far end. Under the dashed line, a 12 V strip barely lights.</p>
+    </section>
+
+    <section class="ctl">
+      <h2>Each zone</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Zone</th><th class="n">Strip</th><th class="n">At full</th><th class="n">Lead</th><th class="n">Near end</th><th class="n">Dimmest</th><th class="n">Far end</th><th class="n">lm a metre</th><th class="n">Fuse</th></tr></thead>
+        <tbody id="zoneTable"></tbody>
+      </table></div>
+    </section>
+
+    <section class="ctl">
+      <h2>Checks</h2>
+      <ul class="warns" id="warns"></ul>
+    </section>
+
+    <section class="ctl">
+      <div class="yaml-h"><h2>ESPHome</h2><button id="copy" class="copy" type="button">Copy</button></div>
+      <p class="note">Put these in the <code>substitutions:</code> of <code>firmware/hardscape-light.yaml</code>.</p>
+      <pre id="yaml"></pre>
+    </section>
+
+    <section class="ctl">
+      <h2>How it works it out</h2>
+      <ul class="warns">
+        <li>A zone's watts are its watts per metre × its length, and its amps are those ÷ 12 V. The fuse is the next size up from 1.25 × its amps.</li>
+        <li>The lead loses its amps × the cable's resistance there and back × its length. That's the voltage at the end the lead joins.</li>
+        <li>Along the strip, its own copper rails lose more: fed at one end, the far end is down by its amps × the rails' resistance × its length ÷ 2. Fed at both ends (a second pair of the same cable along the run to the far end), the dimmest point is near the middle and loses a quarter of that.</li>
+        <li>A 12 V strip's LEDs and resistors barely light under about 9 V, so its brightness goes roughly with the voltage over 9 V. The far end's share is that at the dimmest point ÷ that at the near end.</li>
+        <li>The supply is the smallest Mean Well LPV that carries every zone at full, and the board, at 80 % or less.</li>
+        <li>Each MOSFET module is kept to 5 A. A zone over that is capped in the firmware.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script>
+const PLAN = /*PLANNER_JSON*/null;
+const $ = (id) => document.getElementById(id);
+const KEY = 'hardscape-planner-v1';
+const DEF = {
+  zones: PLAN.zones.map((z) => ({ length: z.length, feed: z.feed, both: z.both })),
+  strip: PLAN.strips[0].key, wpm: PLAN.strips[0].wpm, lmw: PLAN.strips[0].lmw, rail: PLAN.rail,
+  bright: Math.round(PLAN.bright * 100), awg: PLAN.feed_awg,
+};
+let S;
+try { S = Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = structuredClone(DEF); }
+if (!Array.isArray(S.zones) || S.zones.length !== DEF.zones.length) S.zones = structuredClone(DEF.zones);
+
+for (const s of PLAN.strips) $('strip').add(new Option(s.label, s.key));
+for (const a of Object.keys(PLAN.awg)) $('awg').add(new Option(`${a} AWG (${({ 20: '0.5', 18: '0.75', 16: '1.5', 14: '2.5', 12: '4' })[a] || '?'} mm²)`, a));
+PLAN.zones.forEach((z, i) => {
+  const d = document.createElement('div');
+  d.className = 'zone';
+  d.innerHTML = `<h3></h3>
+    <label class="f"><span>Strip, m</span><input type="number" step="0.1" min="0.1" max="10" id="len${i}"></label>
+    <label class="f"><span>Lead, m<small>from the box to the strip's end</small></span><input type="number" step="0.5" min="0" max="50" id="feed${i}"></label>
+    <label class="chk"><input type="checkbox" id="both${i}"> Fed at both ends</label>`;
+  d.querySelector('h3').textContent = `${z.name}, on ${PLAN.pins['zone' + (i + 1)]}`;
+  $('zoneRows').append(d);
+  $(`len${i}`).addEventListener('input', (e) => { S.zones[i].length = parseFloat(e.target.value) || 0; update(); });
+  $(`feed${i}`).addEventListener('input', (e) => { S.zones[i].feed = parseFloat(e.target.value) || 0; update(); });
+  $(`both${i}`).addEventListener('change', (e) => { S.zones[i].both = e.target.checked; update(); });
+});
+const FIELDS = ['strip', 'wpm', 'lmw', 'rail', 'bright', 'awg'];
+function fill() {
+  for (const f of FIELDS) $(f).value = S[f];
+  S.zones.forEach((z, i) => { $(`len${i}`).value = z.length; $(`feed${i}`).value = z.feed; $(`both${i}`).checked = z.both; });
+}
+for (const f of FIELDS) $(f).addEventListener('input', () => {
+  const el = $(f);
+  S[f] = el.type === 'number' ? parseFloat(el.value) : el.value;
+  if (f === 'strip') { const s = PLAN.strips.find((x) => x.key === S.strip); S.wpm = s.wpm; S.lmw = s.lmw; $('wpm').value = s.wpm; $('lmw').value = s.lmw; }
+  update();
+});
+$('reset').addEventListener('click', () => { S = structuredClone(DEF); fill(); update(); });
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('yaml').textContent); $('copy').textContent = 'Copied'; }
+  catch { $('copy').textContent = 'Select and copy'; }
+  setTimeout(() => { $('copy').textContent = 'Copy'; }, 1400);
+});
+
+// ---------- the sums: the same as hardscape_light.py's zone_plan() and run_plan() ----------
+function zonePlan(lengthM, feedLen, both, wpm, awg, rail, lmw, bright) {
+  const w = wpm * lengthM;
+  const amps = w / PLAN.strip_v;
+  const rf = 2 * PLAN.awg[awg];
+  const vNear = PLAN.strip_v - amps * rf * feedLen;
+  let vMin;
+  if (both) {
+    const vFar = vNear - amps / 2 * rf * lengthM;
+    vMin = Math.min(vNear, vFar) - amps * rail * lengthM / 8;
+  } else {
+    vMin = vNear - amps * rail * lengthM / 2;
+  }
+  const head = Math.max(vNear - PLAN.knee_v, 1e-6);
+  const even = Math.max(0, Math.min(1, (vMin - PLAN.knee_v) / head));
+  const out = Math.max(0, Math.min(1, ((vNear + vMin) / 2 - PLAN.knee_v) / (PLAN.strip_v - PLAN.knee_v)));
+  const lumens = w * lmw * out;
+  const fuse = PLAN.fuses.find((f) => f >= amps * PLAN.fuse_margin) ?? PLAN.fuses[PLAN.fuses.length - 1];
+  const maxPower = amps <= PLAN.module_a ? 1 : PLAN.module_a / amps;
+  return { w, amps, v_near: vNear, v_min: vMin, even, out, lumens, lm_m: lumens * bright / Math.max(lengthM, 1e-6), fuse, max_power: maxPower };
+}
+function plan(zones, wpm, awg, rail, lmw, bright) {
+  const zs = zones.map((z) => zonePlan(z.length, z.feed, z.both, wpm, awg, rail, lmw, bright));
+  const total = zs.reduce((a, z) => a + z.w, 0) + PLAN.board_w;
+  const pick = PLAN.supplies.find((s) => total <= s.w * PLAN.supply_load) || null;
+  const last = PLAN.supplies[PLAN.supplies.length - 1];
+  const name = pick ? pick.name : `${last.name} (too small)`;
+  const sw = pick ? pick.w : last.w;
+  return { zones: zs, total_w: total, supply: name, supply_w: sw, load: total / sw, fits: pick !== null,
+           evening_w: zs.reduce((a, z) => a + z.w, 0) * bright + PLAN.board_w };
+}
+
+// ---------- drawing ----------
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text != null) e.textContent = text;
+  return e;
+}
+function card(k, v, s) {
+  const d = document.createElement('div');
+  d.className = 'card';
+  d.innerHTML = '<div class="k"></div><div class="v"></div><div class="s"></div>';
+  d.querySelector('.k').textContent = k; d.querySelector('.v').textContent = v; d.querySelector('.s').textContent = s;
+  return d;
+}
+// the voltage along a zone: x from 0 (the lead's end) to 1 (the far end)
+function profile(z, zp, rail, awg) {
+  const L = z.length, I = zp.amps, rf = 2 * PLAN.awg[awg];
+  const pts = [];
+  for (let i = 0; i <= 40; i++) {
+    const u = i / 40, x = u * L;
+    let v;
+    if (!z.both) {
+      v = zp.v_near - I * rail * (x - x * x / (2 * L));
+    } else {
+      const vFar = zp.v_near - I / 2 * rf * L;
+      const lin = zp.v_near + (vFar - zp.v_near) * u;
+      v = lin - I * rail * (x * (L - x)) / (2 * L);
+    }
+    pts.push([u, v]);
+  }
+  return pts;
+}
+function drawDrop(r) {
+  const svg = $('dropChart');
+  svg.replaceChildren();
+  const W = 900, H = 300, L = 60, R = 20, T = 16, B = 34;
+  const vLo = 8.5, vHi = 12.2;
+  const X = (u) => L + u * (W - L - R);
+  const Y = (v) => T + (vHi - Math.max(vLo, Math.min(vHi, v))) / (vHi - vLo) * (H - T - B);
+  for (let v = 9; v <= 12; v += 0.5) {
+    svg.append(el('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: 'grid' }));
+    svg.append(el('text', { x: L - 8, y: Y(v) + 4, 'text-anchor': 'end', class: 'ax' }, `${v.toFixed(1)} V`));
+  }
+  svg.append(el('line', { x1: L, x2: W - R, y1: Y(PLAN.knee_v), y2: Y(PLAN.knee_v), class: 'knee' }));
+  svg.append(el('text', { x: L, y: H - 10, class: 'ax' }, 'the lead’s end'));
+  svg.append(el('text', { x: W - R, y: H - 10, 'text-anchor': 'end', class: 'ax' }, 'the far end'));
+  const leg = $('dropLegend');
+  leg.replaceChildren();
+  r.zones.forEach((zp, i) => {
+    const pts = profile(S.zones[i], zp, S.rail, S.awg);
+    svg.append(el('path', { d: pts.map(([u, v], k) => `${k ? 'L' : 'M'}${X(u).toFixed(1)},${Y(v).toFixed(1)}`).join(''), class: i ? 'ln2' : 'ln' }));
+    const s = document.createElement('span');
+    s.innerHTML = `<i style="background:var(${i ? '--feed' : '--accent'})"></i>`;
+    s.append(`Zone ${i + 1}: ${zp.v_near.toFixed(2)} V to ${zp.v_min.toFixed(2)} V`);
+    leg.append(s);
+  });
+}
+
+function update() {
+  localStorage.setItem(KEY, JSON.stringify(S));
+  const b = S.bright / 100;
+  const r = plan(S.zones, S.wpm, S.awg, S.rail, S.lmw, b);
+  const worst = Math.min(...r.zones.map((z) => z.even));
+  const cards = $('cards');
+  cards.replaceChildren(
+    card('At full', `${r.total_w.toFixed(0)} W`, `${(r.total_w / PLAN.strip_v).toFixed(1)} A at 12 V, the board included`),
+    card('Of an evening', `${r.evening_w.toFixed(0)} W`, `at ${S.bright} %`),
+    card('The supply', r.supply.replace(' (too small)', ''), r.fits ? `loaded to ${(r.load * 100).toFixed(0)} %` : 'too small: split the zones'),
+    card('Evenness', `${(worst * 100).toFixed(0)} %`, 'the worst far end, of its near end'),
+    ...r.zones.map((z, i) => card(`Zone ${i + 1}`, `≈${Math.round(z.lm_m)} lm/m`, `${z.w.toFixed(0)} W at full · a ${z.fuse} A fuse`)),
+  );
+  $('dropPill').textContent = worst >= PLAN.even_min ? 'Even enough' : 'Dimmer at the far end';
+  $('dropPill').className = `pill ${worst >= PLAN.even_min ? 'ok' : 'warn'}`;
+  drawDrop(r);
+  const tb = $('zoneTable');
+  tb.replaceChildren();
+  r.zones.forEach((z, i) => {
+    const tr = document.createElement('tr');
+    const zz = S.zones[i];
+    const cells = [`Zone ${i + 1}${zz.both ? ', both ends' : ''}`, `${zz.length.toFixed(1)} m`, `${z.w.toFixed(1)} W · ${z.amps.toFixed(2)} A`,
+      `${zz.feed.toFixed(1)} m`, `${z.v_near.toFixed(2)} V`, `${z.v_min.toFixed(2)} V`, `${(z.even * 100).toFixed(0)} %`,
+      `${Math.round(z.lm_m)}`, `${z.fuse} A`];
+    cells.forEach((c, k) => { const td = document.createElement('td'); if (k) td.className = 'n'; td.textContent = c; tr.append(td); });
+    tb.append(tr);
+  });
+  const warns = [];
+  r.zones.forEach((z, i) => {
+    if (z.even < PLAN.even_min) warns.push(['warn', `Zone ${i + 1}'s far end is at ${(z.even * 100).toFixed(0)} % of its near end. Feed it at both ends, or use a heavier lead.`]);
+    if (z.amps > PLAN.module_a) warns.push(['bad', `Zone ${i + 1} takes ${z.amps.toFixed(1)} A, over the module's ${PLAN.module_a} A. The firmware caps it at ${(z.max_power * 100).toFixed(0)} %; better, split it into two zones.`]);
+    if (z.v_min < PLAN.knee_v + 0.5) warns.push(['bad', `Zone ${i + 1} gets down to ${z.v_min.toFixed(2)} V: its far end will barely light.`]);
+  });
+  if (!r.fits) warns.push(['bad', `${r.total_w.toFixed(0)} W is more than an LPV-150-12 should carry. Use a second supply and box.`]);
+  if (S.awg === '16' || S.awg === '14' || S.awg === '12') warns.push(['warn', `${S.awg} AWG round cable is thicker than the 1/4 in glands take (about 6.5 mm). Use a 3/8 in gland, or join a short thinner tail in a gel-filled connector.`]);
+  if (!warns.length) warns.push(['ok', 'Every zone is even to within 15 %, each module is under its 5 A, and the supply has room.']);
+  $('warns').replaceChildren(...warns.map(([c, t]) => { const li = document.createElement('li'); li.className = c; li.textContent = t; return li; }));
+  const pct = (x) => `${Math.floor(x * 100)}%`;
+  $('yaml').textContent = [
+    'substitutions:',
+    `  zone_1_max: "${pct(r.zones[0].max_power)}"`,
+    `  zone_2_max: "${pct(r.zones[1].max_power)}"`,
+    `  evening: "${S.bright}"`,
+  ].join('\n');
+}
+fill();
+update();
+</script>
+</body>
+</html>

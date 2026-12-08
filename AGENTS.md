@@ -33,6 +33,8 @@ hardware/grow-shelf/    grow_shelf.py, build_guide.py, shelf planner (indoors, P
 hardware/closet-light/  closet_light.py, build_guide.py, battery planner (indoors, PETG, one 18650)
 hardware/parking-guide/ parking_guide.py, build_guide.py, planner (a garage, PETG, an ultrasonic sensor on J4)
 hardware/solar-stake/   solar_stake.py, build_guide.py, solar planner (outdoors, ASA, a panel and one 18650)
+hardware/workshop-light/ workshop_light.py, build_guide.py, run-time planner (PETG, a 3S 18650 pack, a button)
+hardware/hardscape-light/ hardscape_light.py, build_guide.py, wall planner (outdoors, ASA, strip under a wall cap)
 firmware/               ESPHome packages/ and an example config per light
 tools/                  thread-dataset.mjs, check_parity.py
 docs/ideas.md           light types and pages worth adding
@@ -51,22 +53,30 @@ index.html              the hub: every project's pages in one window
 Change a shared piece and rerun everything that uses it.
 
 - `spotlight-v1/spotlight.py` is a library as well as a model: V2, the eave lights, the house numbers, the grow shelf, the
-  parking guide and the solar stake all `import spotlight as v1` for shapes, the cable gland, the viewer payload, `PX_HOLE_D` (the 12 mm bullet hole) and
+  parking guide, the solar stake, the workshop light and the hardscape light all `import spotlight as v1` for shapes, the cable gland, the viewer payload, `PX_HOLE_D` (the 12 mm bullet hole) and
   `write_3mf`.
-- `spotlight-v2/spotlight_v2.py` is imported by the eave lights, house numbers, grow shelf and parking guide for the control
-  board's 3D parts.
+- `spotlight-v2/spotlight_v2.py` is imported by the eave lights, house numbers, grow shelf, parking guide and hardscape light
+  for the control board's 3D parts, and by the workshop light for the heat-set insert's hole.
   The parts' positions are copied by hand from `board-v2/out/placement.json` (the constants after "electronics: the
   control board"), so update them when a part moves on the board. The printed dummy board reads its outline and holes
   from `board-v2/out/circuit.json` at run time, so build the board first. `board-v2/lib/outline.ts` must match V2's
   bore and rod positions.
+- `eave-lights/eave_lights.py` is imported by the hardscape light for its controller box, lid, glands and the board's
+  place in the box, so a change to the eave box moves the hardscape box too.
 - `house-numbers/build_guide.py` loads `eave-lights/build_guide.py` for its CSS, tick-box script and SVG helpers. It
   asserts on the eave script's progress line, so a change there can break the house numbers' guide.
-  `grow-shelf/build_guide.py`, `closet-light/build_guide.py`, `parking-guide/build_guide.py` and
-  `solar-stake/build_guide.py` load it the same way, for the same helpers.
+  `grow-shelf/build_guide.py`, `closet-light/build_guide.py`, `parking-guide/build_guide.py`,
+  `solar-stake/build_guide.py`, `workshop-light/build_guide.py` and `hardscape-light/build_guide.py` load it the same
+  way, for the same helpers. `hardscape_light.py` puts its own folder first on `sys.path` before `import build_guide`,
+  because the eave lights' folder is on the path too and holds a `build_guide.py` of its own.
 - `grow-shelf/shelf_planner_template.html` re-does `grow_shelf.py`'s light sums (`ppfd_grid()`, `bar_ys()`) in
   JavaScript. Keep the two in step: at the defaults both give 156 µmol/m²/s. `closet-light/battery_planner_template.html`
-  re-does `battery_plan()` the same way, and `solar-stake/solar_planner_template.html` re-does `power_plan()` (145 mAh
-  a day at the defaults).
+  re-does `battery_plan()` the same way, `solar-stake/solar_planner_template.html` re-does `power_plan()` (145 mAh
+  a day at the defaults), `workshop-light/runtime_planner_template.html` re-does `run_plan()` (2.6 h at full
+  brightness at the defaults), and `hardscape-light/wall_planner_template.html` re-does `run_plan()` and `zone_plan()`
+  (33.5 W on an LPV-60-12 at the defaults).
+- The workshop light's heat and battery cap is in two places: `brightness_cap()` in `workshop_light.py` and
+  `workshop::cap()` in `firmware/packages/workshop.h`. Change one, change both.
 - The solar stake's wake-up logic is in two places: `stake_step()` in `solar_stake.py` (which drives the viewer's day)
   and `stake::step()` in `firmware/packages/solar_stake.h`. Change one, change both. The viewer also re-does
   `sun_elev()`.
@@ -99,6 +109,8 @@ BOMs, Gerbers. Edit the generator or its `*_template.html`, never the output, th
 | closet-light | `closet_light.py --quick` | `closet_light.py` |
 | parking-guide | `parking_guide.py --quick` | `parking_guide.py` |
 | solar-stake | `solar_stake.py --quick` | `solar_stake.py` |
+| workshop-light | `workshop_light.py --quick` | `workshop_light.py` |
+| hardscape-light | `hardscape_light.py --quick` | `hardscape_light.py` |
 
 - Every model prints a `CHECK:` line to stderr for each fit problem; read them, don't rely on the exit code. The eave
   lights' and house numbers' `--quick` exit 1 on a problem; V2's `--quick` always exits 0; V1 has no `--quick` (any

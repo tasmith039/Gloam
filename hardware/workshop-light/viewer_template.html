@@ -1,0 +1,625 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Portable Workshop Light</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one-screen split - the 3D stage fills the left, a spec panel scrolls on the right; stacks on phones */
+:root {
+  --bg: #f1eee8;
+  --panel: #faf8f4;
+  --fg: #1f1c18;
+  --muted: #645d54;
+  --line: #dcd6cc;
+  --chip: #e8e3da;
+  --accent: #b4561a;
+  --accent-ink: #ffffff;
+  --scene: #e8e3da;
+  --hud: rgba(250, 248, 244, 0.86);
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #f0954f; --accent-ink: #1d1206; --scene: #1b1815; --hud: rgba(24, 21, 18, 0.86); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+  --accent: #f0954f; --accent-ink: #1d1206; --scene: #1b1815; --hud: rgba(24, 21, 18, 0.86); color-scheme: dark;
+}
+
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 14px; line-height: 1.5; overflow: hidden; }
+.app { display: grid; grid-template-columns: minmax(0, 1fr) 390px; height: 100%; }
+
+/* ---------- stage ---------- */
+.stage { position: relative; min-width: 0; background: var(--scene); overflow: hidden; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+.stage-top {
+  position: absolute; top: 14px; left: max(16px, env(safe-area-inset-left, 0px)); right: 16px;
+  display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; pointer-events: none;
+}
+.badge {
+  font: 500 12px/1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase;
+  padding: 6px 9px; border-radius: 999px; background: var(--hud); color: var(--fg); border: 1px solid var(--line);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.hint { margin: 0; font-size: 12px; color: var(--muted); }
+.engine {
+  pointer-events: auto; display: inline-flex; align-items: center; gap: 2px; padding: 3px 3px 3px 10px;
+  border-radius: 999px; background: var(--hud); border: 1px solid var(--line);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.engine-k { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+.engine button {
+  font: 500 12.5px/1 var(--font-body); padding: 6px 10px; border-radius: 999px; border: 0;
+  background: none; color: var(--fg); cursor: pointer;
+}
+.engine button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.engine button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+.swatches button {
+  width: 24px; height: 24px; padding: 0; border-radius: 50%; cursor: pointer;
+  background: var(--c); border: 1px solid var(--line); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+.swatches button[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+.swatches button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.tip {
+  position: absolute; pointer-events: none; z-index: 3; padding: 6px 9px; border-radius: 6px;
+  background: var(--fg); color: var(--bg); font-size: 12px; font-weight: 500; white-space: nowrap;
+  transform: translate(14px, 14px);
+}
+.tip small { display: block; font: 400 11px/1.3 var(--font-mono); opacity: 0.75; }
+.hud {
+  position: absolute; bottom: 16px; left: max(16px, env(safe-area-inset-left, 0px)); right: 16px;
+  display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center;
+  padding: 10px 12px; border-radius: 10px; background: var(--hud); border: 1px solid var(--line);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); max-width: 760px;
+}
+.ctl { display: grid; gap: 2px; min-width: 150px; flex: 1 1 150px; }
+.ctl span { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.ctl output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+.ctl input { width: 100%; accent-color: var(--accent); margin: 0; }
+.toggles { display: flex; flex-wrap: wrap; gap: 6px; }
+.toggles button {
+  font: 500 13px/1 var(--font-body); padding: 8px 11px; border-radius: 7px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--chip); color: var(--fg);
+}
+.toggles button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.toggles button:focus-visible, .part:focus-visible, .ctl input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.loading {
+  position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted);
+  font: 500 13px var(--font-mono); letter-spacing: 0.04em;
+}
+
+/* ---------- panel ---------- */
+.panel {
+  min-width: 0; overflow-y: auto; background: var(--panel); border-left: 1px solid var(--line);
+  padding-block: 26px 40px; padding-left: 24px; padding-right: max(24px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 28px;
+}
+.eyebrow { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font: 600 30px/1.1 var(--font-display); letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 10px 0 0; color: var(--muted); max-width: 62ch; }
+h2 { margin: 0 0 10px; font: 600 15px/1.2 var(--font-display); letter-spacing: 0.01em; text-wrap: balance; }
+h3 { margin: 14px 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+section > :last-child { margin-bottom: 0; }
+
+.specs { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 7px 14px; }
+.specs dt { color: var(--muted); font-size: 13px; }
+.specs dd { margin: 0; font: 400 13px/1.45 var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.path { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 10px; }
+.path li { counter-increment: step; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; }
+.path li::before {
+  content: counter(step); font: 500 12px/24px var(--font-mono); text-align: center;
+  width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line); color: var(--accent);
+}
+.path b { font-weight: 600; }
+.note { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--chip); font-size: 13px; color: var(--fg); }
+
+.parts { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.part {
+  width: 100%; text-align: left; cursor: pointer; border: 1px solid transparent; background: none; color: inherit;
+  display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline;
+  padding: 7px 8px; border-radius: 7px; font: inherit;
+}
+.part:hover { background: var(--chip); }
+.part.is-on { border-color: var(--accent); background: var(--chip); }
+.sw { width: 12px; height: 12px; border-radius: 3px; background: var(--sw); border: 1px solid var(--line); align-self: center; }
+.pl { font-weight: 500; }
+.pg { font: 400 12px var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.pn { grid-column: 2 / 4; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+
+.fig { margin: 0 0 16px; }
+.fig svg { display: block; width: 100%; max-width: 380px; height: auto; }
+.fig .bx { fill: var(--chip); stroke: var(--line); stroke-width: 1; }
+.fig .bx.hot { stroke: var(--accent); stroke-width: 1.5; }
+.fig .t { fill: var(--fg); font: 600 13px var(--font-body); }
+.fig .s { fill: var(--muted); font: 400 11.5px var(--font-body); }
+.fig .l { fill: var(--muted); font: 400 11px var(--font-mono); }
+.fig .pw { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+.fig .sg { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 3; fill: none; }
+.fig .ahp { fill: var(--muted); }
+.fig .ahs { fill: var(--accent); }
+.fig figcaption { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.todo { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
+.prose { margin: 0; max-width: 62ch; }
+.todo li::marker { color: var(--accent); }
+.foot { margin: 0; font-size: 12px; color: var(--muted); }
+.foot code { font-family: var(--font-mono); font-size: 11.5px; }
+
+@media (max-width: 860px) {
+  body { overflow: auto; }
+  .app { display: block; height: auto; }
+  .stage { height: 66svh; min-height: 380px; }
+  .panel { border-left: 0; border-top: 1px solid var(--line); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .hint { display: none; }
+  .hud { gap: 8px 12px; padding: 8px 10px; bottom: 10px; }
+  .ctl { min-width: 0; flex: 1 1 130px; }
+  .toggles button { padding: 7px 9px; font-size: 12.5px; }
+}
+</style>
+<style>
+.views { pointer-events: auto; display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--hud); border: 1px solid var(--line); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.views button { font: 500 12.5px/1 var(--font-body); padding: 6px 10px; border-radius: 999px; border: 0; background: none; color: var(--fg); cursor: pointer; }
+.views button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.views button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.links a { font: 500 13px/1 var(--font-body); padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); text-decoration: none; }
+.links a:hover { border-color: var(--accent); }
+.links a.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.later { font: 500 10.5px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin-left: 6px; }
+.status { pointer-events: auto; display: grid; gap: 2px; min-width: 210px; flex: 2 1 210px; font-size: 12px; color: var(--muted); }
+.status output { font: 500 13px/1.3 var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+.status .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.status .bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+</style>
+
+<div class="app">
+  <section class="stage" id="stage" aria-label="Interactive 3D model of the portable workshop light">
+    <canvas id="view" tabindex="0"></canvas>
+    <div class="stage-top">
+      <span class="badge">Concept · not built yet</span>
+      <div class="views" id="views" role="group" aria-label="Camera"></div>
+      <p class="hint">Drag to orbit · scroll to zoom · right-drag to pan · click a part</p>
+    </div>
+    <div class="tip" id="tip" hidden></div>
+    <div class="hud">
+      <label class="ctl" for="bright"><span>Brightness <output id="brOut">100 %</output></span>
+        <input id="bright" type="range" min="5" max="100" step="5" value="100"></label>
+      <label class="ctl" for="tilt"><span>Tilt <output id="tiltOut">16° down</output></span>
+        <input id="tilt" type="range" min="-90" max="90" step="1" value="16"></label>
+      <label class="ctl" for="explode"><span>Explode <output id="exOut">0 %</output></span>
+        <input id="explode" type="range" min="0" max="100" value="0"></label>
+      <div class="status" aria-live="polite"><span>The light</span><output id="statusOut"></output><span class="bar"><i id="levelBar"></i></span></div>
+      <div class="toggles">
+        <button id="tOn" type="button" aria-pressed="true">On</button>
+        <button id="tDark" type="button" aria-pressed="false">Dark</button>
+        <button id="tLid" type="button" aria-pressed="false">Lid off</button>
+        <button id="tRoom" type="button" aria-pressed="true">Workshop</button>
+        <button id="tReset" type="button">Reset view</button>
+      </div>
+    </div>
+    <div class="loading" id="loading">Building the model…</div>
+  </section>
+
+  <aside class="panel">
+    <header>
+      <p class="eyebrow">Gloam · open lighting · workshop light</p>
+      <h1>Portable Workshop Light</h1>
+      <p class="lede">A battery work light for the bench, the car or the loft. A head of high-CRI COB strip on a finned heat sink tilts between two arms on a base that holds three 18650 cells. One button runs it with no network at all; in reach of Thread, Home Assistant sees the light, the battery and the heat sink's temperature. It charges from USB-C, sticks to steel with four magnets, and screws onto a tripod or a hook.</p>
+      <div class="links">
+        <a class="primary" href="__PLANNER_URL__" target="_blank" rel="noopener">Run-time planner</a>
+        <a href="__GUIDE_URL__" target="_blank" rel="noopener">Build guide</a>
+      </div>
+    </header>
+
+    <section>
+      <h2>At a glance</h2>
+      <dl class="specs" id="specs"></dl>
+    </section>
+
+    <section>
+      <h2>The button</h2>
+      <ol class="path">
+        <li><span><b>Press.</b> On at the last brightness, or off. Pressed while it's asleep, it wakes and the light comes on in well under a second.</span></li>
+        <li><span><b>Hold.</b> The light ramps up while you hold it; let go and hold again to ramp down. It flashes once at the top and the bottom.</span></li>
+        <li><span><b>Double press.</b> The battery in flashes: four is full, one is nearly flat. A slow pulse means charge it now.</span></li>
+        <li><span><b>Left off.</b> After ten minutes off it goes to sleep, on about a third of a milliamp, and wakes twice a day to report the battery. Turn on Stay reachable in Home Assistant to keep it awake on Thread instead.</span></li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Heat and the battery</h2>
+      <ul class="todo">
+        <li><b>The heat sink.</b> The strip's heat goes into the aluminium and out of its fins. In a 25 °C room it settles near 46 °C at full. The NTC between the fins tells the XIAO: over 60 °C it dims, down to a quarter at 75 °C.</li>
+        <li><b>The cells.</b> Three 18650s in series make 10.8 V. The BMS balances them and cuts the pack off if it's shorted or flat; the firmware dims to a quarter under 3.3 V a cell and turns off under 3.05 V, before the BMS has to.</li>
+        <li><b>Charging.</b> A USB-C module charges the pack at about 1 A, so a flat pack takes three to four hours. Its LED shows through the lid.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Inside the base</h2>
+      <ul class="todo">
+        <li><b>The XIAO ESP32-C6</b> on a small stripboard, fed 5 V by an MP1584 buck module from the pack.</li>
+        <li><b>An XL6009 boost module</b> lifts the pack's 9 to 12.6 V to the strip's 24 V, so the light stays as bright as the pack runs down.</li>
+        <li><b>Two IRLB8721 MOSFETs.</b> Q1 cuts the boost module's ground while the light is off. Q2 dims the strip at 20 kHz, too fast to flicker on a phone's camera.</li>
+        <li><b>The button</b> is on D2, one of the pins that can wake the XIAO.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Printing</h2>
+      <ul class="todo">
+        <li><b>PLA first.</b> <code>workshop_light_pla_fit_check.3mf</code> holds the charger's end of the base, the tripod nut's pocket, an arm, a knob and an end of the head's shell. Try your charger module, nut, M5 insert and bolt in them.</li>
+        <li><b>Then PETG.</b> <code>workshop_light_petg_set.3mf</code> is two plates: the base and lid, then the head, arms, knobs and hook.</li>
+        <li><b>No supports.</b> Heat-set inserts: four M4 in the base, four M3 and two M5 in the shell.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Parts</h2>
+      <h3>Printed</h3>
+      <ul class="parts" id="printed"></ul>
+      <h3>Bought or made</h3>
+      <ul class="parts" id="bought"></ul>
+    </section>
+
+    <section>
+      <h2>Still to decide</h2>
+      <ul class="todo">
+        <li><b>The heat sink's figure.</b> 3 K/W is an estimate for this size of extrusion standing in still air. Run it at full for half an hour and read the temperature in Home Assistant; the planner takes what you find.</li>
+        <li><b>Sleeping on Thread.</b> Asleep, the XIAO can't hear Home Assistant, so it can't be turned on from there. Staying reachable costs about a week of standby a charge. A sleepy end device might cost much less: not tried yet.</li>
+        <li><b>A tool-battery base.</b> An adapter for an 18 to 20 V tool battery would replace the cells, the BMS and the charger. A second base would fit the same arms.</li>
+        <li><b>The charger's current.</b> These modules vary. Measure yours with a USB power meter.</li>
+      </ul>
+    </section>
+
+    <p class="foot">Generated by <code>hardware/workshop-light/workshop_light.py</code>. Dimensions in mm.</p>
+  </aside>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const MODEL = /*MODEL_JSON*/null;
+
+const MATS = {
+  printed_dark:   { color: '#3a3d40', roughness: 0.6 },
+  printed_orange: { color: '#e0782a', roughness: 0.55 },
+  alu:            { color: '#c9ced3', roughness: 0.4, metalness: 0.9 },
+  strip:          { color: '#f3e6c4', roughness: 0.5 },
+  led:            { color: '#fff1d6', roughness: 0.3 },
+  diffuser:       { color: '#f6f5f2', roughness: 0.4, opacity: 0.6 },
+  nylon:          { color: '#262626', roughness: 0.6 },
+  cable:          { color: '#232527', roughness: 0.6 },
+  steel:          { color: '#a1a5ab', roughness: 0.35, metalness: 1 },
+  steel_dark:     { color: '#4a5058', roughness: 0.45, metalness: 0.8 },
+  brass:          { color: '#c9a24a', roughness: 0.35, metalness: 1 },
+  pcb_strip:      { color: '#c08a4a', roughness: 0.5 },
+  pcb_black:      { color: '#1d1f1e', roughness: 0.45 },
+  module:         { color: '#2d4a6b', roughness: 0.5 },
+  fet:            { color: '#202224', roughness: 0.5 },
+  resistor:       { color: '#cbb98a', roughness: 0.5 },
+  holder:         { color: '#1c1c1c', roughness: 0.6 },
+  cell:           { color: '#3a8f5c', roughness: 0.35 },
+  wall:           { color: '#e4e1da', roughness: 0.9 },
+  wood:           { color: '#c9a878', roughness: 0.7 },
+  wood_light:     { color: '#e2c99a', roughness: 0.75 },
+  board:          { color: '#b8946a', roughness: 0.8 },
+  tool:           { color: '#5d6b78', roughness: 0.5, metalness: 0.4 },
+};
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (id) => document.getElementById(id);
+
+// ---------- panel ----------
+const state = { explode: 0, on: true, bright: 100, tilt: MODEL.hinge.tilt, dark: false, lid: false, room: true, view: 'bench' };
+const VIEW_LABELS = { bench: 'Bench', light: 'The light', inside: 'Inside', head: 'Head', under: 'Underneath' };
+const viewBtns = Object.keys(MODEL.views).map((k) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = VIEW_LABELS[k] || k; b.setAttribute('aria-pressed', String(k === state.view));
+  b.addEventListener('click', () => {
+    if (k === 'inside' && !state.lid) $('tLid').click();
+    if ((k === 'inside' || k === 'under') && state.room) $('tRoom').click();
+    if ((k === 'bench' || k === 'light') && !state.room) $('tRoom').click();
+    goView(k);
+  });
+  $('views').append(b);
+  return [k, b];
+});
+
+const rows = new Map();
+for (const p of MODEL.parts) {
+  if (p.kind === 'context') continue;
+  if ([...rows.values()].some((r) => r.part.group === p.group && r.part.label === p.label)) continue;
+  const li = document.createElement('li');
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'part'; b.dataset.key = p.group;
+  b.innerHTML = `<span class="sw"></span><span class="pl"></span><span class="pg"></span><span class="pn"></span>`;
+  b.querySelector('.sw').style.setProperty('--sw', MATS[p.mat].color);
+  b.querySelector('.pl').textContent = p.label;
+  b.querySelector('.pg').textContent = p.grams != null ? `${p.grams} g` : '';
+  b.querySelector('.pn').textContent = p.note;
+  b.addEventListener('click', () => select(selected === p.group ? null : p.group, true));
+  li.append(b);
+  $(p.kind === 'printed' ? 'printed' : 'bought').append(li);
+  rows.set(p.key, { btn: b, li, part: p });
+}
+
+const dl = $('specs');
+for (const [k, val] of MODEL.specs) {
+  const dt = document.createElement('dt'); dt.textContent = k;
+  const dd = document.createElement('dd'); dd.textContent = val;
+  dl.append(dt, dd);
+}
+
+// ---------- scene ----------
+const canvas = $('view');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+} catch (e) {
+  $('loading').textContent = 'This browser could not start WebGL, so the 3D model can’t be shown.';
+  throw e;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+RectAreaLightUniformsLib.init();
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envTex = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+scene.environment = envTex;
+
+const camera = new THREE.PerspectiveCamera(32, 1, 5, 30000);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = !reduceMotion;
+controls.dampingFactor = 0.09;
+controls.minDistance = 40;
+controls.maxDistance = 9000;
+
+const hemi = new THREE.HemisphereLight(0xfff8ef, 0x5a4a3a, 0.9);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff3e2, 1.4);
+sun.position.set(-1600, 2600, 2400);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -1800, right: 1800, top: 1800, bottom: -1800, near: 100, far: 8000 });
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.8;
+scene.add(sun);
+
+// model frame: Z up, inside a Y-up three.js scene. model (x, y, z) -> three (x, z, -y)
+const root = new THREE.Group();
+root.rotation.x = -Math.PI / 2;
+scene.add(root);
+
+function decode(m) {
+  const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const q = new Uint16Array(bytes(m.pos).buffer);
+  const pos = new Float32Array(q.length);
+  for (let i = 0; i < q.length; i++) { const k = i % 3; pos[i] = m.lo[k] + (q[i] / 65535) * m.span[k]; }
+  const ib = bytes(m.idx).buffer;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setIndex(new THREE.BufferAttribute(m.wide ? new Uint32Array(ib) : new Uint16Array(ib), 1));
+  const out = toCreasedNormals(g, THREE.MathUtils.degToRad(34));
+  out.computeBoundingSphere();
+  return out;
+}
+
+// the head: turned with the base (yaw) about Z at the pivot, then tilted about its own X
+const hinge = new THREE.Group();
+hinge.position.set(...MODEL.hinge.at);
+hinge.rotation.z = MODEL.hinge.yaw;
+root.add(hinge);
+const tiltG = new THREE.Group();
+hinge.add(tiltG);
+
+const items = [];
+for (const p of MODEL.parts) {
+  const geo = decode(p.mesh);
+  const d = MATS[p.mat];
+  const mat = new THREE.MeshStandardMaterial({ color: d.color, roughness: d.roughness, metalness: d.metalness || 0,
+    transparent: d.opacity != null, opacity: d.opacity ?? 1, depthWrite: d.opacity == null });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = !['room'].includes(p.key) && d.opacity == null;
+  mesh.receiveShadow = true;
+  mesh.userData = { key: p.group, label: p.label, kind: p.kind };
+  (p.frame === 'head' ? tiltG : root).add(mesh);
+  items.push({ p, mesh, mat, group: p.group, ex: new THREE.Vector3(...p.explode), base: mat.color.clone() });
+}
+
+// the head's light: a soft panel at the bezel's window, and a spot for the shadows it throws
+const L = MODEL.light;
+const area = new THREE.RectAreaLight(0xfff2e0, 0, L.w, L.h);
+scene.add(area);
+const spot = new THREE.SpotLight(0xfff2e0, 0, 6000, THREE.MathUtils.degToRad(62), 0.9, 1.4);
+spot.castShadow = true;
+spot.shadow.mapSize.set(1024, 1024);
+spot.shadow.bias = -0.0006;
+scene.add(spot, spot.target);
+function placeLight() {
+  root.updateMatrixWorld(true);
+  const at = tiltG.localToWorld(new THREE.Vector3(0, L.y, 0));
+  const fwd = tiltG.localToWorld(new THREE.Vector3(0, L.y - 1000, 0));
+  area.position.copy(at); area.lookAt(fwd);
+  spot.position.copy(tiltG.localToWorld(new THREE.Vector3(0, L.y - 2, 0))); spot.target.position.copy(fwd);
+}
+
+// ---------- picking, selection ----------
+const ray = new THREE.Raycaster();
+const ptr = new THREE.Vector2();
+let selected = null;
+function pick(ev) {
+  const r = canvas.getBoundingClientRect();
+  ptr.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hits = ray.intersectObjects(items.filter((i) => i.mesh.visible).map((i) => i.mesh), false);
+  return hits.length ? hits[0].object : null;
+}
+function select(group, fromList) {
+  selected = group;
+  for (const it of items) {
+    const on = !group || it.group === group;
+    it.mat.color.copy(it.base);
+    if (group && !on) it.mat.color.lerp(new THREE.Color(state.dark ? 0x111111 : 0xffffff), 0.55);
+    it.mat.emissive.setHex(group && on ? 0x3a2410 : 0x000000);
+  }
+  for (const r of rows.values()) r.btn.classList.toggle('is-on', r.part.group === group);
+  if (group && !fromList) [...rows.values()].find((r) => r.part.group === group)?.btn.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+  applyGlow();
+}
+let downAt = null;
+canvas.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerup', (e) => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) return;
+  const o = pick(e);
+  select(o && o.userData.kind !== 'context' ? (selected === o.userData.key ? null : o.userData.key) : null, false);
+});
+canvas.addEventListener('pointermove', (e) => {
+  const o = pick(e);
+  const tip = $('tip');
+  if (!o || o.userData.kind === 'context') { tip.hidden = true; return; }
+  const r = $('stage').getBoundingClientRect();
+  tip.hidden = false;
+  tip.style.left = `${e.clientX - r.left}px`; tip.style.top = `${e.clientY - r.top}px`;
+  tip.innerHTML = '';
+  tip.append(o.userData.label);
+  const s = document.createElement('small'); s.textContent = o.userData.kind; tip.append(s);
+});
+canvas.addEventListener('pointerleave', () => { $('tip').hidden = true; });
+
+// ---------- the light: model.table, worked out by workshop_light.py, every 5 % ----------
+// [brightness %, where it settles once warm (0-1), watts, lumens, hours from a full pack, heat sink °C]
+function row(pct) {
+  const T = MODEL.table;
+  const i = Math.max(0, Math.min(T.length - 2, Math.floor(pct / 5)));
+  const u = (pct - T[i][0]) / 5;
+  return T[i].map((v, k) => v + (T[i + 1][k] - v) * u);
+}
+const sim = { level: 1 };
+function step(dt) {
+  const want = state.on ? row(state.bright)[1] : 0;
+  const k = reduceMotion ? 1 : Math.min(1, dt / 0.25);
+  sim.level += (want - sim.level) * k;
+  if (Math.abs(want - sim.level) < 1e-3) sim.level = want;
+}
+function status() {
+  if (!state.on) return 'Off · asleep after 10 minutes';
+  const [, eff, w, lm, h, t] = row(state.bright);
+  const dims = eff < state.bright / 100 - 0.005 ? ` · dims to ${Math.round(eff * 100)} % once warm` : '';
+  return `${state.bright} % · ${w.toFixed(1)} W · ≈${Math.round(lm)} lm · ≈${h.toFixed(1)} h a charge · heat sink ≈${Math.round(t)} °C${dims}`;
+}
+
+// ---------- state ----------
+function applyGlow() {
+  const u = sim.level;
+  for (const it of items) {
+    if (!it.p.glow) continue;
+    it.mat.emissive.setHex(u > 0 ? 0xfff2e0 : (selected === it.group ? 0x3a2410 : 0x000000));
+    it.mat.emissiveIntensity = u > 0 ? 0.4 + 1.6 * u : 1;
+  }
+  const dark = state.dark;
+  area.intensity = (dark ? 30 : 12) * u;
+  spot.intensity = (dark ? 9e5 : 3e5) * u;
+  scene.background = new THREE.Color(dark ? 0x0e0c0a : getComputedStyle(document.documentElement).getPropertyValue('--scene').trim() || '#e8e3da');
+  hemi.intensity = dark ? 0.03 : 0.9;
+  sun.intensity = dark ? 0 : 1.4;
+  scene.environment = dark ? null : envTex;
+  $('statusOut').textContent = status();
+  $('levelBar').style.width = `${Math.round(u * 100)}%`;
+}
+function applyState() {
+  for (const it of items) {
+    let on = state.room || it.p.kind !== 'context';
+    if (state.lid && it.group === 'lid') on = false;
+    it.mesh.visible = on;
+    it.mesh.position.copy(it.ex).multiplyScalar(state.explode);
+  }
+  tiltG.rotation.x = THREE.MathUtils.degToRad(state.tilt);
+  placeLight();
+  applyGlow();
+}
+
+// ---------- camera ----------
+function goView(k, instant = false) {
+  state.view = k;
+  viewBtns.forEach(([key, b]) => b.setAttribute('aria-pressed', String(key === k)));
+  const [pos, tgt] = MODEL.views[k];
+  const toThree = (p) => new THREE.Vector3(p[0], p[2], -p[1]);
+  const to = { p: toThree(pos), t: toThree(tgt) };
+  if (instant || reduceMotion) { camera.position.copy(to.p); controls.target.copy(to.t); controls.update(); return; }
+  const from = { p: camera.position.clone(), t: controls.target.clone() };
+  const t0 = performance.now();
+  const go = (now) => {
+    const u = Math.min(1, (now - t0) / 700);
+    const e = u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
+    camera.position.lerpVectors(from.p, to.p, e);
+    controls.target.lerpVectors(from.t, to.t, e);
+    controls.update();
+    if (u < 1) requestAnimationFrame(go);
+  };
+  requestAnimationFrame(go);
+}
+
+$('explode').addEventListener('input', (e) => { state.explode = e.target.value / 100; $('exOut').textContent = `${e.target.value} %`; applyState(); });
+$('bright').addEventListener('input', (e) => { state.bright = +e.target.value; $('brOut').textContent = `${state.bright} %`; applyGlow(); });
+$('tilt').addEventListener('input', (e) => {
+  state.tilt = +e.target.value;
+  $('tiltOut').textContent = state.tilt === 0 ? 'level' : `${Math.abs(state.tilt)}° ${state.tilt > 0 ? 'down' : 'up'}`;
+  applyState();
+});
+const toggle = (id, key, after) => $(id).addEventListener('click', (e) => {
+  state[key] = !state[key]; e.currentTarget.setAttribute('aria-pressed', String(state[key])); applyState();
+  if (after) after();
+});
+toggle('tOn', 'on', () => { $('tOn').textContent = state.on ? 'On' : 'Off'; });
+toggle('tDark', 'dark', () => { if (selected) select(selected, true); });
+toggle('tLid', 'lid');
+toggle('tRoom', 'room');
+$('tReset').addEventListener('click', () => { select(null, true); goView('bench'); });
+
+function resize() {
+  const r = $('stage').getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width / Math.max(r.height, 1);
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe($('stage'));
+resize();
+$('tilt').value = state.tilt;
+$('tiltOut').textContent = `${state.tilt}° down`;
+applyState();
+goView('bench', true);
+$('loading').remove();
+
+let last = performance.now();
+renderer.setAnimationLoop((now) => {
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  step(dt);
+  applyGlow();
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
