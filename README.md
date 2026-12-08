@@ -27,6 +27,7 @@ built yet. Treat every number as a starting point and check it against your own 
 | **Well light** | Buried in the lawn and facing up, to light a tree from below: a printed can under walk-over toughened glass on an O-ring, a 12 V MR16 in a cradle that tilts toward the tree, and the V2 board in the can, which dims the lamp, turns it down when its back gets hot, and keeps a dusk schedule on its own clock. With an aim planner for the tilt and the light in the canopy, and a build guide. | Concept; sliced, nothing printed | [`hardware/well-light`](hardware/well-light/README.md) |
 | **Paver light** | A printed brick that takes a paver's place in a path, its sealed cup under flush toughened glass, the step light's board in it: one pixel of warm white or amber each, chained along the path from the eave lights' box on the house wall. White of an evening, an amber glow late. With a path planner for the chain and the glass, and a build guide. | Concept; sliced, nothing printed | [`hardware/paver-light`](hardware/paver-light/README.md) |
 | **Pond light** | Small lights on a pond's shelf, under the water: the step light's board cast solid in clear epoxy in a printed cup, on a knuckle that tilts toward a fountain, on a base weighed down with stainless washers. Chained to the eave lights' box on the bank, 12 V only in the water, with a ripple. With a pond planner for the light through the water and the ballast, and a build guide. | Concept; sliced, nothing printed | [`hardware/pond-light`](hardware/pond-light/README.md) |
+| **Motion flood** | A twin-head light over a door or a drive: a sealed box on the wall with the V2 board, a PIR and a 24 GHz radar in its lid, and two finned heads with 12 V MR16s behind glass on arms that tilt and turn. After dark it comes on as someone walks up, stays on while they stand there, and drops back to a glow after they've gone, on its own; Home Assistant sees the motion, the presence and the distance. With a coverage planner for the light and the sensors' reach, and a build guide. | Concept; sliced, nothing printed | [`hardware/flood-light`](hardware/flood-light/README.md) |
 
 [`hardware/common`](hardware/common/printfile.py) holds the print-file writer every model uses.
 
@@ -81,6 +82,7 @@ loads its models with `fetch`).
 | Well light | [3D model](hardware/well-light/out/well_light_viewer.html), [aim planner](hardware/well-light/out/aim_planner.html), [build guide](hardware/well-light/out/well_build_guide.html) |
 | Paver light | [3D model](hardware/paver-light/out/paver_light_viewer.html), [path planner](hardware/paver-light/out/path_planner.html), [build guide](hardware/paver-light/out/paver_build_guide.html) |
 | Pond light | [3D model](hardware/pond-light/out/pond_light_viewer.html), [pond planner](hardware/pond-light/out/pond_planner.html), [build guide](hardware/pond-light/out/pond_build_guide.html) |
+| Motion flood | [3D model](hardware/flood-light/out/flood_light_viewer.html), [coverage planner](hardware/flood-light/out/flood_planner.html), [build guide](hardware/flood-light/out/flood_build_guide.html) |
 
 ## Getting started
 
@@ -129,6 +131,7 @@ hardware/
   well-light/        can, bezel, cradle, yoke, aim planner, build guide, BOM
   paver-light/       brick, bezel, carrier, path planner, build guide, BOM
   pond-light/        cup, fork, base, pond planner, build guide, BOM
+  flood-light/       box, lid, arms, heads, cradles, bezels, coverage planner, build guide, BOM
   system/            the system planner (the whole yard's run and mesh) and the parts lists for every light
 docs/ideas.md        light types and pages worth adding
 index.html           the hub: every page in one window

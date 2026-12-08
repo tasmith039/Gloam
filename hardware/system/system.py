@@ -23,6 +23,7 @@ SUPPLY_V = 12.0
 BOARD_W = 1.0                     # a control board and its XIAO, on Thread
 STEP_W = SUPPLY_V * (3 * 18.5 + 3.5) / 1000     # one step board full on (hardware/step-light)
 MR16_W = 5.0                      # the well light's lamp (hardware/well-light)
+FLOOD_W = 2 * 3.0 + 0.5           # the motion flood's two 3 W MR16s and its PIR and radar (hardware/flood-light)
 
 # Landscape cable: each core's resistance, and the usual limit on what one run of it carries.
 AWG = {
@@ -74,6 +75,9 @@ LIGHTS = {
     "pond": {"name": "Pond lights", "project": "pond-light", "chain": True, "unit": "light", "each_w": STEP_W,
              "fixed_w": BOARD_W, "routers_each": 0, "routers_fixed": 1, "spot": False,
              "why": "each light's step board full on, and the V2 board in the box"},
+    "flood": {"name": "Motion flood", "project": "flood-light", "chain": False, "unit": "light", "each_w": FLOOD_W + BOARD_W,
+              "fixed_w": 0.0, "routers_each": 1, "routers_fixed": 0, "spot": False,
+              "why": "two 3 W MR16s full on, the PIR and the radar, and the board in its box"},
 }
 
 # Lights with a supply of their own, on the mesh: their most at full, from their own planners.

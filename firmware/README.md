@@ -31,6 +31,7 @@ ZBT-2. With one of those, every light is Thread only.
 | `well-light.yaml` | The [well light](../hardware/well-light/README.md): an MR16 dimmed on D2 through the V2 board's Q1, an NTC on its back on D1, the FPC antenna switched in, and an evening schedule. Take the evening brightness from the aim planner, and set the latitude and longitude. |
 | `paver-light.yaml` | The [paver light](../hardware/paver-light/README.md): a step board in each paver light, chained on D0, as two lights, White and Amber, on the evening's schedule. Take its numbers from the path planner, and set the latitude and longitude. |
 | `pond-light.yaml` | The [pond light](../hardware/pond-light/README.md): step boards cast in epoxy on a pond's shelf, chained on D0, as White and Amber with a Ripple switch. Take its numbers from the pond planner, and set the latitude and longitude. |
+| `flood-light.yaml` | The [motion flood](../hardware/flood-light/README.md): two MR16s dimmed together on D2 through the V2 board's Q1, an NTC on one lamp's back on D1, a PIR on D10 and an LD2410C radar on D8 and D9, with the light's logic on the board. Take its numbers from the coverage planner, and set the latitude and longitude. |
 | `firmware_page.py` | Writes [`out/firmware.html`](out/firmware.html) from the files here: what each package does, which a light picks, and a builder that writes a light's file and its secret. Rerun it after changing a file. |
 | `secrets.example.yaml` | The secrets the files use. Copy it to `secrets.yaml` (git-ignored) and fill it in. |
 | `packages/base.yaml` | Shared: the XIAO, the API, OTA, the antenna switch, diagnostics. |
@@ -49,6 +50,7 @@ ZBT-2. With one of those, every light is Thread only.
 | `packages/well.yaml`, `well.h` | The well light: the lamp as a dimmable PWM light at a low frequency for an MR16's driver, the NTC's Lamp temperature, a Heat limit that turns the lamp down from 60 °C on its back and off at 85 °C, and the evening (Evening brightness, Lights off at, Follow the evening). Uses Home Assistant's time and the `sun` component. The header holds `cap()`, the heat limit. |
 | `packages/glow_chain.yaml`, `glow.h` | The paver and pond lights: a chain of step boards painted from two lights, White and Amber, and the evening's schedule: White from dusk to Lights off at, then Amber until dawn, at White brightness and Amber glow, unless Follow the evening is off. Uses Home Assistant's time and the `sun` component. The header holds the ripple, the evening's phase and the byte sums. |
 | `packages/glow_ripple.yaml` | The pond light's Ripple switch for the glow chain: each light's level drifts a little, a moment behind the one before. |
+| `packages/flood.yaml`, `flood.h` | The motion flood: the lamps as one dimmable PWM light, the PIR (Motion), the radar (Presence and Distance), and the logic every 200 ms: on when the PIR and the radar both see someone after dark, held while either does, back to the Evening glow or off after Stays on for. Need both, Reach, Lights off at, Follow motion and Someone there, and the well light's heat limit. Uses Home Assistant's time and the `sun` component. The header holds `step()`, the logic. |
 | `packages/power_cap.h` | Keeps a light inside its power budget (see Power cap). |
 
 ## Setup
@@ -173,6 +175,10 @@ A sealed spotlight head stays near 2 W (`max_watts`); the eave lights and house 
   hardware: the MR16's dimming, the NTC and the heat limit, the template outputs that paint the chain, the schedule and
   the ripple are untried. `tools/check_parity.py` compiles `well.h`'s `cap()` and `glow.h`'s `ripple()` on the
   desktop and checks them against the models'.
+- The motion flood's `flood-light.yaml` passes `esphome config` on ESPHome 2026.8.2, the same way (2026-12-08). It
+  hasn't been compiled, checked on 2026.11 or run on hardware: the PIR, the LD2410C over its UART, the logic on real
+  sensors and the MR16s' dimming are untried. `tools/check_parity.py` compiles `flood.h`'s `step()` on the desktop and
+  checks it against the model's.
 
 WLED doesn't support Thread, so these are ESPHome lights only. Each light runs its effects on its own, so lights don't
 animate in step with each other.

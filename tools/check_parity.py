@@ -38,6 +38,10 @@ What's covered:
 - pond light: pond_plan() against the pond planner's pondPlan() over a spread of ponds, cables, depths, tilts and
   waters; ripple() against the viewer's ripple() and glow::ripple() in firmware/packages/glow.h, compiled; the
   firmware's default substitutions.
+- motion flood: cover_plan() against the coverage planner's coverPlan() over a spread of heights, aims, lamps,
+  sensors and leads; flood_step() against the viewer's and the planner's floodStep() and flood::step() in
+  firmware/packages/flood.h, compiled, over walks up and away, a cat, a car, dusk and the evening's end; the firmware's
+  default substitutions and pins.
 - system planner: run_plan() and yard_plan() against the page's runPlan() and yardPlan() over a spread of runs,
   cables, lights, supplies and border routers; the lights' draw against the firmware's power caps.
 
@@ -837,6 +841,166 @@ def pond_check():
                                               "ripple_ms": pd.RIPPLE_MS, "ripple_depth": pd.RIPPLE_DEPTH})
 
 
+# ================================================================= the motion flood
+FLOOD_CPP = r"""
+#include <cstdio>
+#include "flood.h"
+int main() {
+  double hold, rng, glow, full, t, dist;
+  int both, n, pir, dark, evening;
+  while (scanf("%lf %lf %d %lf %lf %d", &hold, &rng, &both, &glow, &full, &n) == 6) {
+    const flood::Settings k{hold, rng, both != 0, glow, full};
+    flood::State st;
+    for (int i = 0; i < n; i++) {
+      if (scanf("%lf %d %lf %d %d", &t, &pir, &dist, &dark, &evening) != 5) return 1;
+      printf("%.9f %d\n", flood::step(st, t, pir != 0, dist, dark != 0, evening != 0, k), st.on ? 1 : 0);
+    }
+  }
+}
+"""
+
+
+def flood_visits():
+    """Sequences of ticks (t, pir, dist, dark, evening): walks up and away at a spread of speeds, someone standing
+    still, a cat (the PIR alone), a car (the radar alone), dusk and dawn and the evening's end partway through."""
+    seqs = []
+    for seed in range(12):
+        x = (seed * 7919) % 1000 / 1000.0
+        ticks = []
+        t = 0.0
+        for k in range(600):
+            t = round(t + 0.25 + 0.5 * ((k * 37 + seed * 11) % 7 == 0), 3)
+            phase = (k + seed * 13) % 240
+            if phase < 40:
+                d = 9.0 - phase * (0.15 + 0.05 * x)
+            elif phase < 120:
+                d = 1.2 + 0.4 * x
+            elif phase < 160:
+                d = 1.2 + (phase - 120) * 0.2
+            else:
+                d = -1.0
+            moving = phase < 40 or 120 <= phase < 160 or (phase % 17 == 0 and phase < 160)
+            pir = moving and 0 <= d <= 4.0 + x
+            if seed % 4 == 1 and 180 <= phase < 200:
+                pir = True                                  # a cat: the PIR, no radar
+            if seed % 4 == 2 and 200 <= phase < 220:
+                d = 3.0 + x                                 # a car going by: the radar, no PIR
+            dark = not (seed % 3 == 0 and 300 <= k < 380)
+            evening = dark and not (seed % 5 == 3 and k > 450)
+            ticks.append((t, pir, round(d, 4), dark, evening))
+        seqs.append(ticks)
+    return seqs
+
+
+def flood_check():
+    print("motion flood")
+    fl = load_model("flood-light", "flood_light")
+
+    # the planner's sums
+    planner = page("flood-light", "flood_planner.html")
+    plan_js = js_json(planner, "PLAN")
+    prelude = "\n".join([f"const PLAN = {json.dumps(plan_js)};", js_function(planner, "zone"),
+                         js_function(planner, "luxAt"), js_function(planner, "heatCap"),
+                         js_function(planner, "headSteady"), js_function(planner, "coverPlan")])
+    lamps = [(3.0, 250.0, 60.0), (5.0, 420.0, 36.0), (7.0, 620.0, 60.0)]
+    cases = [dict(h=h, tilt=tilt, splay=sp, beam=beam, lm=lm, lamp_w=w, heads=heads, pir_m=pir_m, rng=rng, person=1.0,
+                  both=both, lead=lead, awg=awg, ambient=amb, rth=rth, glow=0.15)
+             for h in (1.8, 2.4, 4.0) for tilt in (0.0, 20.0, 35.0, 60.0) for sp in (-10.0, 15.0)
+             for w, lm, beam in lamps for heads in (1, 2) for pir_m, rng in ((4.0, 4.5), (6.0, 2.0))
+             for both in (True, False) for lead, awg, amb, rth in ((8.0, "16", 30.0, 12.0), (25.0, "18", 40.0, 20.0))]
+    progs = [f"{prelude}\nconst __result = coverPlan({json.dumps(c)});" for c in cases]
+    bad = 0
+    for c, g in zip(cases, run_js(progs)):
+        if g is None:
+            continue
+        py = fl.cover_plan(**c)
+        if not compare(f"planner coverPlan(), {c}", py, g, rel=1e-9):
+            bad += 1
+            if bad > 3:
+                problem("planner coverPlan(): stopping after 4 cases")
+                break
+    d = plan_js["defaults"]
+    for name, py in (("hold", fl.HOLD_S), ("rng", fl.RANGE_M), ("both", fl.NEED_BOTH), ("glow", fl.GLOW),
+                     ("tilt", fl.TILT), ("splay", fl.SPLAY), ("h", fl.HEIGHT / 1000)):
+        if d.get(name) != py:
+            problem(f"planner: the default {name} is {d.get(name)!r}, the model's is {py!r}")
+
+    # the logic: the viewer's and the planner's floodStep(), and the firmware's flood::step()
+    settings = [(fl.HOLD_S, fl.RANGE_M, fl.NEED_BOTH, fl.GLOW, fl.FULL), (20.0, 3.0, False, 0.0, 0.8),
+                (5.0, 6.0, True, 0.3, 1.0)]
+    seqs = flood_visits()
+    want = []
+    for k in settings:
+        for seq in seqs:
+            st = {"on": False, "last": -1e9}
+            rows = []
+            for t, pir, dist, dark, evening in seq:
+                lvl = fl.flood_step(st, t, pir, dist, dark, evening, hold=k[0], rng=k[1], both=k[2], glow=k[3], full=k[4])
+                rows.append([lvl, st["on"]])
+            want.append(rows)
+    viewer = page("flood-light", "flood_light_viewer.html")
+    for name, src in (("viewer", viewer), ("planner", planner)):
+        fn = js_function(src, "floodStep")
+        progs = [f"{fn}\nconst st = {{ on: false, last: -1e9 }};\nconst __result = {json.dumps(seq)}.map(([t, p, d, dk, ev]) "
+                 f"=> [floodStep(st, t, p, d, dk, ev, {k[0]}, {k[1]}, {json.dumps(k[2])}, {k[3]}, {k[4]}), st.on]);"
+                 for k in settings for seq in seqs]
+        nbad = 0
+        for i, g in enumerate(run_js(progs)):
+            if g is not None and not close(want[i], g):
+                nbad += 1
+                if nbad <= 3:
+                    j = next(j for j, (a, b) in enumerate(zip(want[i], g)) if not close(a, b))
+                    problem(f"{name} floodStep(): case {i}, tick {j}: {g[j]}, the Python {want[i][j]}")
+    cxx = shutil.which("clang++") or shutil.which("g++")
+    if not cxx:
+        problem("no C++ compiler on the PATH: the flood's step() wasn't checked")
+    else:
+        inc = os.path.join(ROOT, "firmware", "packages")
+        with tempfile.TemporaryDirectory() as tmp:
+            cpp, exe = os.path.join(tmp, "flood.cpp"), os.path.join(tmp, "flood")
+            with open(cpp, "w") as fh:
+                fh.write(FLOOD_CPP)
+            r = subprocess.run([cxx, "-std=c++17", "-O1", "-I", inc, "-o", exe, cpp], capture_output=True, text=True)
+            if r.returncode:
+                problem("firmware: flood.h didn't compile in the check's stand-in:\n" + r.stderr[:2000])
+            else:
+                lines = []
+                for k in settings:
+                    for seq in seqs:
+                        lines.append(f"{k[0]!r} {k[1]!r} {int(k[2])} {k[3]!r} {k[4]!r} {len(seq)}")
+                        lines += [f"{t!r} {int(p)} {dist!r} {int(dk)} {int(ev)}" for t, p, dist, dk, ev in seq]
+                out = subprocess.run([exe], input="\n".join(lines) + "\n", capture_output=True, text=True,
+                                     check=True).stdout.split("\n")
+                flat = [r for rows in want for r in rows]
+                if len([o for o in out if o]) != len(flat):
+                    problem("firmware flood::step(): the stand-in didn't answer every tick")
+                nbad = 0
+                for i, (w, o) in enumerate(zip(flat, out)):
+                    lvl, on = o.split()
+                    if not math.isclose(float(lvl), w[0], abs_tol=1e-9) or bool(int(on)) != w[1]:
+                        nbad += 1
+                        if nbad <= 3:
+                            problem(f"firmware flood::step(): tick {i} gives {o!r}, the Python {w}")
+                if nbad > 3:
+                    problem(f"firmware flood::step(): and {nbad - 3} more of {len(flat)}")
+
+    # the firmware's defaults
+    subs = substitutions(os.path.join(ROOT, "firmware", "packages", "flood.yaml"))
+    subs.update(substitutions(os.path.join(ROOT, "firmware", "flood-light.yaml")))
+    want_subs = {"hold_s": fl.HOLD_S, "range_m": fl.RANGE_M, "glow": fl.GLOW * 100, "full": fl.FULL * 100,
+                 "hot_c": fl.HOT_C, "cut_c": fl.CUT_C, "hot_floor": fl.HOT_FLOOR, "off_c": fl.OFF_C}
+    for name, py in want_subs.items():
+        if name not in subs:
+            problem(f"flood firmware: no {name} substitution")
+        elif not math.isclose(float(subs[name]), py, rel_tol=1e-3):
+            problem(f"flood firmware: {name} is {subs[name]}, the model's is {py:g}")
+    if subs.get("need_both") != str(fl.NEED_BOTH).lower():
+        problem(f"flood firmware: need_both is {subs.get('need_both')}, the model's is {fl.NEED_BOTH}")
+    for pin, sub in (("pir", "pir_pin"), ("uart_tx", "radar_tx_pin"), ("uart_rx", "radar_rx_pin")):
+        if subs.get(sub) != fl.PINS[pin]:
+            problem(f"flood firmware: {sub} is {subs.get(sub)}, the model's is {fl.PINS[pin]}")
+
+
 # ================================================================= the hardscape light
 def hardscape():
     print("hardscape light")
@@ -1044,6 +1208,9 @@ def system_check():
     for k, cap in caps.items():
         if not math.isclose(sy.LIGHTS[k]["each_w"], float(cap) + sy.BOARD_W):
             problem(f"system: {k} draws {sy.LIGHTS[k]['each_w']} W, but its firmware caps it at {cap} W and the board")
+    fl = load_model("flood-light", "flood_light")
+    if not math.isclose(sy.LIGHTS["flood"]["each_w"], fl.cover_plan()["w_full"]):
+        problem(f"system: the motion flood draws {sy.LIGHTS['flood']['each_w']} W, its model {fl.cover_plan()['w_full']} W")
     for k, f in (("eave", "eave-lights.yaml"), ("numbers", "house-numbers.yaml")):
         cap = float(substitutions(os.path.join(fw, f))["max_watts"])
         if not math.isclose(sy.OWN[k]["w"], cap + sy.BOARD_W):
@@ -1052,7 +1219,7 @@ def system_check():
 
 def main():
     for check in (parking, grow, closet, solar, workshop, hardscape, steps_check, well_check, paver_check, pond_check,
-                  system_check):
+                  flood_check, system_check):
         try:
             check()
         except Exception as e:                            # a page or a model changed shape: say so, carry on

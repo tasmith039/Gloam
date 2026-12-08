@@ -7,14 +7,13 @@ the [grow light shelf](../hardware/grow-shelf/README.md), the [closet light](../
 [garage parking guide](../hardware/parking-guide/README.md), the [solar path stake](../hardware/solar-stake/README.md),
 the [portable workshop light](../hardware/workshop-light/README.md), the
 [hardscape light](../hardware/hardscape-light/README.md), the [step light](../hardware/step-light/README.md), the
-[well light](../hardware/well-light/README.md), the [paver light](../hardware/paver-light/README.md) and the
-[pond light](../hardware/pond-light/README.md).
+[well light](../hardware/well-light/README.md), the [paver light](../hardware/paver-light/README.md), the
+[pond light](../hardware/pond-light/README.md) and the [motion flood](../hardware/flood-light/README.md).
 
 ## Other types worth doing
 
 | Type | What it is | Reuses |
 | --- | --- | --- |
-| **Motion / presence flood** | A security flood with a PIR or mmWave sensor, so it lights on approach and reports presence to Home Assistant. | The V2 board (spare GPIO and I²C on J4), the flood body |
 | **Under-cabinet / shelf strip** | Indoor 12 V or 24 V strip lighting with a small controller, for a workbench or a kitchen. | The firmware's strip config, the warm-white MOSFET driver |
 | **Path / bollard light** | A post 30–60 cm tall with a downward-facing hood. The most common landscape light after spots. | The V2 board, rings, the tee pod's gland pattern |
 | **Wall wash / flood** | A wide, shallow flood on a wall bracket. | The V2 rings, cup and seal; a new body |

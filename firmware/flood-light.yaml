@@ -1,0 +1,23 @@
+# Motion flood (hardware/flood-light): two MR16 lamps in finned heads on a box over a door, with a PIR and a 24 GHz
+# radar in the box's lid, and the V2 board built for the MR16 in the box. Thread only; it's on the yard's 12 V run, so
+# it joins as a full Thread device and can relay for the lights beyond it.
+#
+# Set up for the coverage planner's default: on for a minute after the last sighting, the radar's reach 4.5 m, both
+# sensors to come on, and a 15 % glow of an evening. Put the planner's substitutions in for yours, and your latitude
+# and longitude: they say when it's dark.
+
+substitutions:
+  name: flood-light
+  friendly_name: Flood Light
+  api_key: !secret flood_light_api_key
+  hold_s: "60"
+  range_m: "4.5"
+  need_both: "true"
+  glow: "15"
+  latitude: "45.0°"
+  longitude: "0.0°"
+
+packages:
+  base: !include packages/base.yaml
+  network: !include packages/thread.yaml
+  flood: !include packages/flood.yaml

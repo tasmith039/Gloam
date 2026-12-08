@@ -1,0 +1,273 @@
+# The motion flood (hardware/flood-light): two MR16 lamps switched together by the V2 board's Q1 and dimmed by PWM, a
+# PIR and an LD2410C radar on J4, and the well light's heat cap from an NTC on one lamp's back.
+#
+# The logic runs on the board, so it works with Home Assistant down: after dark the PIR brings the lamps on (with the
+# radar seeing someone within "Reach" as well, if "Need both" is on); while either still sees someone they stay on;
+# "Stays on for" after the last sighting they fade back to the evening's glow, or off after "Lights off at". Daylight
+# turns them off. packages/flood.h has the sums. The lamps act only when the logic's level changes, so a change by hand
+# holds until the next time someone comes or goes. With "Follow motion" off the lamps are left to Home Assistant.
+#
+# The heat cap: as the well light's (packages/well.h): over hot_c on the lamp's back the lamps are turned down, in a
+# line to hot_floor at cut_c, and off at off_c.
+#
+# Dark is the sun 2° under the horizon, worked out from the clock and the latitude and longitude. The clock comes from
+# Home Assistant; until it's set, it's taken as dark, with no evening glow.
+#
+# Pins: D2 drives Q1 through the 74HCT125's gate 2 (JP1 on 1-2, both lamps across J2's LED+ and SW−); D1 reads the NTC
+# on J3, through R2 (10 kΩ to 3.3 V). On J4: D10 the PIR's output; D8 to the radar's RX, D9 from its TX; the radar on
+# 5V, the PIR on 3V3. The device file sets name, friendly_name and api_key, and can set any of the substitutions below;
+# the coverage planner gives the first four.
+
+substitutions:
+  hold_s: "60"                      # on this long after the last sighting, s, until it's changed in Home Assistant
+  range_m: "4.5"                    # the radar's reach that counts, m
+  need_both: "true"                 # the PIR and the radar both, to come on
+  glow: "15"                        # the evening's glow, %; 0 for dark
+  full: "100"                       # on, %
+  lights_off: "23:00:00"            # the evening's glow ends
+  latitude: "45.0°"                 # put in yours, to a degree or so: it sets when it's dark
+  longitude: "0.0°"
+  dusk_elevation: "-2"              # the sun this far under the horizon is dark
+  pir_pin: D10
+  radar_tx_pin: D8                  # to the radar's RX
+  radar_rx_pin: D9                  # from the radar's TX
+  pwm_hz: "500"                     # low, for the lamps' own drivers; some MR16s want lower still, some won't dim at all
+  hot_c: "60"                       # the lamp's back over this, °C: start to turn them down
+  cut_c: "75"                       # down to hot_floor by this
+  hot_floor: "0.3"
+  off_c: "85"                       # and off at this
+  ntc_b: "3950"                     # the NTC's B constant, from its listing
+
+esphome:
+  includes:
+    - packages/well.h
+    - packages/flood.h
+
+time:
+  - platform: homeassistant
+    id: flood_time
+
+sun:
+  id: flood_sun
+  time_id: flood_time
+  latitude: ${latitude}
+  longitude: ${longitude}
+
+globals:
+  - id: flood_st                    # the logic's state: on, and the last sighting
+    type: flood::State
+  - id: flood_level                 # the level the lamps last acted on: -1 not yet
+    type: float
+    initial_value: "-1"
+  - id: need_both_g                 # "Need both", kept over a restart
+    type: bool
+    restore_value: true
+    initial_value: ${need_both}
+  - id: heat_cap                    # the most the heat lets the lamps be just now, 0 to 1
+    type: float
+    initial_value: "1.0"
+
+uart:
+  id: radar_uart
+  tx_pin: ${radar_tx_pin}
+  rx_pin: ${radar_rx_pin}
+  baud_rate: 256000
+  parity: NONE
+  stop_bits: 1
+
+ld2410:
+  id: radar
+  uart_id: radar_uart
+
+binary_sensor:
+  - platform: gpio
+    id: pir
+    name: Motion
+    device_class: motion
+    pin:
+      number: ${pir_pin}
+      mode: INPUT_PULLDOWN
+  - platform: ld2410
+    ld2410_id: radar
+    has_target:
+      id: radar_target
+      name: Presence
+      device_class: occupancy
+  - platform: template
+    id: someone_there
+    name: Someone there
+    device_class: occupancy          # published by the interval below
+
+sensor:
+  - platform: ld2410
+    ld2410_id: radar
+    detection_distance:
+      id: radar_cm
+      name: Distance
+  - platform: adc
+    id: ntc_v
+    pin: D1
+    attenuation: 12db
+    update_interval: 10s
+  - platform: resistance
+    id: ntc_r
+    sensor: ntc_v
+    configuration: DOWNSTREAM       # 3.3 V, R2 (10 kΩ), D1, the NTC, GND
+    resistor: 10kOhm
+    reference_voltage: 3.3V
+  - platform: ntc
+    id: lamp_c
+    name: Lamp temperature
+    sensor: ntc_r
+    calibration:
+      b_constant: ${ntc_b}
+      reference_temperature: 25°C
+      reference_resistance: 10kOhm
+    on_value:
+      - lambda: |-
+          const well::Settings k{${hot_c}f, ${cut_c}f, ${hot_floor}f, ${off_c}f};
+          id(heat_cap) = well::cap(x, k);
+      - component.update: heat_limit
+      - script.execute: apply_cap
+  - platform: template
+    id: heat_limit
+    name: Heat limit
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    update_interval: never
+    lambda: return id(heat_cap) * 100.0f;
+
+datetime:
+  - platform: template
+    id: flood_off
+    name: Lights off at
+    type: time
+    optimistic: true
+    restore_value: true
+    initial_value: ${lights_off}
+    entity_category: config
+
+number:
+  - platform: template
+    id: flood_hold
+    name: Stays on for
+    unit_of_measurement: s
+    min_value: 10
+    max_value: 600
+    step: 10
+    mode: box
+    optimistic: true
+    restore_value: true
+    initial_value: ${hold_s}
+    entity_category: config
+  - platform: template
+    id: flood_range
+    name: Reach
+    unit_of_measurement: m
+    min_value: 1
+    max_value: 6
+    step: 0.5
+    mode: slider
+    optimistic: true
+    restore_value: true
+    initial_value: ${range_m}
+    entity_category: config
+  - platform: template
+    id: flood_glow
+    name: Evening glow
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 50
+    step: 5
+    mode: slider
+    optimistic: true
+    restore_value: true
+    initial_value: ${glow}
+    entity_category: config
+
+switch:
+  - platform: template
+    id: flood_follow
+    name: Follow motion
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+  - platform: template
+    id: flood_both
+    name: Need both
+    lambda: return id(need_both_g);
+    turn_on_action:
+      - globals.set: {id: need_both_g, value: "true"}
+    turn_off_action:
+      - globals.set: {id: need_both_g, value: "false"}
+    entity_category: config
+
+output:
+  - platform: ledc
+    id: lamp_pwm
+    pin: D2
+    frequency: ${pwm_hz}
+
+light:
+  - platform: monochromatic
+    id: lamp
+    name: Light
+    output: lamp_pwm
+    default_transition_length: 1s
+    restore_mode: RESTORE_DEFAULT_OFF
+
+script:
+  - id: apply_cap
+    mode: single
+    then:
+      - if:
+          condition:
+            lambda: return id(lamp).remote_values.is_on() && id(heat_cap) <= 0.0f;
+          then:
+            - logger.log: "The lamps are too hot: off"
+            - light.turn_off: lamp
+      - if:
+          condition:
+            lambda: |-
+              return id(lamp).remote_values.is_on() && id(heat_cap) > 0.0f &&
+                     id(lamp).remote_values.get_brightness() > id(heat_cap) + 0.005f;
+          then:
+            - light.turn_on:
+                id: lamp
+                brightness: !lambda return id(heat_cap);
+                transition_length: 5s
+
+interval:
+  - interval: 200ms
+    then:
+      - lambda: |-
+          auto now = id(flood_time).now();
+          const bool valid = now.is_valid();
+          const bool dark = !valid || id(flood_sun).elevation() < ${dusk_elevation};
+          bool evening = false;
+          if (valid && dark) {              // from dark until "Lights off at", which may be after midnight
+            const int t = now.hour * 60 + now.minute;
+            const int off = id(flood_off).hour * 60 + id(flood_off).minute;
+            evening = off >= 12 * 60 ? (t >= 12 * 60 && t < off) : (t >= 12 * 60 || t < off);
+          }
+          const float cm = id(radar_cm).state;
+          const double dist = (id(radar_target).state && !std::isnan(cm)) ? cm / 100.0 : -1.0;
+          const flood::Settings k{id(flood_hold).state, id(flood_range).state, id(need_both_g),
+                                  id(flood_glow).state / 100.0, ${full} / 100.0};
+          const bool was_on = id(flood_st).on;
+          const float level = flood::step(id(flood_st), flood::now_s(millis()), id(pir).state, dist, dark, evening, k);
+          if (id(flood_st).on != was_on) id(someone_there).publish_state(id(flood_st).on);
+          if (!id(flood_follow).state) {
+            id(flood_level) = -1;
+            return;
+          }
+          if (level == id(flood_level)) return;
+          const bool booting = id(flood_level) < 0;
+          id(flood_level) = level;
+          if (booting && level <= 0) return;   // after a restart in the day, leave the lamps as they were
+          const bool rising = level > id(lamp).remote_values.get_brightness() || !id(lamp).remote_values.is_on();
+          auto call = level > 0 ? id(lamp).turn_on() : id(lamp).turn_off();
+          if (level > 0) call.set_brightness(std::min(level, std::max(id(heat_cap), 0.01f)));
+          call.set_transition_length(rising ? 300 : 3000);   // up quickly, down gently
+          call.perform();
