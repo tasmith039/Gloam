@@ -7,8 +7,8 @@ d_1n5819_st,D1 D2 D3 D4 D6,5,all,,0,mouser,"Schottky diode, 40 V, 1 A, DO-41",ST
 d5,D5,1,all,tvs,0,,"TVS diode, 600 W, bidirectional, 17.1 V standoff, DO-15",Littelfuse,P6KE20CA,,,Optional surge protection on the input. Worth it on a long run.
 c1,C1,1,all,,0,,"Electrolytic, 470 uF 25 V, 105 C, 10 x 12.5 mm, 5 mm leads",Panasonic,EEU-FR1E471,,,
 c3,C3,1,rings,,0,,"Electrolytic, 330 uF 25 V, 105 C, 8 x 11.5 mm, 3.5 mm leads",Panasonic,EEU-FR1E331,,,"Rings only. Optional with the bullets, so not ordered for them."
-c2,C2,1,all,,0,,"Ceramic, 100 nF 50 V X7R, 5.08 mm leads",KEMET,C322C104K5R5TA,,,"U2's decoupling. TDK FG28X7R1H104KNT06 (5 mm leads) also fits. Not the C320, which has 2.54 mm leads."
-c4,C4,1,all,ntc,0,,"Ceramic, 100 nF 50 V X7R, 5.08 mm leads",KEMET,C322C104K5R5TA,,,Filters the NTC reading.
+c2,C2,1,all,,0,,"Ceramic, 100 nF 50 V X7R, 5 mm leads",TDK,FG28X7R1H104KNT06,,,"U2's decoupling. KEMET C322C104K5R5TA (5.08 mm leads) also fits, at about four times the price. Not the KEMET C320, which has 2.54 mm leads."
+c4,C4,1,all,ntc,0,,"Ceramic, 100 nF 50 V X7R, 5 mm leads",TDK,FG28X7R1H104KNT06,,,Filters the NTC reading.
 r1,R1,1,bullets rings,,0,,"Resistor, 680 ohm 1 %, 0.6 W metal film, 0207",Vishay,MBB02070C6800FC100,,,"The data resistor. A 12 V short puts 0.21 W in it, so not a 1/4 W part."
 d7,D7,1,bullets rings,,0,,"Schottky diode, 30 V, 200 mA, DO-35 glass",Vishay,BAT43-TAP,,,"The data clamp. Any 30 V, 200 mA small-signal Schottky in DO-34 or DO-35 fits."
 r2,R2,1,all,ntc,0,,"Resistor, 10 kohm 1 %, 1/4 W metal film",Stackpole Electronics,RNF14FTD10K0,,,The NTC divider. The Adafruit NTC comes with a 1 % 10k that can stand in.

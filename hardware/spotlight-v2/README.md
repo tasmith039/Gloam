@@ -192,7 +192,8 @@ Bought or made:
 - 1/4 in NPT cable gland (V1's), M12 × 1.5 breather vent with locknut
 - 1 mm aluminium sheet, about 130 × 130 mm
 - The control board and its parts: the BOM is in [its README](../board-v2/README.md)
-- FPC 2.4 GHz antenna with U.FL lead
+- FPC 2.4 GHz antenna with a 100 mm U.FL lead: Molex 146153-0100 (34.9 × 9 mm). It fits
+  between the two top rods' spacers, just past the XIAO's USB end. Any 2.4 GHz FPC up to 35 × 9 mm fits there.
 - 7 × 12 mm WS2811 bullet pixels (12 V), or a 1/8/12/16/24 WS2812B concentric ring set
 - 2 × 5 g silica gel packs, thermal tape (rings)
 - Rings: heat-shrink to sleeve the wires, neutral-cure silicone

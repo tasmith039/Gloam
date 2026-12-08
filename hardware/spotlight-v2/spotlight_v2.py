@@ -135,7 +135,8 @@ IN_HDR_H, IN_PLUG_H, IN_PLUG_IN = 12.0, 15.0, 7.0   # MSTBVA header and MSTB plu
 IN_MATED = IN_HDR_H + IN_PLUG_H - IN_PLUG_IN        # 20: the plug's wire face, below the board
 WIRE_HOLE = (0.0, -23.0, 5.0)       # in the divider, over J2's wire entries: LED wires and the NTC lead
 AIR_HOLES = [(24.0, 6.0), (-24.0, 6.0), (12.0, -18.0), (-12.0, -18.0)]
-ANT = (-14.0, 14.0, 24.0, 33.0)     # FPC antenna on the divider's back face: x0, x1, y0, y1
+ANT = (-17.45, 17.45, 18.5, 27.5)   # FPC antenna on the divider's back face: x0, x1, y0, y1. Molex 146153-0100,
+                                    # 34.9 x 9 mm: below the top rods' spacers (1.1 mm clear), past the XIAO's end
 
 
 # ================================================================= helpers
@@ -680,8 +681,10 @@ def antenna():
 def antenna_lead():
     cx, cy = XIAO_C
     z = XIAO_Z0 + XIAO_T + 0.7
-    return wire([(cx - 5.0, cy - 9.0, z), (cx - 11.0, cy - 9.0, z + 1.0), (cx - 11.0, ANT[2] - 4.0, DIV_Z0 - 1.5),
-                 (cx - 10.0, ANT[2] + 1.0, DIV_Z0 - 0.9)], r=0.6)
+    x0, _, y0, y1 = ANT
+    yc = (y0 + y1) / 2                                  # the lead leaves the antenna's -X end
+    return wire([(cx - 5.0, cy - 9.0, z), (cx - 11.0, cy - 9.0, z + 1.0), (x0 - 3.0, yc - 6.0, DIV_Z0 - 1.5),
+                 (x0 + 0.5, yc, DIV_Z0 - 0.9)], r=0.6)
 
 
 # ================================================================= lights
@@ -822,7 +825,8 @@ PARTS = [
     part("spacers", "Spacers x 4", spacers, "head", "printed", (0, 0, EX_CART * 0.65), "printed",
          "Between the PCB and the divider, round the rods. Print upright."),
     part("antenna", "FPC antenna + U.FL lead", antenna, "head", "pcb_black", (0, 0, EX_CART * 0.8), "bought",
-         "Stuck to the back of the divider, clear of the aluminium; its lead plugs into the XIAO's U.FL socket.",
+         "Molex 146153-0100, 34.9 x 9 mm. Stuck to the back of the divider, clear of the aluminium; its lead plugs into "
+         "the XIAO's U.FL socket.",
          group="antenna"),
     part("antenna_lead", "FPC antenna + U.FL lead", antenna_lead, "head", "wire_black", (0, 0, EX_CART * 0.65), "bought",
          None, group="antenna"),

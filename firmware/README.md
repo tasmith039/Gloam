@@ -18,7 +18,7 @@ ZBT-2. With one of those, every light is Thread only.
 | --- | --- |
 | `spotlight-border-router.yaml` | A spotlight that is also the border router: Wi-Fi plus Thread. Pixel insert. |
 | `spotlight.yaml` | Every other spotlight: Thread only. Copy it to each light's own name. |
-| `spotlight-v2-bullets.yaml` | A Spotlight V2 with seven bullets, capped at 2 W. |
+| `spotlight-v2-bullets.yaml` | A Spotlight V2 with seven bullets, capped at 2 W. Uses the FPC antenna on the XIAO's U.FL socket (`antenna: ALWAYS_ON`); not yet run with it. |
 | `eave-lights.yaml` | The [eave lights](../hardware/eave-lights/README.md) controller: 81 bullets with Front and Garage partitions. Take its numbers from the run planner. |
 | `house-numbers.yaml` | The [lit house numbers](../hardware/house-numbers/README.md): a light per digit, and the street and backlight strips when the sign has them. Take its numbers from the sign designer. |
 | `grow-shelf.yaml` | The [grow light shelf](../hardware/grow-shelf/README.md): three dimmable levels on D3, D8 and D9, with the day schedule. Take its numbers from the shelf planner. |

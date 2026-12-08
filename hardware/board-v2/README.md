@@ -122,7 +122,7 @@ blade fuses start at 2 A, more than the bridge's 1 A diodes can take, and changi
 | D1–D4, D6 | 1N5819 | 1 A, 40 V Schottky. Any maker's through-hole one in DO-41 fits; not the SMD 1N5819W or 1N5819HW. |
 | C1 | 470 µF 25 V, 10 × 12.5 mm, 5 mm lead pitch | e.g. Panasonic EEU-FR1E471 |
 | C3 | 330 µF 25 V, 8 × 11.5 mm, 3.5 mm lead pitch | e.g. Panasonic EEU-FR1E331 |
-| C2, C4 | 100 nF ceramic, 5.08 mm lead pitch | e.g. KEMET C322C104K5R5TA (not the C320, which has 2.54 mm leads) |
+| C2, C4 | 100 nF ceramic, 5 or 5.08 mm lead pitch | e.g. TDK FG28X7R1H104KNT06, or KEMET C322C104K5R5TA at about four times the price (not the KEMET C320, which has 2.54 mm leads) |
 | R1 | 680 Ω, 0.6 W metal film, 0207 size (e.g. Vishay MBB 0207) | In series with the data line. It also limits the current if 12 V reaches DATA, and takes 0.21 W while it does, so not a 1/4 W part. |
 | D7 | Vishay BAT43-TAP, DO-35 glass | Schottky clamp from the data line to 5 V. Bullets and rings. (Not the XIAO's D7 pin.) Any 30 V, 200 mA small-signal Schottky in DO-34 or DO-35 fits: the BAT85 was the first pick, but it's end of life. |
 | R2 | 10 kΩ, 1/4 W, 1 % | NTC divider |
@@ -137,7 +137,8 @@ blade fuses start at 2 A, more than the bridge's 1 A diodes can take, and changi
 | R5 | 100 kΩ, 1/4 W | Holds Q1's gate low when U2 isn't driving it. MR16 only. |
 | J3 | JST B2B-XH-A, XHP-2 housing, 2 × SXH-001T-P0.6 crimps | A 10k NTC on the cup: Adafruit 372 (B 3950, 18 in leads) or Molex 215274-3607 (B 3964, 100 mm cable, so extend it). Set the firmware's B constant to match. |
 
-The FPC antenna plugs into the XIAO's U.FL socket. It's listed with the light's parts, not here.
+The FPC antenna (Molex 146153-0100 in the V2 head) plugs into the XIAO's U.FL socket. It's listed with the light's
+parts, not here.
 
 ### Buying the parts
 

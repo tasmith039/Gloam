@@ -8,6 +8,7 @@ substitutions:
   pixel_count: "7"
   channel_watts: "1.4"              # 0.2 W per colour per bullet (an estimate) x 7
   max_watts: "2.0"
+  antenna: ALWAYS_ON                # the FPC antenna on the divider, on the XIAO's U.FL socket; ALWAYS_OFF if none is fitted
 
 packages:
   base: !include packages/base.yaml

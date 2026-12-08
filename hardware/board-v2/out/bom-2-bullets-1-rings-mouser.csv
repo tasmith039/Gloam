@@ -6,7 +6,7 @@ MF-R075,Bourns,,3,"PTC resettable fuse, 0.75 A hold, 1.5 A trip, radial",SPOT-V2
 P6KE20CA,Littelfuse,,3,"TVS diode, 600 W, bidirectional, 17.1 V standoff, DO-15",SPOT-V2 D5
 EEU-FR1E471,Panasonic,,3,"Electrolytic, 470 uF 25 V, 105 C, 10 x 12.5 mm, 5 mm leads",SPOT-V2 C1
 EEU-FR1E331,Panasonic,,1,"Electrolytic, 330 uF 25 V, 105 C, 8 x 11.5 mm, 3.5 mm leads",SPOT-V2 C3
-C322C104K5R5TA,KEMET,,6,"Ceramic, 100 nF 50 V X7R, 5.08 mm leads",SPOT-V2 C2 C4
+FG28X7R1H104KNT06,TDK,,6,"Ceramic, 100 nF 50 V X7R, 5 mm leads",SPOT-V2 C2 C4
 MBB02070C6800FC100,Vishay,,3,"Resistor, 680 ohm 1 %, 0.6 W metal film, 0207",SPOT-V2 R1
 BAT43-TAP,Vishay,,3,"Schottky diode, 30 V, 200 mA, DO-35 glass",SPOT-V2 D7
 RNF14FTD10K0,Stackpole Electronics,,3,"Resistor, 10 kohm 1 %, 1/4 W metal film",SPOT-V2 R2
