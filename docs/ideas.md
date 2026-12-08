@@ -5,8 +5,8 @@ run. Designed so far: [Spotlight V1](../hardware/spotlight-v1/README.md), [Spotl
 the [eave lights](../hardware/eave-lights/README.md), the [lit house numbers](../hardware/house-numbers/README.md),
 the [grow light shelf](../hardware/grow-shelf/README.md), the [closet light](../hardware/closet-light/README.md), the
 [garage parking guide](../hardware/parking-guide/README.md), the [solar path stake](../hardware/solar-stake/README.md),
-the [portable workshop light](../hardware/workshop-light/README.md) and the
-[hardscape light](../hardware/hardscape-light/README.md).
+the [portable workshop light](../hardware/workshop-light/README.md), the
+[hardscape light](../hardware/hardscape-light/README.md) and the [step light](../hardware/step-light/README.md).
 
 ## Other types worth doing
 
@@ -17,7 +17,6 @@ the [portable workshop light](../hardware/workshop-light/README.md) and the
 | **Path / bollard light** | A post 30–60 cm tall with a downward-facing hood. The most common landscape light after spots. | The V2 board, rings, the tee pod's gland pattern |
 | **Well (in-ground) light** | Buried and facing up, for trees and walls. Needs IP67, a drain and a walk-over lid. | The V2 board, cup and seals; it's the hardest seal |
 | **Wall wash / flood** | A wide, shallow flood on a wall bracket. | The V2 rings, cup and seal; a new body |
-| **Step / deck light** | A small face that mounts flush in a riser. Needs a smaller board, likely SMD or a one-pixel version. | Firmware; a new mini board |
 | **Downlight / moonlight** | Hangs in a tree and points down: a spot with a strap mount. | V2 as it is, plus a new mount |
 | **Paver light** | Set flush in a patio's paving, beside the hardscape light's walls. Needs a walk-over lid and a drain. | The hardscape light's box and zones, the well light's seal |
 | **String / festoon controller** | A sealed controller box that drives a bought pixel string on the run. | The V2 board in a tee-pod-style box |

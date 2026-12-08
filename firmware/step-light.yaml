@@ -1,0 +1,25 @@
+# Step light (hardware/step-light): a step board in each riser of a deck stair, chained from the top step down on
+# the V2 board's J2, and a PIR at each end of the stair on J4, in the eave lights' box under the deck. Thread only;
+# it's mains powered, so it joins as a full Thread device and can relay for the lights beyond it.
+#
+# Set up for the stair planner's default: five steps. Put the planner's substitutions in for yours, and your
+# latitude and longitude: they say when it's dark. The levels, the step delay and how long it stays on can all be
+# changed in Home Assistant afterwards.
+
+substitutions:
+  name: step-light
+  friendly_name: Step Light
+  api_key: !secret step_light_api_key
+  steps: "5"
+  walk: "60"
+  glow: "15"
+  step_ms: "150"
+  fade_ms: "400"
+  stay_s: "20"
+  latitude: "45.0°"
+  longitude: "0.0°"
+
+packages:
+  base: !include packages/base.yaml
+  network: !include packages/thread.yaml
+  stairs: !include packages/stairs.yaml

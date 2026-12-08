@@ -1,0 +1,10 @@
+Comment,Designator,Footprint,LCSC Part #
+"WS2811 LED driver","U1","SOP-8",
+"SS14 Schottky 40V 1A","D1","SMA",
+"2.7k 0805","R1","0805",
+"100nF 50V X7R 0805","C1","0805",
+"33R 0805","R2,R3","0805",
+"68R 0805","R4","0805",
+"47R 0805","R5,R6","0805",
+"2835 LED warm white 2700K CRI90","LED1,LED2,LED3,LED8,LED9,LED10","LED-2835",
+"2835 LED amber 590nm","LED4,LED5,LED6,LED7","LED-2835",

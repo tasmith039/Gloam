@@ -27,6 +27,7 @@ ZBT-2. With one of those, every light is Thread only.
 | `solar-stake.yaml` | The [solar path stake](../hardware/solar-stake/README.md): one 18650 charged by its own panel, the cell on D0, the panel on D1, the light on D2, asleep nearly all the time. Take its numbers from the solar planner. |
 | `workshop-light.yaml` | The [portable workshop light](../hardware/workshop-light/README.md): a 3S pack, a button on D2 that works with no network, the strip on D3 through a boost module switched by D4, the pack on D0 and the heat sink's NTC on D1, asleep between uses. Take its numbers from the run-time planner. |
 | `hardscape-light.yaml` | The [hardscape light](../hardware/hardscape-light/README.md): two dimmable zones of strip under a wall's cap, on D3 and D8, with an evening schedule from sunset to a set time. Take its numbers from the wall planner, and set the latitude and longitude. |
+| `step-light.yaml` | The [step light](../hardware/step-light/README.md): a step board in each riser, chained from the top step down on D0, a PIR at the foot of the stair on D8 and one at the head on D9. Take its numbers from the stair planner, and set the latitude and longitude. |
 | `secrets.example.yaml` | The secrets the files use. Copy it to `secrets.yaml` (git-ignored) and fill it in. |
 | `packages/base.yaml` | Shared: the XIAO, the API, OTA, the antenna switch, diagnostics. |
 | `packages/thread.yaml`, `border_router.yaml` | The two network setups. |
@@ -40,6 +41,7 @@ ZBT-2. With one of those, every light is Thread only.
 | `packages/solar_stake.yaml`, `solar_stake.h` | The solar stake: dusk from the panel's voltage, the light held on through deep sleep for the glow, reports at dusk, the glow's end, dawn and every 6 h, Glow hours and Glow at dusk, the battery and the panel, and a Stay awake switch. The header holds `step()`, the decision each wake-up makes. |
 | `packages/workshop.yaml`, `workshop.h` | The workshop light: the button (press, hold to dim, double press for the battery), the strip and its boost module, the pack and heat sink sensors, deep sleep woken by the button, check-ins and a Stay reachable switch. The header holds `cap()`, the brightness limit from the heat sink's temperature and the pack's voltage. |
 | `packages/hardscape.yaml` | The hardscape light: two PWM zones, each capped at its `max_power`, and the evening: on as the sun goes down, off at the Lights off at time, at the Evening brightness, unless Follow the evening is off. Uses Home Assistant's time and the `sun` component. |
+| `packages/stairs.yaml`, `stairs.h` | The step light: the chain as one light whose Stairs effect lights the steps in turn from the end someone came in at and puts them out in the same order, an amber glow after dark, the two PIRs, and Walking brightness, Night glow, Step delay, Stay on, Only after dark and Glow after dark. Uses Home Assistant's time and the `sun` component. The header holds the sweep's sums. |
 | `packages/power_cap.h` | Keeps a light inside its power budget (see Power cap). |
 
 ## Setup
@@ -156,6 +158,9 @@ A sealed spotlight head stays near 2 W (`max_watts`); the eave lights and house 
   ESPHome 2026.8.2, the same way (2026-12-08). Neither has been compiled, checked on 2026.11 or run on hardware: the
   button's wake-up, the NTC and the heat cap, and the evening schedule are untried. `tools/check_parity.py` compiles
   the workshop light's `cap()` on the desktop and checks it against the model's.
+- The step light's `step-light.yaml` passes `esphome config` on ESPHome 2026.8.2, the same way (2026-12-08). It hasn't
+  been compiled, checked on 2026.11 or run on hardware: the sensors, the sweep on real step boards and the dark test
+  are untried. `tools/check_parity.py` compiles `stairs.h` on the desktop and checks its sweep against the model's.
 
 WLED doesn't support Thread, so these are ESPHome lights only. Each light runs its effects on its own, so lights don't
 animate in step with each other.

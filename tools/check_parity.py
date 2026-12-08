@@ -27,6 +27,10 @@ What's covered:
   temperatures, cell voltages and settings; the package's default substitutions against the model's constants.
 - hardscape light: run_plan() against the planner's plan() over a spread of zones, strips, leads and brightnesses;
   the firmware's default substitutions against the model's.
+- step light: chain_plan() against the planner's chainPlan() over a spread of steps, cables, LEDs and levels;
+  stair_frame() and motion() against the viewer's and the planner's stairFrame() and motion(), and against
+  firmware/packages/stairs.h, compiled, over walks up, down and both ways at once with a spread of steps, timings and
+  levels; the firmware's default substitutions against the model's.
 
 Not covered: the house numbers' sign designer (its layout rules are in designer_template.html) and the eave lights'
 run planner (its sums are only in JavaScript).
@@ -679,8 +683,148 @@ def hardscape():
             problem(f"firmware: {name} is {subs[name]}, the model's is {py:g}")
 
 
+# ================================================================= the step light
+STAIRS_CPP = r"""
+#include <cstdio>
+#include "stairs.h"
+int main() {
+  int n, nops, dark;
+  double step, fade, stay, walk, glow;
+  while (scanf("%d %lf %lf %lf %lf %lf %d %d", &n, &step, &fade, &stay, &walk, &glow, &dark, &nops) == 8) {
+    stairs::State s;
+    for (int k = 0; k < nops; k++) {
+      char kind;
+      double t;
+      int fb;
+      scanf(" %c %lf %d", &kind, &t, &fb);
+      if (kind == 'm') {
+        stairs::motion(s, t, fb != 0, n, step, fade, stay);
+        continue;
+      }
+      const unsigned a = dark ? stairs::to_byte(glow) : 0;
+      for (int i = 0; i < n; i++) {
+        const unsigned w = stairs::to_byte(walk * stairs::level(t, s, i, n, step, fade, stay));
+        printf("%u,%u,%u ", a, w, w);
+      }
+      printf("\n");
+    }
+  }
+}
+"""
+
+STAIR_WALKS = {
+    "up": [("m", 0, 1), ("m", 500, 1), ("m", 1000, 1), ("m", 3000, 0), ("m", 3500, 0)],
+    "down": [("m", 1000, 0), ("m", 1500, 0), ("m", 4000, 1)],
+    "both ways": [("m", 0, 1), ("m", 200, 0), ("m", 9000, 0), ("m", 45000, 0), ("m", 45100, 1)],
+    "back in the fade": [("m", 0, 1), ("m", 20100, 0), ("m", 20400, 1), ("m", 26000, 0)],
+}
+
+
+def stair_ops(walk, end=60000, every=97):
+    """The walk's sightings, and a frame every `every` ms between them, in time order."""
+    ops = [(t, 0, kind, fb) for kind, t, fb in walk]
+    ops += [(t, 1, "f", 0) for t in range(0, end, every)]
+    return [(kind, float(t), fb) for t, _, kind, fb in sorted(ops)]
+
+
+def steps_check():
+    print("step light")
+    sl = load_model("step-light", "step_light")
+
+    # the planner's chain sums
+    planner = page("step-light", "stair_planner.html")
+    plan_js = js_json(planner, "PLAN")
+    prelude = "\n".join([f"const PLAN = {json.dumps(plan_js)};", js_function(planner, "chainPlan")])
+    cases = [(n, feed, jump, awg, walk, glow, wvf, avf, run) for n in (1, 5, 11, 16) for feed, jump in ((1.0, 0.8), (4.0, 1.5))
+             for awg in ("18", "22", "24") for walk, glow in ((0.6, 0.15), (1.0, 0.0)) for wvf, avf in ((2.9, 2.05), (3.1, 2.2))
+             for run in (250.0,)]
+    progs = [f"{prelude}\nconst __result = chainPlan({n}, {feed}, {jump}, {json.dumps(awg)}, {walk}, {glow}, {wvf}, {avf}, "
+             f"{run}, 150, 400);" for n, feed, jump, awg, walk, glow, wvf, avf, run in cases]
+    for (n, feed, jump, awg, walk, glow, wvf, avf, run), g in zip(cases, run_js(progs)):
+        if g is None:
+            continue
+        py = sl.chain_plan(n, feed, jump, awg, walk, glow, wvf, avf, run, 150.0, 400.0)
+        compare(f"planner chainPlan(), {n} steps, {feed:g} m and {jump:g} m of {awg} AWG", py, g, rel=1e-6)
+
+    # the sweep: the Python, the two pages and the firmware over the same walks
+    settings = [(5, 150.0, 400.0, 20000.0, 0.6, 0.15, True), (1, 150.0, 400.0, 5000.0, 1.0, 0.5, True),
+                (3, 0.0, 0.0, 5000.0, 0.05, 0.0, False), (12, 333.0, 250.0, 8000.0, 0.6, 0.15, True),
+                (8, 1000.0, 1200.0, 20000.0, 0.73, 0.31, False)]
+    rows = [(k, name, stair_ops(w)) for k in settings for name, w in STAIR_WALKS.items()]
+    want = []
+    for (n, step, fade, stay, walk, glow, dark), _, ops in rows:
+        st, frames = {"t_on": -1e9, "up": True, "t_last": -1e9}, []
+        for kind, t, fb in ops:
+            if kind == "m":
+                sl.motion(st, t, bool(fb), n, step, fade, stay)
+            else:
+                frames.append([list(p) for p in sl.stair_frame(t, st, n, walk, glow, dark, step, fade, stay)])
+        want.append(frames)
+
+    def check_frames(who, got):
+        for ((n, step, fade, stay, walk, glow, dark), name, ops), w, g in zip(rows, want, got):
+            if g is None:
+                continue
+            times = [t for kind, t, _ in ops if kind == "f"]
+            bad = [(t, a, b) for t, a, b in zip(times, w, g) if a != b]
+            if len(w) != len(g):
+                problem(f"{who}, {n} steps walking {name}: {len(g)} frames, the Python {len(w)}")
+            for t, a, b in bad[:2]:
+                problem(f"{who}, {n} steps walking {name}, {step:g} ms a step: at {t:g} ms it gives {b}, the Python {a}")
+
+    for file, label in (("step_light_viewer.html", "viewer"), ("stair_planner.html", "planner")):
+        src = page("step-light", file)
+        fns = "\n".join(js_function(src, f) for f in ("ramp", "stepLevel", "sweepDone", "motion", "toByte", "stairFrame"))
+        progs = []
+        for (n, step, fade, stay, walk, glow, dark), _, ops in rows:
+            progs.append(f"{fns}\nconst st = {{ tOn: -1e9, up: true, tLast: -1e9 }}, out = [];\n"
+                         f"for (const [k, t, fb] of {json.dumps(ops)}) {{\n"
+                         f"  if (k === 'm') motion(st, t, !!fb, {n}, {step}, {fade}, {stay});\n"
+                         f"  else out.push(stairFrame(t, st, {n}, {walk}, {glow}, {json.dumps(dark)}, {step}, {fade}, {stay}));\n"
+                         f"}}\nconst __result = out;")
+        check_frames(f"{label} stairFrame()", run_js(progs))
+
+    # the firmware's defaults
+    yaml_path = os.path.join(ROOT, "firmware", "packages", "stairs.yaml")
+    for path in (yaml_path, os.path.join(ROOT, "firmware", "step-light.yaml")):
+        subs = substitutions(path)
+        want_subs = {"steps": sl.STEPS, "walk": sl.WALK * 100, "glow": sl.GLOW * 100, "step_ms": sl.STEP_MS,
+                     "fade_ms": sl.FADE_MS, "stay_s": sl.STAY_S}
+        for name, py in want_subs.items():
+            if name not in subs:
+                problem(f"firmware: no {name} substitution in {os.path.basename(path)}")
+            elif not math.isclose(float(subs[name]), py, rel_tol=1e-3):
+                problem(f"firmware: {name} is {subs[name]} in {os.path.basename(path)}, the model's is {py:g}")
+
+    # the firmware's sweep
+    cxx = shutil.which("clang++") or shutil.which("g++")
+    if not cxx:
+        problem("no C++ compiler on the PATH: the step light's sweep wasn't checked")
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        cpp, exe = os.path.join(tmp, "stairs.cpp"), os.path.join(tmp, "stairs")
+        with open(cpp, "w") as fh:
+            fh.write(STAIRS_CPP)
+        r = subprocess.run([cxx, "-std=c++17", "-O1", "-I", os.path.dirname(yaml_path), "-o", exe, cpp],
+                           capture_output=True, text=True)
+        if r.returncode:
+            problem("firmware: stairs.h didn't compile in the check's stand-in:\n" + r.stderr[:2000])
+            return
+        lines = []
+        for (n, step, fade, stay, walk, glow, dark), _, ops in rows:
+            lines.append(f"{n} {step!r} {fade!r} {stay!r} {walk!r} {glow!r} {int(dark)} {len(ops)} "
+                         + " ".join(f"{kind} {t!r} {fb}" for kind, t, fb in ops))
+        out = subprocess.run([exe], input="\n".join(lines) + "\n", capture_output=True, text=True, check=True).stdout
+    frames = [[[int(v) for v in p.split(",")] for p in line.split()] for line in out.split("\n") if line.strip()]
+    got, k = [], 0
+    for w in want:
+        got.append(frames[k:k + len(w)])
+        k += len(w)
+    check_frames("firmware level()", got)
+
+
 def main():
-    for check in (parking, grow, closet, solar, workshop, hardscape):
+    for check in (parking, grow, closet, solar, workshop, hardscape, steps_check):
         try:
             check()
         except Exception as e:                            # a page or a model changed shape: say so, carry on

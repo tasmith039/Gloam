@@ -1,0 +1,200 @@
+# The step light (hardware/step-light): a WS2811 step board in each riser of a stair, chained from the top step down
+# on the V2 board's J2, and a PIR sensor at each end of the stair on its J4.
+#
+# The chain is the light's "Stairs" effect. Each step board's red output drives its amber LEDs and its green and blue
+# outputs the two warm-white strings, so a pixel is (glow, walk, walk). When a sensor sees someone, the steps light
+# in turn from that end, step_ms apart, and go out in the same order "Stay on" after the last sighting from either
+# end. After dark (the sun dusk_elevation under the horizon, from the clock and latitude and longitude) every step
+# glows amber at "Night glow". "Only after dark" makes the sensors light the steps only after dark; "Glow after dark"
+# turns the glow off. Until the clock is set from Home Assistant, it counts as dark.
+#
+# stairs.h holds the sums, and hardware/step-light/step_light.py, its viewer and its planner do the same sums: keep
+# them in step (tools/check_parity.py checks).
+#
+# Leave the light at full brightness: Walking brightness and Night glow set the levels. Gamma correction is off, so a
+# level is the LEDs' current as a share of the WS2811's 18.5 mA, as the planner counts it.
+#
+# Pins: D0 the data line through the board's 74HCT125 to J2; through J4, D8 the PIR at the foot of the stair and D9
+# the one at the head (AM312s, which run on 3.3 V and drive their output high while they see someone). The device
+# file sets name, friendly_name and api_key, and can set any of the substitutions below; the stair planner gives the
+# first six.
+
+substitutions:
+  signal_pin: D0
+  foot_pin: D8
+  head_pin: D9
+  steps: "5"                        # one pixel a step
+  walk: "60"                        # the walking light, %, until it's changed in Home Assistant
+  glow: "15"                        # the amber glow after dark, %
+  step_ms: "150"                    # from one step to the next
+  fade_ms: "400"                    # each step's fade up and down
+  stay_s: "20"                      # on this long after the last sighting
+  latitude: "45.0°"                 # put in yours, to a degree or so: it sets when it's dark
+  longitude: "0.0°"
+  dusk_elevation: "-2"              # the sun this far under the horizon is dark
+
+esphome:
+  includes:
+    - packages/stairs.h
+  on_boot:
+    - priority: -100
+      then:
+        - light.turn_on:
+            id: stairs_light
+            brightness: 100%
+            effect: Stairs
+
+globals:
+  - id: sweep
+    type: stairs::State
+
+time:
+  - platform: homeassistant
+    id: st_time
+
+sun:
+  id: st_sun
+  time_id: st_time
+  latitude: ${latitude}
+  longitude: ${longitude}
+
+binary_sensor:
+  - platform: template
+    id: is_dark
+    name: Dark
+    lambda: |-
+      if (!id(st_time).now().is_valid()) return true;
+      return id(st_sun).elevation() < ${dusk_elevation};
+  - platform: gpio
+    id: foot_pir
+    name: Foot of the stairs
+    device_class: motion
+    pin:
+      number: ${foot_pin}
+      mode: INPUT_PULLDOWN
+    on_press:
+      - script.execute:
+          id: seen
+          from_bottom: true
+  - platform: gpio
+    id: head_pir
+    name: Head of the stairs
+    device_class: motion
+    pin:
+      number: ${head_pin}
+      mode: INPUT_PULLDOWN
+    on_press:
+      - script.execute:
+          id: seen
+          from_bottom: false
+
+script:
+  - id: seen
+    mode: queued
+    parameters:
+      from_bottom: bool
+    then:
+      - lambda: |-
+          if (id(only_dark).state && !id(is_dark).state) return;
+          stairs::motion(id(sweep), stairs::now_ms(millis()), from_bottom, ${steps},
+                         id(step_delay).state, ${fade_ms}, id(stay_on).state * 1000.0);
+
+interval:
+  - interval: 500ms                 # someone still in sight keeps the stair lit
+    then:
+      - lambda: |-
+          if (id(foot_pir).state) id(seen)->execute(true);
+          if (id(head_pir).state) id(seen)->execute(false);
+
+number:
+  - platform: template
+    id: walk_level
+    name: Walking brightness
+    unit_of_measurement: "%"
+    min_value: 5
+    max_value: 100
+    step: 5
+    mode: slider
+    optimistic: true
+    restore_value: true
+    initial_value: ${walk}
+    entity_category: config
+  - platform: template
+    id: glow_level
+    name: Night glow
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 50
+    step: 1
+    mode: slider
+    optimistic: true
+    restore_value: true
+    initial_value: ${glow}
+    entity_category: config
+  - platform: template
+    id: step_delay
+    name: Step delay
+    unit_of_measurement: ms
+    min_value: 0
+    max_value: 1000
+    step: 10
+    mode: box
+    optimistic: true
+    restore_value: true
+    initial_value: ${step_ms}
+    entity_category: config
+  - platform: template
+    id: stay_on
+    name: Stay on
+    unit_of_measurement: s
+    min_value: 5
+    max_value: 600
+    step: 5
+    mode: box
+    optimistic: true
+    restore_value: true
+    initial_value: ${stay_s}
+    entity_category: config
+
+switch:
+  - platform: template
+    id: only_dark
+    name: Only after dark
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+  - platform: template
+    id: glow_on
+    name: Glow after dark
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: stairs_light
+    name: Steps
+    pin: ${signal_pin}
+    chipset: WS2811
+    channel_colors: RGB
+    num_leds: ${steps}
+    gamma_correct: 1.0
+    restore_mode: RESTORE_DEFAULT_ON
+    default_transition_length: 0s
+    effects:
+      - addressable_lambda:
+          name: Stairs
+          update_interval: 20ms
+          lambda: |-
+            const double t = stairs::now_ms(millis());
+            const int n = it.size();
+            const double walk = id(walk_level).state / 100.0;
+            const bool dark = id(is_dark).state && id(glow_on).state;
+            const uint8_t a = dark ? stairs::to_byte(id(glow_level).state / 100.0) : 0;
+            for (int p = 0; p < n; p++) {
+              const int i = n - 1 - p;          // the chain starts at the top step
+              const uint8_t w = stairs::to_byte(walk * stairs::level(t, id(sweep), i, n, id(step_delay).state,
+                                                                       ${fade_ms}, id(stay_on).state * 1000.0));
+              it[p] = Color(a, w, w);
+            }
+      - pulse:

@@ -35,6 +35,7 @@ hardware/parking-guide/ parking_guide.py, build_guide.py, planner (a garage, PET
 hardware/solar-stake/   solar_stake.py, build_guide.py, solar planner (outdoors, ASA, a panel and one 18650)
 hardware/workshop-light/ workshop_light.py, build_guide.py, run-time planner (PETG, a 3S 18650 pack, a button)
 hardware/hardscape-light/ hardscape_light.py, build_guide.py, wall planner (outdoors, ASA, strip under a wall cap)
+hardware/step-light/    step_light.py, build_guide.py, stair planner, board/ (its own tscircuit step board)
 firmware/               ESPHome packages/ and an example config per light
 tools/                  thread-dataset.mjs, check_parity.py
 docs/ideas.md           light types and pages worth adding
@@ -53,7 +54,7 @@ index.html              the hub: every project's pages in one window
 Change a shared piece and rerun everything that uses it.
 
 - `spotlight-v1/spotlight.py` is a library as well as a model: V2, the eave lights, the house numbers, the grow shelf, the
-  parking guide, the solar stake, the workshop light and the hardscape light all `import spotlight as v1` for shapes, the cable gland, the viewer payload, `PX_HOLE_D` (the 12 mm bullet hole) and
+  parking guide, the solar stake, the workshop light, the hardscape light and the step light all `import spotlight as v1` for shapes, the cable gland, the viewer payload, `PX_HOLE_D` (the 12 mm bullet hole) and
   `write_3mf`.
 - `spotlight-v2/spotlight_v2.py` is imported by the eave lights, house numbers, grow shelf, parking guide and hardscape light
   for the control board's 3D parts, and by the workshop light for the heat-set insert's hole.
@@ -61,13 +62,16 @@ Change a shared piece and rerun everything that uses it.
   control board"), so update them when a part moves on the board. The printed dummy board reads its outline and holes
   from `board-v2/out/circuit.json` at run time, so build the board first. `board-v2/lib/outline.ts` must match V2's
   bore and rod positions.
-- `eave-lights/eave_lights.py` is imported by the hardscape light for its controller box, lid, glands and the board's
-  place in the box, so a change to the eave box moves the hardscape box too.
+- `eave-lights/eave_lights.py` is imported by the hardscape light and the step light for its controller box, lid,
+  glands and the board's place in the box, so a change to the eave box moves theirs too.
+- `step-light/step_light.py` reads its step board's outline, holes and parts from `step-light/board/out/` at run time,
+  so build the board first (`npm install && npm run build` in `step-light/board`, which has its own `package.json`).
 - `house-numbers/build_guide.py` loads `eave-lights/build_guide.py` for its CSS, tick-box script and SVG helpers. It
   asserts on the eave script's progress line, so a change there can break the house numbers' guide.
   `grow-shelf/build_guide.py`, `closet-light/build_guide.py`, `parking-guide/build_guide.py`,
-  `solar-stake/build_guide.py`, `workshop-light/build_guide.py` and `hardscape-light/build_guide.py` load it the same
-  way, for the same helpers. `hardscape_light.py` puts its own folder first on `sys.path` before `import build_guide`,
+  `solar-stake/build_guide.py`, `workshop-light/build_guide.py`, `hardscape-light/build_guide.py` and
+  `step-light/build_guide.py` load it the same
+  way, for the same helpers. `hardscape_light.py` and `step_light.py` put their own folder first on `sys.path` before `import build_guide`,
   because the eave lights' folder is on the path too and holds a `build_guide.py` of its own.
 - `grow-shelf/shelf_planner_template.html` re-does `grow_shelf.py`'s light sums (`ppfd_grid()`, `bar_ys()`) in
   JavaScript. Keep the two in step: at the defaults both give 156 µmol/m²/s. `closet-light/battery_planner_template.html`
@@ -84,6 +88,9 @@ Change a shared piece and rerun everything that uses it.
   planner's `frame()` in their templates, and the Guide effect's lambda in `firmware/packages/parking.yaml`. The
   planner also re-does `sight()`. Change one, change all four: at the defaults the stop is 58 cm and the driver sees
   661 to 2389 mm of the wall.
+- The step light's sweep is in four places: `stair_frame()`, `motion()` and their helpers in `step_light.py`, the
+  viewer's and the planner's `stairFrame()` and `motion()`, and `firmware/packages/stairs.h`. The planner also re-does
+  `chain_plan()` as `chainPlan()` (11.02 V at the last of five steps at the defaults). Change one, change all four.
 - `tools/check_parity.py` runs each of those copies against the Python over a spread of inputs (the firmware's lambda
   compiled with a C++ stand-in), from the generated pages in `out/`. Run it after changing any of them, or the Python
   they copy, and regenerate first: `.venv/bin/python tools/check_parity.py` from the root. It needs `node` and
@@ -111,6 +118,7 @@ BOMs, Gerbers. Edit the generator or its `*_template.html`, never the output, th
 | solar-stake | `solar_stake.py --quick` | `solar_stake.py` |
 | workshop-light | `workshop_light.py --quick` | `workshop_light.py` |
 | hardscape-light | `hardscape_light.py --quick` | `hardscape_light.py` |
+| step-light | `step_light.py --quick`; `npm run drc` in `board/` | `npm run build` in `board/`, then `step_light.py` |
 
 - Every model prints a `CHECK:` line to stderr for each fit problem; read them, don't rely on the exit code. The eave
   lights' and house numbers' `--quick` exit 1 on a problem; V2's `--quick` always exits 0; V1 has no `--quick` (any

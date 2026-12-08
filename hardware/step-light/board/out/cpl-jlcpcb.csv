@@ -1,0 +1,20 @@
+Designator,Mid X,Mid Y,Layer,Rotation
+LED1,-4.425mm,5.200mm,Top,0
+LED2,0.075mm,5.200mm,Top,0
+LED3,4.575mm,5.200mm,Top,0
+LED4,-6.675mm,0.000mm,Top,0
+LED5,-2.175mm,0.000mm,Top,0
+LED6,2.325mm,0.000mm,Top,0
+LED7,6.825mm,0.000mm,Top,0
+LED8,-4.425mm,-5.200mm,Top,0
+LED9,0.075mm,-5.200mm,Top,0
+LED10,4.575mm,-5.200mm,Top,0
+U1,0.000mm,-0.600mm,Bottom,0
+D1,0.000mm,5.200mm,Bottom,0
+R1,-6.500mm,3.400mm,Bottom,0
+C1,-6.500mm,0.600mm,Bottom,0
+R2,6.500mm,3.400mm,Bottom,0
+R3,6.500mm,0.600mm,Bottom,0
+R4,0.000mm,-7.400mm,Bottom,0
+R5,-5.400mm,-6.600mm,Bottom,0
+R6,5.400mm,-6.600mm,Bottom,0

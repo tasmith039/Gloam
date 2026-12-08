@@ -23,6 +23,7 @@ number as a starting point and check it against your own parts.
 | **Solar path stake** | A path light with no cable to bury: a small panel on its lid charges one 18650, and at dusk six warm-white LEDs glow under its hood while the XIAO sleeps with the light's pin held on. The panel is its dusk sensor. With a solar planner for your winter sun and a build guide. | Concept; sliced, nothing printed | [`hardware/solar-stake`](hardware/solar-stake/README.md) |
 | **Portable workshop light** | A battery work light for the bench, the car or the loft: high-CRI COB strip on a finned heat sink, in a head that tilts over a base of three 18650 cells. One button runs it with no network; in reach of Thread, Home Assistant sees the light, the battery and the heat. It dims itself when hot or low, charges from USB-C, and sticks to steel or screws onto a tripod. With a run-time planner and a build guide. | Concept; sliced, nothing printed | [`hardware/workshop-light`](hardware/workshop-light/README.md) |
 | **Hardscape light** | A line of warm light under the cap of a garden wall: 12 V COB strip in an aluminium channel on printed clips, each wall a dimmable zone. The eave lights' box on the back of the wall holds the V2 board and the zones' MOSFETs, and keeps an evening schedule on its own clock: on after sunset, off at a set time. With a wall planner for the voltage drop and a build guide. | Concept; sliced, nothing printed | [`hardware/hardscape-light`](hardware/hardscape-light/README.md) |
+| **Step light** | A small round light in each riser of a deck stair, on its own 28 mm step board: a WS2811 driving warm-white and amber 2835s, so each step is one pixel on a chain. PIR sensors at the foot and the head light the steps one after another the way you're walking, and after dark they glow amber. The eave lights' box under the deck holds the V2 board. With a stair planner for the chain's volts and the light on the treads, and a build guide. | Concept; board laid out, sliced, nothing made | [`hardware/step-light`](hardware/step-light/README.md) |
 
 [`hardware/common`](hardware/common/printfile.py) holds the print-file writer every model uses.
 
@@ -70,6 +71,7 @@ loads its models with `fetch`).
 | Solar path stake | [3D model](hardware/solar-stake/out/solar_stake_viewer.html), [solar planner](hardware/solar-stake/out/solar_planner.html), [build guide](hardware/solar-stake/out/solar_build_guide.html) |
 | Portable workshop light | [3D model](hardware/workshop-light/out/workshop_light_viewer.html), [run-time planner](hardware/workshop-light/out/runtime_planner.html), [build guide](hardware/workshop-light/out/workshop_build_guide.html) |
 | Hardscape light | [3D model](hardware/hardscape-light/out/hardscape_light_viewer.html), [wall planner](hardware/hardscape-light/out/wall_planner.html), [build guide](hardware/hardscape-light/out/hardscape_build_guide.html) |
+| Step light | [3D model](hardware/step-light/out/step_light_viewer.html), [stair planner](hardware/step-light/out/stair_planner.html), [build guide](hardware/step-light/out/step_build_guide.html) |
 
 ## Getting started
 
@@ -114,6 +116,7 @@ hardware/
   solar-stake/       tub, lid, hood, post, spike, solar planner, build guide, BOM
   workshop-light/    base, head, arms, lid, hook, run-time planner, build guide, BOM
   hardscape-light/   channel clips, lead clips, box and bridge, wall planner, build guide, BOM
+  step-light/        riser light, sensor pod, drilling gauge, the step board (tscircuit), stair planner, build guide, BOM
 docs/ideas.md        light types and pages worth adding
 index.html           the hub: every page in one window
 tools/               thread-dataset.mjs: a new Thread network dataset for a Gloam border router;
