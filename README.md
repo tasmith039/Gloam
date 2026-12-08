@@ -107,7 +107,8 @@ hardware/
   parking-guide/     box, lid, sensor pod, far clip, planner, build guide, BOM
 docs/ideas.md        light types and pages worth adding
 index.html           the hub: every page in one window
-tools/               thread-dataset.mjs: a new Thread network dataset for a Gloam border router
+tools/               thread-dataset.mjs: a new Thread network dataset for a Gloam border router;
+                     check_parity.py: checks the pages' and the firmware's copies of the models' sums
 ```
 
 ## Safety

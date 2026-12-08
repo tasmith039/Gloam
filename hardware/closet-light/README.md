@@ -107,7 +107,7 @@ device in ESPHome.
 | --- | --- |
 | `closet_light.py` | The model, fit checks, battery sums, viewer, planner, BOM, print files and previews. |
 | `build_guide.py` | Lays out the build guide from the model's numbers and pictures; `closet_light.py` calls it. It borrows the eave lights' guide for its styles and helpers. |
-| `viewer_template.html`, `battery_planner_template.html` | The two pages' HTML, filled in by `closet_light.py`. The planner re-does the battery sums in JavaScript: keep it in step with `battery_plan()`. |
+| `viewer_template.html`, `battery_planner_template.html` | The two pages' HTML, filled in by `closet_light.py`. The planner re-does the battery sums in JavaScript: keep it in step with `battery_plan()`; `tools/check_parity.py` checks it. |
 | `bom.csv` | What to buy: the light, power, the stripboard, the door contact and the fixings. `out/bom.md` adds the printed parts' weights. |
 | `out/` | Everything generated: the three pages, the previews, the 3MFs and `bom.md`. |
 

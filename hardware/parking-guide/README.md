@@ -34,7 +34,7 @@ The model is a family saloon (4.7 m) in a 6 m garage, parked 600 mm short of the
 | The guide starts | 308 cm out, 250 cm before the stop |
 | Amber | the last 60 cm |
 | Red | from 5 cm short of the stop; flashing red from 10 cm past it |
-| Dark | after 30 s with the distance within 4 cm |
+| Dark | after 30 s with the distance within 4 cm, and always past 4 m, the sensor's reach |
 | The driver sees | 661 to 2389 mm up the wall at the stop, between the bonnet and the windscreen's top |
 | Behind the car | 700 mm to the garage door |
 | The strip | 3.0 W a colour at full; capped at 6.0 W, run at 50 % |
@@ -42,6 +42,7 @@ The model is a family saloon (4.7 m) in a 6 m garage, parked 600 mm short of the
 How many pixels are lit is `ceil(half × (1 − f))`, where `half` is half the pixels and `f` is how far through the
 range the car is, so at least the middle pair is lit all the way in. The Python model (`guide_frame()`), the viewer,
 the planner and `firmware/packages/parking.yaml` all do this the same way: keep them in step.
+`tools/check_parity.py` checks the copies against the Python.
 
 **Setting the stop.** Park where you want to stop and hold the button in the box's bottom wall for 2 s: the bar
 flashes white and the distance becomes the stop. Home Assistant has a "Save stop here" button and number boxes for the
@@ -117,7 +118,7 @@ It needs ESPHome 2026.11 or newer (base.yaml's OTA `encryption`).
 | --- | --- |
 | `parking_guide.py` | The model, fit checks, sight lines, guide logic, viewer, planner, BOM, print files and previews. |
 | `build_guide.py` | Lays out the build guide from the model's numbers and pictures; `parking_guide.py` calls it. It borrows the eave lights' guide for its styles and helpers. |
-| `viewer_template.html`, `parking_planner_template.html` | The two pages' HTML, filled in by `parking_guide.py`. Both re-do the guide's logic in JavaScript, and the planner the sight lines: keep them in step with `guide_frame()` and `sight()`. |
+| `viewer_template.html`, `parking_planner_template.html` | The two pages' HTML, filled in by `parking_guide.py`. Both re-do the guide's logic in JavaScript, and the planner the sight lines: keep them in step with `guide_frame()` and `sight()`; `tools/check_parity.py` checks them. |
 | `bom.csv` | What to buy: the bar, the board and supply, the box's jack and button, the sensor and the fixings. `out/bom.md` adds the printed parts' weights. |
 | `out/` | Everything generated: the three pages, the previews, the 3MFs and `bom.md`. |
 

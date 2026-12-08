@@ -112,7 +112,7 @@ ESPHome dashboard. It needs ESPHome 2026.11 or newer (base.yaml's OTA `encryptio
 | --- | --- |
 | `grow_shelf.py` | The model, fit checks, light sums, viewer, planner, BOM, print files and previews. |
 | `build_guide.py` | Lays out the build guide from the model's numbers and pictures; `grow_shelf.py` calls it. It borrows the eave lights' guide for its styles and helpers. |
-| `viewer_template.html`, `shelf_planner_template.html` | The two pages' HTML, filled in by `grow_shelf.py`. The planner re-does the light sums in JavaScript: keep it in step with `ppfd_grid()` and `bar_ys()`. |
+| `viewer_template.html`, `shelf_planner_template.html` | The two pages' HTML, filled in by `grow_shelf.py`. The planner re-does the light sums in JavaScript: keep it in step with `ppfd_grid()` and `bar_ys()`; `tools/check_parity.py` checks it. |
 | `bom.csv` | What to buy, per bar, level, supply, controller and driver. `out/bom.md` adds the printed parts' weights. |
 | `out/` | Everything generated: the three pages, the previews, the 3MFs and `bom.md`. |
 

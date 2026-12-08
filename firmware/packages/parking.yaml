@@ -59,7 +59,7 @@ sensor:
     id: distance_cm
     trigger_pin: ${trigger_pin}
     echo_pin: ${echo_pin}
-    timeout: 4.5m
+    timeout: 4.0m
     update_interval: 100ms
     internal: true
     filters:
@@ -85,7 +85,7 @@ sensor:
     filters:
       - throttle: 1s
       - lambda: |-
-          return x > 450.0f ? NAN : x;
+          return x > 400.0f ? NAN : x;
       - delta: 2.0
 
 binary_sensor:

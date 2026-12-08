@@ -33,7 +33,7 @@ hardware/grow-shelf/    grow_shelf.py, build_guide.py, shelf planner (indoors, P
 hardware/closet-light/  closet_light.py, build_guide.py, battery planner (indoors, PETG, one 18650)
 hardware/parking-guide/ parking_guide.py, build_guide.py, planner (a garage, PETG, an ultrasonic sensor on J4)
 firmware/               ESPHome packages/ and an example config per light
-tools/                  thread-dataset.mjs
+tools/                  thread-dataset.mjs, check_parity.py
 docs/ideas.md           light types and pages worth adding
 index.html              the hub: every project's pages in one window
 ```
@@ -63,11 +63,17 @@ Change a shared piece and rerun everything that uses it.
   `grow-shelf/build_guide.py`, `closet-light/build_guide.py` and `parking-guide/build_guide.py` load it the same way,
   for the same helpers.
 - `grow-shelf/shelf_planner_template.html` re-does `grow_shelf.py`'s light sums (`ppfd_grid()`, `bar_ys()`) in
-  JavaScript. Keep the two in step: at the defaults both give 156 µmol/m²/s.
+  JavaScript. Keep the two in step: at the defaults both give 156 µmol/m²/s. `closet-light/battery_planner_template.html`
+  re-does `battery_plan()` the same way.
 - The parking guide's bar logic is in four places: `guide_frame()` in `parking_guide.py`, the viewer's and the
   planner's `frame()` in their templates, and the Guide effect's lambda in `firmware/packages/parking.yaml`. The
   planner also re-does `sight()`. Change one, change all four: at the defaults the stop is 58 cm and the driver sees
   661 to 2389 mm of the wall.
+- `tools/check_parity.py` runs each of those copies against the Python over a spread of inputs (the firmware's lambda
+  compiled with a C++ stand-in), from the generated pages in `out/`. Run it after changing any of them, or the Python
+  they copy, and regenerate first: `.venv/bin/python tools/check_parity.py` from the root. It needs `node` and
+  `clang++` or `g++`, prints a `PARITY:` line for each difference and exits 1 if there are any. It doesn't cover the
+  house numbers' designer.
 - `common/printfile.py` calls `set_circular_segments(48)` when it's imported, which changes the default resolution of
   any circle made afterwards without an explicit segment count. The models import it partway through a run, as the
   originals did. Don't move that import without checking the 3MFs come out the same.

@@ -757,7 +757,7 @@ def guide_frame(d_cm, stop_cm=None, rng=RANGE_CM, amber=AMBER_CM, ok=OK_CM, over
     """What the bar shows with the bumper d_cm from the sensor, moving: (colour name, lit pixels from each end).
     The firmware (firmware/packages/parking.yaml), the viewer and the planner all draw it this way."""
     stop = (GAP - POD_DEPTH) / 10 if stop_cm is None else stop_cm
-    if d_cm > stop + rng:
+    if d_cm > SENSOR_MAX_CM or d_cm > stop + rng:    # past the sensor's reach it reads nothing
         return "off", 0
     f = min(1.0, max(0.0, (d_cm - stop) / rng))
     half = (n + 1) // 2

@@ -1,0 +1,461 @@
+"""Check that the sums copied out of the Python models agree with the Python.
+
+Some numbers are worked out twice: once in a model's Python, and again in JavaScript in its planner or viewer, so the
+page can redo them as you change the inputs. The parking guide's bar logic is also in its ESPHome package, in C++.
+Copies drift. This runs each copy against the Python over a spread of inputs and says where they differ.
+
+It reads the generated pages in each project's out/ folder, so it checks what's committed: regenerate first if a
+template has changed. It needs node (22 or newer) and, for the firmware, clang++ or g++.
+
+    .venv/bin/python tools/check_parity.py          # from the repository's root
+
+It exits 1 if anything differs, and prints a PARITY: line for each difference.
+
+What's covered:
+- parking guide: guide_frame() against the viewer's and the planner's frame(), and the Guide effect's lambda in
+  firmware/packages/parking.yaml; plan() against the planner's plan() for each car and a few gaps; the package's
+  default substitutions against the model's constants.
+- grow shelf: ppfd_grid() against the planner's grid() at a few heights and wall reflections, bar_ys() against
+  barYs(), and light_plan() against the planner's plan() at the defaults.
+- closet light: battery_plan() against the planner's plan() over a spread of openings, times and brightnesses.
+
+Not covered: the house numbers' sign designer (its layout rules are in designer_template.html) and the eave lights'
+run planner (its sums are only in JavaScript).
+"""
+
+import contextlib
+import io
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HW = os.path.join(ROOT, "hardware")
+PROBLEMS = []
+
+
+def problem(msg):
+    PROBLEMS.append(msg)
+    print(f"PARITY: {msg}")
+
+
+# ================================================================= the models
+def load_model(project, module):
+    """Import a model as a library, at its defaults. The models build their parts when imported, which takes a second
+    or two; their output files are only written under __main__."""
+    d = os.path.join(HW, project)
+    if d not in sys.path:
+        sys.path.insert(0, d)
+    argv = sys.argv
+    sys.argv = [module + ".py"]
+    try:
+        with contextlib.redirect_stderr(io.StringIO()):
+            return __import__(module)
+    finally:
+        sys.argv = argv
+
+
+# ================================================================= reading the pages' JavaScript
+def _skip_string(src, i):
+    """src[i] opens a string; return the index after it closes. Template literals may hold ${...} with more code."""
+    q = src[i]
+    i += 1
+    while i < len(src):
+        c = src[i]
+        if c == "\\":
+            i += 2
+            continue
+        if c == q:
+            return i + 1
+        if q == "`" and src.startswith("${", i):
+            i = _skip_block(src, i + 1)
+            continue
+        i += 1
+    raise ValueError("unclosed string")
+
+
+def _skip_block(src, i):
+    """src[i] is an opening bracket; return the index after its match, skipping strings and comments."""
+    depth = 0
+    while i < len(src):
+        c = src[i]
+        if c in "'\"`":
+            i = _skip_string(src, i)
+            continue
+        if src.startswith("//", i):
+            i = src.index("\n", i)
+            continue
+        if src.startswith("/*", i):
+            i = src.index("*/", i) + 2
+            continue
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    raise ValueError("unbalanced brackets")
+
+
+def js_function(src, name):
+    """The source of a top-level `function name(...) {...}`."""
+    m = re.search(rf"^function {name}\(", src, re.M)
+    if not m:
+        raise ValueError(f"no function {name}()")
+    i = _skip_block(src, m.end() - 1)                    # the parameters, which may hold default values
+    i = src.index("{", i)
+    return src[m.start():_skip_block(src, i)]
+
+
+def js_const(src, name):
+    """The source of a top-level `const name = ...;`."""
+    m = re.search(rf"^const {name} = ", src, re.M)
+    if not m:
+        raise ValueError(f"no const {name}")
+    i = m.end()
+    while src[i] != ";":
+        i = _skip_block(src, i) if src[i] in "([{" else _skip_string(src, i) if src[i] in "'\"`" else i + 1
+    return src[m.start():i + 1]
+
+
+def js_json(src, name):
+    """The JSON a generator put in `const name = {...}`."""
+    m = re.search(rf"^const {name} = ", src, re.M)
+    return json.JSONDecoder().raw_decode(src, m.end())[0]
+
+
+def page(project, file):
+    with open(os.path.join(HW, project, "out", file)) as fh:
+        return fh.read()
+
+
+HARNESS = r"""
+import vm from 'node:vm';
+let input = '';
+for await (const chunk of process.stdin) input += chunk;
+const out = JSON.parse(input).map((code) => {
+  try { return { ok: vm.runInNewContext(code, { structuredClone, Math, JSON }) }; }
+  catch (e) { return { error: String(e && e.stack || e) }; }
+});
+process.stdout.write(JSON.stringify(out));
+"""
+
+
+def run_js(programs):
+    """Run each program in a fresh context; each ends in an expression whose value comes back (as JSON)."""
+    node = shutil.which("node")
+    if not node:
+        problem("node isn't on the PATH: the JavaScript copies weren't checked")
+        return [None] * len(programs)
+    wrapped = [f"{p}\n;JSON.stringify(__result)" for p in programs]
+    r = subprocess.run([node, "--input-type=module", "-e", HARNESS], input=json.dumps(wrapped),
+                       capture_output=True, text=True, check=True)
+    out = []
+    for i, res in enumerate(json.loads(r.stdout)):
+        if "error" in res:
+            problem(f"a JavaScript check failed to run: {res['error'].splitlines()[0]}")
+            out.append(None)
+        else:
+            out.append(json.loads(res["ok"]))
+    return out
+
+
+# ================================================================= comparing
+def close(a, b, rel=1e-9, abs_=1e-9):
+    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
+        return len(a) == len(b) and all(close(x, y, rel, abs_) for x, y in zip(a, b))
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(close(a[k], b[k], rel, abs_) for k in a)
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return math.isclose(a, b, rel_tol=rel, abs_tol=abs_)
+    return a == b
+
+
+def compare(what, want, got, rel=1e-9):
+    """want and got: dicts of named results. Says which differ."""
+    bad = [k for k in want if not close(want[k], got.get(k), rel)]
+    for k in bad:
+        problem(f"{what}: {k} is {got.get(k)!r}, the Python gives {want[k]!r}")
+    return not bad
+
+
+def compare_frames(what, cases, want, got, limit=4):
+    """Lists of (colour, lit) per case."""
+    bad = [(c, w, g) for c, w, g in zip(cases, want, got) if tuple(w) != tuple(g)]
+    for c, w, g in bad[:limit]:
+        problem(f"{what}: at {c} it shows {tuple(g)}, the Python {tuple(w)}")
+    if len(bad) > limit:
+        problem(f"{what}: and {len(bad) - limit} more of {len(cases)}")
+    return not bad
+
+
+# ================================================================= the parking guide
+def frame_cases(stop, rng, amber, ok, over, max_cm):
+    """Distances: a 1 cm sweep off the round numbers (so float rounding can't land on a threshold), and each side
+    of every threshold."""
+    ds = [0.13 + k for k in range(0, 470)]
+    for t in (stop - over, stop + ok, stop + amber, stop + rng, max_cm):
+        ds += [t - 0.05, t + 0.05]
+    return sorted(d for d in ds if d > 0)
+
+
+def parking():
+    print("parking guide")
+    pg = load_model("parking-guide", "parking_guide")
+    viewer = page("parking-guide", "parking_guide_viewer.html")
+    planner = page("parking-guide", "parking_planner.html")
+    plan_js = js_json(planner, "PLAN")
+    model = js_json(viewer, "MODEL")
+
+    def py_frame(d, stop, rng, amber, n):
+        c, lit = pg.guide_frame(d, stop, rng, amber, pg.OK_CM, pg.OVER_CM, n, flash_on=True)
+        return ("off", 0) if c == "off" else (c, lit)
+
+    configs = [(stop, rng, amber, n) for stop in (pg.plan()["stop_cm"], 35.5, 120.25) for rng in (250.0, 120.0, 340.0)
+               for amber in (60.0, 25.0) for n in (30, 31, 12) if amber < rng]
+    viewer_src = js_function(viewer, "frame")
+    planner_src = js_function(planner, "frame")
+    progs, want, all_cases = [], [], []
+    for stop, rng, amber, n in configs:
+        ds = frame_cases(stop, rng, amber, pg.OK_CM, pg.OVER_CM, pg.SENSOR_MAX_CM)
+        all_cases.append(ds)
+        want.append([py_frame(d, stop, rng, amber, n) for d in ds])
+        g = dict(model["guide"], stop=stop, range=rng, amber=amber)
+        progs.append(f"const G = {json.dumps(g)}; const N = {n}; let sim;\n{viewer_src}\n"
+                     f"const __result = {json.dumps(ds)}.map((d) => {{ sim = {{ ref: null, movedAt: -1e9 }};"
+                     f" const [c, lit] = frame(d, 250); return c === 'off' ? ['off', 0] : [c, lit]; }});")
+        s = {"pixels": n, "range": rng, "amber": amber}
+        progs.append(f"const PLAN = {json.dumps(plan_js)}; const S = {json.dumps(s)};\n{planner_src}\n"
+                     f"const p = {{ stop: {stop}, start: {stop + rng} }};\n"
+                     f"const __result = {json.dumps(ds)}.map((d) => {{ const [c, lit] = frame(d, p);"
+                     f" return c === 'off' ? ['off', 0] : [c === 'flash' ? 'red' : c, lit]; }});")
+    got = run_js(progs)
+    for i, (stop, rng, amber, n) in enumerate(configs):
+        label = f"stop {stop:g}, range {rng:g}, amber {amber:g}, {n} pixels"
+        if got[2 * i] is not None:
+            compare_frames(f"viewer frame(), {label}", all_cases[i], want[i], got[2 * i])
+        if got[2 * i + 1] is not None:
+            compare_frames(f"planner frame(), {label}", all_cases[i], want[i], got[2 * i + 1])
+
+    firmware_frames(pg, configs, all_cases, want)
+
+    # the planner's plan() against plan(), for each car at a few gaps
+    plan_src = js_function(planner, "plan")
+    progs, want_p, labels = [], [], []
+    for car in pg.CARS:
+        for gap in (400.0, 600.0, 900.0):
+            py = pg.plan(car, gap)
+            want_p.append({"lo": py["lo"], "hi": py["hi"], "suggest": py["suggest"], "stop": py["stop_cm"],
+                           "start": py["start_cm"], "behind": py["behind"], "chW": py["channel_watts"],
+                           "maxW": py["max_watts"]})
+            s = {"gap": gap, "depth": pg.GARAGE_D, "length": car["length"], "range": pg.RANGE_CM,
+                 "pixels": pg.PIXELS, "bonS": car["bonnet"][0], "bonH": car["bonnet"][1], "eyeS": car["eye"][0],
+                 "eyeH": car["eye"][1], "hdrS": car["header"][0], "hdrH": car["header"][1]}
+            progs.append(f"const PLAN = {json.dumps(plan_js)}; const S = {json.dumps(s)};\n{plan_src}\n"
+                         f"const __result = plan();")
+            labels.append(f"{car['key']} at {gap:g} mm")
+    for label, w, g in zip(labels, want_p, run_js(progs)):
+        if g is not None:
+            compare(f"planner plan(), {label}", w, g)
+
+    # the data the pages were generated with
+    compare("planner's PLAN", {"pod_depth": pg.POD_DEPTH, "range": pg.RANGE_CM, "amber": pg.AMBER_CM, "ok": pg.OK_CM,
+                               "over": pg.OVER_CM, "pixels": pg.PIXELS, "sensor_max": pg.SENSOR_MAX_CM}, plan_js)
+    compare("viewer's MODEL.guide", {"stop": round(pg.plan()["stop_cm"], 1),       # shown to 0.1 cm "range": pg.RANGE_CM, "amber": pg.AMBER_CM,
+                                     "ok": pg.OK_CM, "over": pg.OVER_CM, "idle": pg.IDLE_S, "move": pg.MOVE_CM,
+                                     "max_cm": pg.SENSOR_MAX_CM}, model["guide"])
+
+
+def substitutions(path):
+    """A YAML file's substitutions block, as strings."""
+    out, inside = {}, False
+    for line in open(path):
+        if re.match(r"^substitutions:", line):
+            inside = True
+            continue
+        if inside:
+            if line.strip() and not line.startswith(" "):
+                break
+            m = re.match(r"^\s+([a-z_]+):\s*\"?([^\"#]*?)\"?\s*(#.*)?$", line)
+            if m:
+                out[m.group(1)] = m.group(2).strip()
+    return out
+
+
+CPP = r"""
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <vector>
+struct Color {
+  uint8_t r = 0, g = 0, b = 0;
+  Color() {}
+  Color(uint8_t r, uint8_t g, uint8_t b) : r(r), g(g), b(b) {}
+  static const Color BLACK;
+};
+const Color Color::BLACK;
+struct Strip {
+  std::vector<Color> px;
+  struct All { Strip *s; All &operator=(const Color &c) { for (auto &p : s->px) p = c; return *this; } };
+  All all() { return All{this}; }
+  int size() const { return (int) px.size(); }
+  Color &operator[](int i) { return px[i]; }
+};
+struct Num { float state; };
+static uint32_t g_now = 0;
+static uint32_t millis() { return g_now; }
+static Num ID_distance_cm, ID_stop_at, ID_guide_range, ID_amber_len, ID_idle_time;
+static uint32_t ID_flash_until = 0, ID_moved_at = 0;
+static float ID_move_ref = NAN;
+#define id(x) ID_##x
+static void effect(Strip &it) {
+/*LAMBDA*/
+}
+int main() {
+  float d, stop, range, amber;
+  int n;
+  while (scanf("%f %f %f %f %d", &d, &stop, &range, &amber, &n) == 5) {
+    ID_distance_cm.state = d; ID_stop_at.state = stop; ID_guide_range.state = range; ID_amber_len.state = amber;
+    ID_idle_time.state = 30; ID_moved_at = 1000; ID_flash_until = 0; g_now = 1250;    // moving; the flash's on half
+    Strip it; it.px.resize(n, Color(1, 2, 3));
+    effect(it);
+    int lead = 0;
+    while (lead < n && (it.px[lead].r || it.px[lead].g || it.px[lead].b)) lead++;
+    const Color c = it.px[0];
+    const char *name = lead == 0 ? "off" : c.r == 255 && c.g == 0 ? "red" : c.r == 255 && c.g == 140 ? "amber"
+                     : c.r == 0 && c.g == 255 ? "green" : "unknown";
+    printf("%s %d\n", name, lead == 0 ? 0 : std::min(lead, (n + 1) / 2));
+  }
+}
+"""
+
+
+def firmware_frames(pg, configs, all_cases, want):
+    yaml_path = os.path.join(ROOT, "firmware", "packages", "parking.yaml")
+    src = open(yaml_path).read()
+    subs = substitutions(yaml_path)
+    subs.update(substitutions(os.path.join(ROOT, "firmware", "parking-guide.yaml")))
+
+    # the defaults against the model's
+    num = {k: float(v) for k, v in subs.items() if re.fullmatch(r"-?[0-9.]+", v)}
+    for k, py, tol in (("stop_cm", pg.plan()["stop_cm"], 0.5), ("range_cm", pg.RANGE_CM, 0), ("amber_cm", pg.AMBER_CM, 0),
+                       ("ok_cm", pg.OK_CM, 0), ("over_cm", pg.OVER_CM, 0), ("idle_s", pg.IDLE_S, 0),
+                       ("move_cm", pg.MOVE_CM, 0), ("pixel_count", pg.PIXELS, 0), ("max_watts", pg.MAX_W, 0),
+                       ("brightness", pg.BRIGHT, 0), ("channel_watts", pg.plan()["channel_watts"], 1e-6)):
+        if k not in num:
+            problem(f"firmware: no {k} substitution")
+        elif abs(num[k] - py) > tol + 1e-9:
+            problem(f"firmware: {k} is {num[k]:g}, the model's is {py:g}")
+
+    # the sensor gives up at its timeout, and the firmware then reads nothing
+    m = re.search(r"timeout:\s*([0-9.]+)m\b", src)
+    timeout_cm = float(m.group(1)) * 100 if m else None
+    if timeout_cm is None:
+        problem("firmware: the ultrasonic sensor has no timeout")
+    elif not math.isclose(timeout_cm, pg.SENSOR_MAX_CM):
+        problem(f"firmware: the sensor times out at {timeout_cm:g} cm, the model's limit is {pg.SENSOR_MAX_CM:g} cm")
+
+    m = re.search(r"name: Guide\n(\s+)update_interval:.*\n\s+lambda: \|-\n((?:\1  .*\n|\s*\n)+)", src)
+    if not m:
+        problem("firmware: no Guide effect lambda in parking.yaml")
+        return
+    body = re.sub(r"\$\{(\w+)\}", lambda s: subs[s.group(1)], m.group(2))
+    cxx = shutil.which("clang++") or shutil.which("g++")
+    if not cxx:
+        problem("no C++ compiler on the PATH: the firmware's lambda wasn't checked")
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        cpp, exe = os.path.join(tmp, "guide.cpp"), os.path.join(tmp, "guide")
+        with open(cpp, "w") as fh:
+            fh.write(CPP.replace("/*LAMBDA*/", body))
+        r = subprocess.run([cxx, "-std=c++17", "-O1", "-o", exe, cpp], capture_output=True, text=True)
+        if r.returncode:
+            problem("firmware: the Guide lambda didn't compile in the check's stand-in:\n" + r.stderr[:2000])
+            return
+        lines = []
+        for (stop, rng, amber, n), ds in zip(configs, all_cases):
+            for d in ds:
+                lines.append(f"{d if timeout_cm is None or d <= timeout_cm else 'nan'} {stop} {rng} {amber} {n}")
+        r = subprocess.run([exe], input="\n".join(lines) + "\n", capture_output=True, text=True, check=True)
+    got = [(c, int(lit)) for c, lit in (ln.split() for ln in r.stdout.split("\n") if ln)]
+    k = 0
+    for (stop, rng, amber, n), ds, w in zip(configs, all_cases, want):
+        compare_frames(f"firmware Guide effect, stop {stop:g}, range {rng:g}, amber {amber:g}, {n} pixels", ds, w,
+                       got[k:k + len(ds)])
+        k += len(ds)
+
+
+# ================================================================= the grow shelf
+def grow():
+    print("grow shelf")
+    gs = load_model("grow-shelf", "grow_shelf")
+    planner = page("grow-shelf", "shelf_planner.html")
+    plan_js = js_json(planner, "PLAN")
+    prelude = "\n".join([f"const PLAN = {json.dumps(plan_js)};", js_const(planner, "FUSES"), js_const(planner, "DEF"),
+                         js_const(planner, "sum"), js_function(planner, "meshYs"), js_function(planner, "barYs"),
+                         js_function(planner, "grid"), js_function(planner, "plan")])
+    cases = [(h, w) for h in (150.0, 250.0, 400.0) for w in (0.0, 0.7)]
+    progs = [f"{prelude}\nconst S = Object.assign(structuredClone(DEF), {{ gap: {h}, walls: '{w}' }});\n"
+             f"const p = plan(); const __result = {{ avg: p.avg, min: p.min, max: p.max, ys: p.ys }};"
+             for h, w in cases]
+    progs.append(f"{prelude}\nconst S = structuredClone(DEF);\nconst p = plan();\n"
+                 f"const __result = {{ ppfd: p.full, min: p.min * p.maxPower, max: p.max * p.maxPower,"
+                 f" dli: p.dliFull, watts: p.lw, amps: p.amps, fuse: p.fuse, max_power: p.maxPower,"
+                 f" supply: p.pick.watts }};")
+    got = run_js(progs)
+    for (h, w), g in zip(cases, got):
+        if g is None:
+            continue
+        E = gs.ppfd_grid(h=h, walls=w)
+        compare(f"planner grid(), {h:g} mm under the bars, walls {w:g}",
+                {"avg": float(E.mean()), "min": float(E.min()), "max": float(E.max()),
+                 "ys": [float(y) for y in gs.bar_ys()]}, g)
+    if got[-1] is not None:
+        lp = gs.light_plan()
+        compare("planner plan(), the defaults",
+                {"ppfd": lp["ppfd"], "min": lp["min"], "max": lp["max"], "dli": lp["dli"], "watts": lp["watts"],
+                 "amps": lp["amps"], "fuse": lp["fuse"], "max_power": lp["max_power"],
+                 "supply": lp["supply"]["watts"]}, got[-1])
+
+
+# ================================================================= the closet light
+def closet():
+    print("closet light")
+    cl = load_model("closet-light", "closet_light")
+    planner = page("closet-light", "battery_planner.html")
+    plan_js = js_json(planner, "PLAN")
+    prelude = "\n".join([f"const PLAN = {json.dumps(plan_js)};", js_const(planner, "DEF"), js_function(planner, "plan")])
+    cases = [(o, t, b) for o in (1, 6, 40) for t in (10.0, 30.0, 300.0) for b in (0.2, 0.7, 1.0)]
+    progs = [f"{prelude}\nconst S = Object.assign(structuredClone(DEF), {{ openS: {t}, bright: {b * 100} }});\n"
+             f"const __result = plan({o});" for o, t, b in cases]
+    for (o, t, b), g in zip(cases, run_js(progs)):
+        if g is None:
+            continue
+        py = cl.battery_plan(o, t, b)
+        compare(f"planner plan(), {o} openings of {t:g} s at {b:.0%}",
+                {"w": py["watts"], "maxPower": py["max_power"], "b": py["bright"], "ledMa": py["led_ma"],
+                 "sleepUa": py["sleep_ua"], "total": py["mah_day"], "days": py["days"], "lumens": py["lumens"],
+                 "peakA": py["peak_a"], "day": py["day"]}, {**g, "day": g["day"]})
+
+
+def main():
+    for check in (parking, grow, closet):
+        try:
+            check()
+        except Exception as e:                            # a page or a model changed shape: say so, carry on
+            problem(f"{check.__name__}: the check itself failed: {type(e).__name__}: {e}")
+    if PROBLEMS:
+        print(f"{len(PROBLEMS)} difference(s).")
+        sys.exit(1)
+    print("All copies agree with the Python.")
+
+
+if __name__ == "__main__":
+    main()
