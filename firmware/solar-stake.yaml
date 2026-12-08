@@ -1,0 +1,24 @@
+# Solar path stake (hardware/solar-stake): a path light on one 18650, charged by its own panel, asleep nearly all the
+# time. Thread only, as an end device. It needs a Thread border router in reach: a Gloam spotlight set up as one, or
+# one you have.
+#
+# Set up for the solar planner's default: a 6 V 1 W panel, six LEDs glowing for 5 h from dusk. Put the planner's
+# substitutions in for yours.
+#
+# The first time, flash it over USB (esphome run solar-stake.yaml): after a power-up it stays awake for 5 minutes, so
+# Home Assistant can find it. After that, turn on Stay awake in Home Assistant before an update over the air; it
+# takes effect at its next report, every 6 h in the day.
+
+substitutions:
+  name: solar-stake
+  friendly_name: Solar Stake
+  api_key: !secret solar_stake_api_key
+  glow_hours: "5"
+  dusk_v: "1.5"
+  dawn_v: "3.0"
+  low_v: "3.45"
+
+packages:
+  base: !include packages/base.yaml
+  network: !include packages/thread.yaml
+  stake: !include packages/solar_stake.yaml

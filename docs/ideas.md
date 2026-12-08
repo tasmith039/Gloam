@@ -3,8 +3,8 @@
 Light types that would build on what exists: the same board family, the same firmware packages and the same 12 V
 run. Designed so far: [Spotlight V1](../hardware/spotlight-v1/README.md), [Spotlight V2](../hardware/spotlight-v2/README.md),
 the [eave lights](../hardware/eave-lights/README.md), the [lit house numbers](../hardware/house-numbers/README.md),
-the [grow light shelf](../hardware/grow-shelf/README.md), the [closet light](../hardware/closet-light/README.md) and the
-[garage parking guide](../hardware/parking-guide/README.md).
+the [grow light shelf](../hardware/grow-shelf/README.md), the [closet light](../hardware/closet-light/README.md), the
+[garage parking guide](../hardware/parking-guide/README.md) and the [solar path stake](../hardware/solar-stake/README.md).
 
 ## Next up: a portable workshop light (battery)
 
@@ -35,7 +35,6 @@ A handheld or stand-mounted work light that runs on a power-tool battery or 1865
 | **Indoor can-less retrofit** | Smart can-less downlights flashed to ESPHome: reflash the Tuya (BK7231N) ones in place, swap an ESP32 into the Bluetooth-only ones. | ESPHome packages |
 | **Power / hub box** | Holds the supply, the main fuse and a mains-powered border router, so no light has to be the router. | The tee pod, the V2 board |
 | **Post cap light** | A printed cap for fence, deck-rail or gate posts (4×4 at 3.5 in, 6×6 at 5.5 in) that glows down and out. | The eave puck's bullet mount, the V2 run |
-| **Solar path stake** | A battery and a small panel, so there's no cable to bury. It sleeps by day and lights at dusk. The power budget is the hard part. | The workshop light's battery work, the path light's body |
 | **12 V porch sconce** | A wall lantern by the front door on the low-voltage run, so it joins the yard's scenes. | The V2 board and rings; a new diffuser body |
 | **Narrow-beam spot** | A V2 variant with a 10–15° optic for flag poles and tall trees. | V2's body and cup; a new insert |
 | **Gobo projector** | A pixel through a printed stencil and a lens, to throw patterns or seasonal shapes onto a wall or a driveway. | A V2 insert, the pixel firmware |

@@ -24,6 +24,7 @@ ZBT-2. With one of those, every light is Thread only.
 | `grow-shelf.yaml` | The [grow light shelf](../hardware/grow-shelf/README.md): three dimmable levels on D3, D8 and D9, with the day schedule. Take its numbers from the shelf planner. |
 | `closet-light.yaml` | The [closet light](../hardware/closet-light/README.md): one 18650, the door contact on D1, the strip on D3, asleep between door openings. Take its numbers from the battery planner. |
 | `parking-guide.yaml` | The [garage parking guide](../hardware/parking-guide/README.md): 30 pixels on D0, the ultrasonic sensor on D8 and D9, the stop button on D10. Take its numbers from the planner. |
+| `solar-stake.yaml` | The [solar path stake](../hardware/solar-stake/README.md): one 18650 charged by its own panel, the cell on D0, the panel on D1, the light on D2, asleep nearly all the time. Take its numbers from the solar planner. |
 | `secrets.example.yaml` | The secrets the files use. Copy it to `secrets.yaml` (git-ignored) and fill it in. |
 | `packages/base.yaml` | Shared: the XIAO, the API, OTA, the antenna switch, diagnostics. |
 | `packages/thread.yaml`, `border_router.yaml` | The two network setups. |
@@ -34,6 +35,7 @@ ZBT-2. With one of those, every light is Thread only.
 | `packages/grow_level.yaml` | One grow shelf level: a dimmable PWM light on a pin, capped at `max_power`, with its PPFD, light hours and DLI today. Included once per level with `vars`. |
 | `packages/closet.yaml` | The closet light: deep sleep woken by the door, the strip and its boost module, the battery level, check-ins and a Stay awake switch for updates. |
 | `packages/parking.yaml` | The parking guide: the ultrasonic sensor, the bar's Guide effect (green, amber, red, dark once parked), the stop as a number and a button, and a Car in sensor. |
+| `packages/solar_stake.yaml`, `solar_stake.h` | The solar stake: dusk from the panel's voltage, the light held on through deep sleep for the glow, reports at dusk, the glow's end, dawn and every 6 h, Glow hours and Glow at dusk, the battery and the panel, and a Stay awake switch. The header holds `step()`, the decision each wake-up makes. |
 | `packages/power_cap.h` | Keeps a light inside its power budget (see Power cap). |
 
 ## Setup
@@ -116,6 +118,9 @@ A sealed spotlight head stays near 2 W (`max_watts`); the eave lights and house 
 - Parking guide, on the V2 board: **D0** the strip through the board's level shifter and J2. On J4, **D8** the
   sensor's trigger, **D9** its echo, **D10** the stop button to GND (the internal pull-up), and the sensor's 3V3 and
   GND. The sensor must run at 3.3 V (RCWL-1601 or HC-SR04P), so its echo is safe for the XIAO.
+- Solar stake, on its own stripboard: **D0** the cell's divider (two 1 MΩ), **D1** the panel's divider (1 MΩ over
+  220 kΩ), **D2** the gate of the light's MOSFET, with a 100 k pull-down (it's held high through deep sleep, so it must
+  be one of GPIO0 to 7). The cell is on the XIAO's BAT pads and the CN3791 charger's BAT terminals.
 - `base.yaml` sets the XIAO's antenna switch (GPIO3 and GPIO14). Leave those pins free.
 
 ## What's been tested
@@ -133,6 +138,10 @@ A sealed spotlight head stays near 2 W (`max_watts`); the eave lights and house 
   hasn't been checked on 2026.11, compiled or run on hardware, and its sleep and wake timing is untried.
 - The parking guide's `parking-guide.yaml` passes `esphome config` and compiles on ESPHome 2026.8.2, the same way
   (2026-12-07). It hasn't been checked on 2026.11 or run on hardware, and the sensor hasn't been tried on a car.
+- The solar stake's `solar-stake.yaml` passes `esphome config` and compiles on ESPHome 2026.8.2, the same way
+  (2026-12-07). It hasn't been checked on 2026.11 or run on hardware: the light's pin held through deep sleep, the
+  wake-up timing and the dusk threshold are untried. `tools/check_parity.py` compiles its `step()` on the desktop and
+  checks it against the model's.
 
 WLED doesn't support Thread, so these are ESPHome lights only. Each light runs its effects on its own, so lights don't
 animate in step with each other.

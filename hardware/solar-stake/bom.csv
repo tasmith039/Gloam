@@ -1,0 +1,25 @@
+key,per,item,qty,spec,where,approx_usd,notes
+strip,light,5 V 2835 LED strip,6 LEDs (100 mm),"5 V, 60 LEDs a metre, warm white (2700 to 3000 K), 8 mm wide, a resistor beside each LED",Amazon / AliExpress,2.00,"The kind sold for USB: each LED has its own resistor, so it can be cut short. Read the resistor's marking (151 is 150 Ω) for the planner. Six LEDs go once round the hood's core."
+strip_lead,light,2-core 24 AWG wire,0.2 m,Red/black,Hardware store,0.10,From the strip's pads through the core and the tub's floor to the board.
+panel,power,6 V solar panel,1,"6 V, 1 W, about 110 x 60 mm, epoxy or PET laminated, with leads or pads on the back",Amazon / AliExpress,3.00,"A 6 V panel, to suit the charger. Measure yours: the lid's lip is made for 110 x 60 mm, and the model's PANELS has a 2 W size too."
+charger,power,CN3791 solar charger module,1,"For 6 V panels, one Li-ion cell (4.2 V), about 40 x 26 mm",Amazon / AliExpress,2.50,"It holds the panel near its best voltage while it charges. Sold for 6, 9, 12 and 18 V panels: get the 6 V one. Check its charge current suits a small panel; most are 1 to 2 A at most, which is fine."
+cell,power,"18650 Li-ion cell, protected",1,"3000 mAh or so, with a protection board, button top, about 69 mm long",A battery shop you trust,7.00,"Protected cells cut off when flat, overloaded or shorted. Buy from a real battery dealer: fakes overstate their capacity and some leave out the protection."
+holder,power,18650 holder,1,"One cell, wire leads, about 77 x 21 mm",Amazon / DigiKey,1.00,"Foam tape holds it down between the tub's stops, and a cable tie round it keeps the cell in. Check a protected cell fits it: some holders are short."
+xiao,power,Seeed XIAO ESP32-C6,1,With its pin headers,Seeed / DigiKey,5.50,Its battery pads (BAT+ and BAT- on the underside) take the cell.
+stripboard,board,Stripboard,1,"At least 46 x 20 mm (18 x 8 holes), 2.54 mm pitch",Amazon / hobby shop,1.00,Two 2.2 mm holes for the posts.
+mosfet,board,Infineon IRLB8721PBF,1,"30 V logic-level N-MOSFET, TO-220",DigiKey / Mouser,1.00,"Switches the LEDs' ground. Lie it flat, legs bent down. No heat sink: it carries a few tens of mA."
+r_gate,board,100 Ω resistor,1,1/4 W,DigiKey / Mouser,0.05,The gate resistor.
+r_pd,board,100 kΩ resistor,1,1/4 W,DigiKey / Mouser,0.05,"Gate to source: holds the light off whenever D2 isn't driven."
+r_set,board,10 Ω resistor,1,1/4 W,DigiKey / Mouser,0.05,"In the LEDs' + lead, from BAT+. It sets the glow: bigger is dimmer and lasts longer. The planner works it out."
+r_meg,board,1 MΩ resistor,3,1/4 W,DigiKey / Mouser,0.05,"Two make the cell's divider, BAT+ to D0 to GND; one is the top of the panel's divider."
+r_220k,board,220 kΩ resistor,1,1/4 W,DigiKey / Mouser,0.05,"The bottom of the panel's divider, D1 to GND. 7.2 V from the panel reads 1.3 V."
+c_100n,board,100 nF capacitor,2,"Ceramic, 2.54 mm lead spacing",DigiKey / Mouser,0.10,"Across the lower resistor of each divider, to GND."
+board_screw,board,M2 x 6 self-tapping screw,2,For plastic,Amazon,0.05,The stripboard to its posts.
+insert,fixing,M3 brass heat-set insert,6,4.6 mm OD x 5.7 mm (as V2),Amazon,0.10,"Four in the tub's corner posts, two in the hood's core."
+lid_screw,fixing,M3 x 10 stainless button-head screw,4,ISO 7380,Amazon / hardware store,0.10,The lid to the tub's corners.
+hood_screw,fixing,M3 x 10 stainless pan- or button-head screw,2,,Amazon / hardware store,0.10,"From inside the tub, down into the hood's core. A dab of silicone under each head."
+lock_screw,fixing,M3 x 8 self-tapping screw,1,Stainless,Amazon / hardware store,0.05,Through the hood's core into the post. Drill the post 2.5 mm through the core's hole first.
+gasket,fixing,Closed-cell foam tape,0.4 m,"About 3 mm wide, 1.5 to 3 mm thick, EPDM or neoprene",Hardware store,1.00,Round the tub's rim under the lid.
+silicone,fixing,Neutral-cure silicone,1,"Clear or white, outdoor",Hardware store,4.00,"Under the panel, round its lead, in the strip's lead hole and under the hood screws' heads. Neutral cure: acid-cure silicone corrodes copper."
+foam_tape,fixing,Double-sided foam tape,1,About 1 mm thick,Hardware store,1.00,Under the charger and the cell's holder.
+desiccant,fixing,Silica gel sachet,1,1 to 2 g,Hardware store,0.20,In the tub: soaks up what damp gets in.

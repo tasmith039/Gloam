@@ -18,6 +18,9 @@ What's covered:
 - grow shelf: ppfd_grid() against the planner's grid() at a few heights and wall reflections, bar_ys() against
   barYs(), and light_plan() against the planner's plan() at the defaults.
 - closet light: battery_plan() against the planner's plan() over a spread of openings, times and brightnesses.
+- solar path stake: power_plan() against the planner's plan() over a spread of sun, glow, panels and nights;
+  sun_elev() against the viewer's elev(); stake_step() against stake::step() in firmware/packages/solar_stake.h,
+  compiled, over a spread of states and readings; the package's default substitutions against the model's constants.
 
 Not covered: the house numbers' sign designer (its layout rules are in designer_template.html) and the eave lights'
 run planner (its sums are only in JavaScript).
@@ -445,8 +448,111 @@ def closet():
                  "peakA": py["peak_a"], "day": py["day"]}, {**g, "day": g["day"]})
 
 
+# ================================================================= the solar path stake
+STAKE_CPP = r"""
+#include <cstdio>
+#include "solar_stake.h"
+int main() {
+  unsigned phase, dark, since, glow_s, day_s, night_s, every, enabled;
+  float panel, cell, dusk, dawn, low;
+  while (scanf("%u %u %u %f %f %f %f %f %u %u %u %u %u", &phase, &dark, &since, &panel, &cell, &dusk, &dawn, &low,
+               &glow_s, &day_s, &night_s, &every, &enabled) == 13) {
+    const stake::Settings k{dusk, dawn, low, glow_s, day_s, night_s, (uint16_t) every, enabled != 0};
+    const stake::Step s = stake::step({(uint8_t) phase, (uint8_t) dark, (uint16_t) since}, panel, cell, k);
+    printf("%u %u %u %d %d %u\n", s.next.phase, s.next.dark, s.next.since_report, s.glow, s.report, s.sleep_s);
+  }
+}
+"""
+
+
+def solar():
+    print("solar path stake")
+    st = load_model("solar-stake", "solar_stake")
+
+    # the planner's sums
+    planner = page("solar-stake", "solar_planner.html")
+    plan_js = js_json(planner, "PLAN")
+    prelude = "\n".join([f"const PLAN = {json.dumps(plan_js)};", js_const(planner, "PANEL0"), js_const(planner, "DEF"),
+                         js_function(planner, "glowMa"), js_function(planner, "plan")])
+    cases = [(sun, glow, w, night) for sun in (0.4, 1.5, 5.5) for glow in (0.0, 5.0, 12.0) for w in (1.0, 2.0)
+             for night in (9.0, 15.0)]
+    progs = [f"{prelude}\nconst S = Object.assign(structuredClone(DEF), {{ sunH: {sun}, glowH: {glow}, panelW: {w}, "
+             f"nightH: {night} }});\nconst __result = plan();" for sun, glow, w, night in cases]
+    for (sun, glow, w, night), g in zip(cases, run_js(progs)):
+        if g is None:
+            continue
+        py = st.power_plan(sun, glow, w, night)
+        compare(f"planner plan(), {sun:g} sun hours, {glow:g} h glow, {w:g} W, {night:g} h night",
+                {"glowMa": py["glow_ma"], "glowLo": py["glow_lo"], "glowHi": py["glow_hi"], "lumens": py["lumens"],
+                 "sleepUa": py["sleep_ua"], "day": py["day"], "total": py["mah_day"], "harvest": py["harvest"],
+                 "balance": py["balance"], "nights": py["nights"], "paysH": py["pays_h"], "chargeMa": py["charge_ma"],
+                 "refillDays": py["refill_days"]}, g, rel=1e-6)
+
+    # the viewer's sun
+    viewer = page("solar-stake", "solar_stake_viewer.html")
+    model = js_json(viewer, "MODEL")
+    hours = [h / 4 for h in range(0, 97)]
+    prog = (f"const B = {json.dumps(model['behaviour'])};\n{js_function(viewer, 'elev')}\n"
+            f"const __result = {json.dumps(hours)}.map(elev);")
+    got = run_js([prog])[0]
+    if got is not None:
+        bad = [(h, a, b) for h, a, b in zip(hours, (st.sun_elev(h) for h in hours), got) if not close(a, b, 1e-6, 1e-3)]
+        for h, a, b in bad[:3]:
+            problem(f"viewer elev({h:g}) is {b!r}, the Python gives {a!r}")
+
+    # the firmware's defaults
+    yaml_path = os.path.join(ROOT, "firmware", "packages", "solar_stake.yaml")
+    subs = substitutions(yaml_path)
+    subs.update(substitutions(os.path.join(ROOT, "firmware", "solar-stake.yaml")))
+    k = st.settings()
+    want = {"glow_hours": st.GLOW_H, "dusk_v": st.DUSK_V, "dawn_v": st.DAWN_V, "low_v": st.LOW_V,
+            "day_check_s": k["day_check_s"], "night_check_s": k["night_check_s"], "report_every": k["report_every"],
+            "panel_ratio": sum(st.PANEL_DIV) / st.PANEL_DIV[1]}
+    for name, py in want.items():
+        if name not in subs:
+            problem(f"firmware: no {name} substitution")
+        elif not math.isclose(float(subs[name]), py, rel_tol=1e-3):
+            problem(f"firmware: {name} is {subs[name]}, the model's is {py:g}")
+
+    # the firmware's step() against the Python's
+    cxx = shutil.which("clang++") or shutil.which("g++")
+    if not cxx:
+        problem("no C++ compiler on the PATH: the stake's step() wasn't checked")
+        return
+    settings = [st.settings(), st.settings(glow_h=0), st.settings(enabled=False), st.settings(glow_h=11.5)]
+    states = [(ph, d, n) for ph in (0, 1, 2, 7) for d in (0, 1, 2, 255) for n in (0, 5, 23, 24, 65535)]
+    readings = [(pv, cv) for pv in (0.0, 1.49, 1.5, 1.51, 2.9, 3.0, 3.01, 6.8) for cv in (3.3, 3.45, 3.9)]
+    rows = [(s, r, kk) for kk in settings for s in states for r in readings]
+    with tempfile.TemporaryDirectory() as tmp:
+        cpp, exe = os.path.join(tmp, "stake.cpp"), os.path.join(tmp, "stake")
+        with open(cpp, "w") as fh:
+            fh.write(STAKE_CPP)
+        r = subprocess.run([cxx, "-std=c++17", "-O1", "-I", os.path.dirname(yaml_path), "-o", exe, cpp],
+                           capture_output=True, text=True)
+        if r.returncode:
+            problem("firmware: solar_stake.h didn't compile in the check's stand-in:\n" + r.stderr[:2000])
+            return
+        lines = [f"{ph} {d} {n} {pv!r} {cv!r} {kk['dusk_v']} {kk['dawn_v']} {kk['low_v']} {kk['glow_s']} "
+                 f"{kk['day_check_s']} {kk['night_check_s']} {kk['report_every']} {int(kk['glow_enabled'])}"
+                 for (ph, d, n), (pv, cv), kk in rows]
+        out = subprocess.run([exe], input="\n".join(lines) + "\n", capture_output=True, text=True, check=True).stdout
+    bad = 0
+    for ((ph, d, n), (pv, cv), kk), line in zip(rows, out.split("\n")):
+        (nph, nd, nn), glow, report, sleep_s = st.stake_step((ph, d, n), pv, cv, kk)
+        want_line = f"{nph} {nd} {nn} {int(glow)} {int(report)} {sleep_s}"
+        if line != want_line:
+            bad += 1
+            if bad <= 4:
+                problem(f"firmware step(): from {(ph, d, n)} at panel {pv:g} V, cell {cv:g} V it gives {line!r}, the "
+                        f"Python {want_line!r}")
+    if bad > 4:
+        problem(f"firmware step(): and {bad - 4} more of {len(rows)}")
+    if len(out.strip().split("\n")) != len(rows):
+        problem("firmware step(): the stand-in didn't answer every case")
+
+
 def main():
-    for check in (parking, grow, closet):
+    for check in (parking, grow, closet, solar):
         try:
             check()
         except Exception as e:                            # a page or a model changed shape: say so, carry on

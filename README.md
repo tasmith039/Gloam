@@ -20,6 +20,7 @@ number as a starting point and check it against your own parts.
 | **Grow light shelf** | Indoors: a seed-starting rack from a wire shelving unit, with LED bars on printed clips under each shelf. Each level is a dimmable light; the controller keeps the day length and sunrise fade on its own clock and counts each level's DLI. With a shelf planner and a build guide. | Concept; sliced, nothing printed | [`hardware/grow-shelf`](hardware/grow-shelf/README.md) |
 | **Closet light** | Indoors, on one 18650 cell: a bar of warm-white strip under a shelf that fades on when the door opens, from a magnetic contact that wakes the XIAO out of deep sleep. A charge lasts months and tops up over USB-C. With a battery planner and a build guide. | Concept; sliced, nothing printed | [`hardware/closet-light`](hardware/closet-light/README.md) |
 | **Garage parking guide** | A light bar on the garage's front wall that goes green, amber, then red as the car nears its stop, from an ultrasonic sensor at bumper height. The bar fills in towards the middle as the car closes in, and goes dark once it's parked. A button saves the stop. With a planner for the bar's height and a build guide. | Concept; sliced, nothing printed | [`hardware/parking-guide`](hardware/parking-guide/README.md) |
+| **Solar path stake** | A path light with no cable to bury: a small panel on its lid charges one 18650, and at dusk six warm-white LEDs glow under its hood while the XIAO sleeps with the light's pin held on. The panel is its dusk sensor. With a solar planner for your winter sun and a build guide. | Concept; sliced, nothing printed | [`hardware/solar-stake`](hardware/solar-stake/README.md) |
 
 [`hardware/common`](hardware/common/printfile.py) holds the print-file writer every model uses.
 
@@ -64,6 +65,7 @@ loads its models with `fetch`).
 | Grow light shelf | [3D model](hardware/grow-shelf/out/grow_shelf_viewer.html), [shelf planner](hardware/grow-shelf/out/shelf_planner.html), [build guide](hardware/grow-shelf/out/grow_build_guide.html) |
 | Closet light | [3D model](hardware/closet-light/out/closet_light_viewer.html), [battery planner](hardware/closet-light/out/battery_planner.html), [build guide](hardware/closet-light/out/closet_build_guide.html) |
 | Garage parking guide | [3D model](hardware/parking-guide/out/parking_guide_viewer.html), [planner](hardware/parking-guide/out/parking_planner.html), [build guide](hardware/parking-guide/out/parking_build_guide.html) |
+| Solar path stake | [3D model](hardware/solar-stake/out/solar_stake_viewer.html), [solar planner](hardware/solar-stake/out/solar_planner.html), [build guide](hardware/solar-stake/out/solar_build_guide.html) |
 
 ## Getting started
 
@@ -105,6 +107,7 @@ hardware/
   grow-shelf/        bar clips, junction, tray risers, controller box, shelf planner, build guide, BOM
   closet-light/      battery body, lid, far clip, battery planner, build guide, BOM
   parking-guide/     box, lid, sensor pod, far clip, planner, build guide, BOM
+  solar-stake/       tub, lid, hood, post, spike, solar planner, build guide, BOM
 docs/ideas.md        light types and pages worth adding
 index.html           the hub: every page in one window
 tools/               thread-dataset.mjs: a new Thread network dataset for a Gloam border router;

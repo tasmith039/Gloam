@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solar Path Stake · Solar Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root {
+  --bg: #f1eee8; --panel: #faf8f4; --fg: #1f1c18; --muted: #645d54; --line: #dcd6cc; --chip: #e8e3da;
+  --accent: #9a5a1c; --accent-ink: #fff; --ok: #2f7d4f; --warn: #b7791f; --bad: #b3261e; --feed: #2f6fb3;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #e6a55c; --accent-ink: #1d1206; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #e6a55c; --accent-ink: #1d1206; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font-body); }
+.wrap { display: grid; grid-template-columns: 360px minmax(0, 1fr); min-height: 100vh; }
+aside { background: var(--panel); border-right: 1px solid var(--line); padding: 24px 22px 40px; display: grid; gap: 18px; align-content: start; }
+main { padding: 26px 28px 60px; display: grid; gap: 22px; align-content: start; min-width: 0; }
+.eyebrow { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font: 600 28px/1.1 var(--font-display); letter-spacing: -0.01em; }
+h2 { margin: 0 0 10px; font: 600 16px/1.2 var(--font-display); }
+h3 { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { margin: 8px 0 0; color: var(--muted); }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
+legend { padding: 0; margin-bottom: 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+label.f { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 10px; align-items: center; font-size: 13px; }
+label.f small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+input, select { font: 400 13px var(--font-mono); padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 100%; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.runs { display: grid; gap: 6px; }
+.run { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; align-items: center; }
+.run select { grid-column: 1 / 4; }
+.runs .hd { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; font-size: 11px; color: var(--muted); }
+.run + .run { border-top: 1px dashed var(--line); padding-top: 6px; }
+button { font: 500 13px/1 var(--font-body); padding: 8px 11px; border-radius: 7px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); cursor: pointer; }
+button.x { padding: 6px 0; width: 28px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.card .k { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.card .v { font: 600 24px/1.15 var(--font-display); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.card .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+section.ctl { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 14px; min-width: 0; }
+.ctl-h { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.ctl-h h2 { margin: 0; }
+.pill { font: 500 12px/1 var(--font-mono); padding: 5px 8px; border-radius: 999px; background: var(--chip); color: var(--fg); }
+.pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+svg.strip { width: 100%; height: auto; display: block; }
+svg .axis { stroke: var(--line); }
+svg .chain { stroke: var(--fg); stroke-width: 2; }
+svg .run-b { stroke: var(--muted); stroke-dasharray: 3 3; }
+svg .lbl { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg .lbl.f { fill: var(--feed); }
+svg .volt { fill: none; stroke: var(--accent); stroke-width: 2; }
+svg .lim { stroke: var(--bad); stroke-dasharray: 5 4; }
+svg .feed { fill: var(--feed); }
+svg .feedline { stroke: var(--feed); stroke-width: 1.5; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { font: 500 11px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+td.n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.warns { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.warns li.bad::marker { color: var(--bad); } .warns li.warn::marker { color: var(--warn); } .warns li.ok::marker { color: var(--ok); }
+pre { margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--chip); font: 400 12.5px/1.5 var(--font-mono); overflow-x: auto; }
+.copy { float: right; margin: -4px 0 6px 8px; }
+.note { font-size: 12.5px; color: var(--muted); margin: 0; }
+.links a { color: var(--accent); }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); } main { padding: 20px 16px 50px; } }
+</style>
+<style>
+svg.chart { width: 100%; height: auto; display: block; }
+svg.chart .grid { stroke: var(--line); }
+svg.chart .ax { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg.chart .ln { fill: none; stroke: var(--accent); stroke-width: 2.2; }
+svg.chart .pt { fill: var(--accent); }
+svg.chart .seg-glow { fill: var(--accent); }
+svg.chart .seg-reports { fill: var(--feed); }
+svg.chart .seg-checks { fill: var(--warn); }
+svg.chart .seg-sleep { fill: var(--muted); }
+svg.chart .ln-in { fill: none; stroke: var(--ok); stroke-width: 2.2; }
+svg.chart .ln-out { fill: none; stroke: var(--bad); stroke-width: 2.2; stroke-dasharray: 6 4; }
+svg.chart .preset { fill: var(--muted); font: 400 10.5px var(--font-mono); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.yaml-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.sleep-row { display: grid; grid-template-columns: minmax(0, 1fr) 80px; gap: 8px; align-items: center; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside>
+    <header>
+      <p class="eyebrow">Gloam · solar path stake</p>
+      <h1>Solar planner</h1>
+      <p class="lede">Put in your panel, your winter sun and how long it should glow. It works out what a day puts into the cell and what a night takes out, how many dull days it can ride through, how bright it is, and the ESPHome settings. It updates as you type.</p>
+      <p class="note links"><a href="solar_stake_viewer.html" target="_blank" rel="noopener">3D model</a> · <a href="solar_build_guide.html" target="_blank" rel="noopener">Build guide</a></p>
+    </header>
+
+    <fieldset>
+      <legend>The sun</legend>
+      <label class="f">Where and when<select id="sun"></select></label>
+      <label class="f"><span>Sun hours a day<small>on a flat panel: kWh/m² a day</small></span><input id="sunH" type="number" step="0.1" min="0" max="8"></label>
+      <label class="f"><span>Night, h<small>dusk to dawn</small></span><input id="nightH" type="number" step="0.5" min="6" max="20"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The panel</legend>
+      <label class="f">Panel<select id="panel"></select></label>
+      <label class="f"><span>Watts<small>its rating, at 6 V</small></span><input id="panelW" type="number" step="0.1" min="0.2" max="10"></label>
+      <label class="f"><span>Into the cell, %<small>heat, dirt, angle and the charger</small></span><input id="eff" type="number" step="1" min="20" max="90"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The light</legend>
+      <label class="f"><span>Glow, hours<small>from dusk</small></span><input id="glowH" type="number" step="0.5" min="0" max="16"></label>
+      <label class="f"><span>LEDs<small>on the core's ring</small></span><input id="leds" type="number" step="1" min="1" max="12"></label>
+      <label class="f"><span>Strip's resistor, Ω<small>beside each LED: 151 is 150 Ω</small></span><input id="rLed" type="number" step="10" min="10"></label>
+      <label class="f"><span>Board's resistor, Ω<small>sets the glow</small></span><input id="rSet" type="number" step="1" min="0"></label>
+      <label class="f"><span>LED forward voltage<small>at a few mA</small></span><input id="vf" type="number" step="0.05" min="2" max="3.4"></label>
+      <label class="f"><span>Lumens per watt<small>from its datasheet</small></span><input id="lmw" type="number" step="5" min="20"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The cell</legend>
+      <label class="f"><span>Capacity, mAh<small>a protected 18650</small></span><input id="mah" type="number" step="100" min="500" max="4000"></label>
+      <label class="f"><span>Usable, %<small>down to the cut-off, and ageing</small></span><input id="usable" type="number" step="1" min="50" max="100"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The XIAO</legend>
+      <label class="f"><span>Looks for dusk every, min<small>in the day, without the radio</small></span><input id="checkMin" type="number" step="5" min="5" max="60"></label>
+      <label class="f"><span>Each look, s</span><input id="checkS" type="number" step="0.1" min="0.1"></label>
+      <label class="f"><span>Each look, mA<small>booting, no radio</small></span><input id="checkMa" type="number" step="5" min="5"></label>
+      <label class="f"><span>At night every, h<small>after the glow, for the morning</small></span><input id="nightCheckH" type="number" step="0.5" min="0.5" max="6"></label>
+      <label class="f"><span>Reports every, h<small>in the day; and at dusk, glow's end, dawn</small></span><input id="reportH" type="number" step="1" min="1" max="24"></label>
+      <label class="f"><span>Each report, s<small>joining Thread</small></span><input id="reportS" type="number" step="1" min="1"></label>
+      <label class="f"><span>Awake, mA<small>Thread's radio on; measure yours</small></span><input id="awakeMa" type="number" step="5" min="5"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Asleep, µA</legend>
+      <div id="sleepRows" style="display:grid;gap:6px"></div>
+    </fieldset>
+    <div style="display:flex;gap:8px"><button id="reset" type="button">Reset</button></div>
+  </aside>
+
+  <main>
+    <div class="cards" id="cards"></div>
+
+    <section class="ctl">
+      <div class="ctl-h"><h2>In and out, by sun hours</h2><span class="pill" id="balPill"></span></div>
+      <svg class="chart" id="curve" viewBox="0 0 900 320" role="img" aria-label="What a day puts in and what a night takes out, against sun hours"></svg>
+      <div class="legend"><span><i style="background:var(--ok)"></i>Into the cell from the panel</span><span><i style="background:var(--bad)"></i>Used in a day</span></div>
+      <p class="note">With everything else as set. Where the green line is over the red, the stake keeps up; the dot is your sun.</p>
+    </section>
+
+    <section class="ctl">
+      <div class="ctl-h"><h2>Where a day's charge goes</h2><span class="pill" id="dayPill"></span></div>
+      <svg class="chart" id="dayBar" viewBox="0 0 900 70" role="img" aria-label="A day's charge, split by what uses it"></svg>
+      <div class="legend" id="legend"></div>
+    </section>
+
+    <section class="ctl">
+      <h2>Checks</h2>
+      <ul class="warns" id="warns"></ul>
+    </section>
+
+    <section class="ctl">
+      <div class="yaml-h"><h2>ESPHome</h2><button id="copy" class="copy" type="button">Copy</button></div>
+      <p class="note">Put these in the <code>substitutions:</code> of <code>firmware/solar-stake.yaml</code>. Glow hours can be changed later in Home Assistant too.</p>
+      <pre id="yaml"></pre>
+    </section>
+
+    <section class="ctl">
+      <h2>How it works it out</h2>
+      <ul class="warns">
+        <li><b>Into the cell:</b> the panel's watts × the day's sun hours × the share that gets into the cell, at 3.7 V. Sun hours are the day's sunlight on a flat panel in kWh/m²: PVGIS (Europe, Africa, Asia) and NREL's PVWatts (the US) give them by month. The share covers the panel running warm, dirt, a flat panel's angle to a low sun, and the charger.</li>
+        <li><b>The glow</b> runs straight from the cell. Each LED has its own resistor on the strip, and they all share the board's resistor: each LED takes (cell − Vf) ÷ (strip resistor + LEDs × board resistor), with the cell at 3.7 V. It's brighter on a full cell and dimmer near empty: the range is shown.</li>
+        <li><b>Looking for dusk:</b> in the day it wakes every few minutes, reads the panel and sleeps again without starting the radio. After the glow it looks for the morning less often.</li>
+        <li><b>Reports</b> join Thread and tell Home Assistant the battery, the panel and the state: at dusk, when the glow ends, at dawn, and every few hours in the day.</li>
+        <li><b>Asleep</b>, the XIAO, the cell's divider, its protection board and the charger module each draw a few microamps, all day. The panel's divider draws from the panel, not the cell.</li>
+        <li><b>Nights with no sun</b> are the usable part of a full cell ÷ a day's use: how long it rides out a dull spell.</li>
+        <li>These are estimates. The glow current, the awake current and the sleep current are the ones to measure: a multimeter in the cell's lead for each.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script>
+const PLAN = {"cell_mah":3000.0,"usable":0.85,"cell_v":3.7,"harvest_eff":0.65,"sun_h":1.5,"night_h":15.0,"glow_h":5.0,"r_led":150.0,"r_set":10.0,"leds":6,"led_vf":2.7,"lmw":130.0,"check_min":15.0,"check_s":0.8,"check_ma":35.0,"night_check_h":1.0,"report_h":6.0,"report_s":15.0,"awake_ma":70.0,"sleep":[{"what":"XIAO ESP32-C6 in deep sleep (Seeed's figure)","ua":15.0},{"what":"the cell's divider, 1 MΩ + 1 MΩ","ua":1.9},{"what":"the cell's protection board","ua":3.0},{"what":"the charger module, from the cell in the dark (a guess)","ua":8.0}],"panels":[{"key":"1","label":"6 V 1 W, 110 × 60 mm","w":1.0},{"key":"2","label":"6 V 2 W, 136 × 110 mm","w":2.0}],"panel":"1","suns":[{"key":"w55","label":"Winter, far north (55° N)","h":0.4},{"key":"w50","label":"Winter, 50° N","h":0.7},{"key":"w45","label":"Winter, 40 to 45° N","h":1.5},{"key":"w35","label":"Winter, 30 to 35° N","h":2.8},{"key":"eq","label":"Spring or autumn","h":3.5},{"key":"su","label":"Summer","h":5.5},{"key":"custom","label":"Yours","h":1.5}],"dusk_v":1.5,"dawn_v":3.0,"low_v":3.45,"check":{"nights":17.6,"balance":118.32}};
+const $ = (id) => document.getElementById(id);
+const KEY = 'solar-planner-v1';
+const PANEL0 = PLAN.panels.find((p) => p.key === PLAN.panel);
+const DEF = {
+  sun: 'w45', sunH: PLAN.sun_h, nightH: PLAN.night_h, panel: PLAN.panel, panelW: PANEL0.w, eff: Math.round(PLAN.harvest_eff * 100),
+  glowH: PLAN.glow_h, leds: PLAN.leds, rLed: PLAN.r_led, rSet: PLAN.r_set, vf: PLAN.led_vf, lmw: PLAN.lmw,
+  mah: PLAN.cell_mah, usable: Math.round(PLAN.usable * 100), checkMin: PLAN.check_min, checkS: PLAN.check_s,
+  checkMa: PLAN.check_ma, nightCheckH: PLAN.night_check_h, reportH: PLAN.report_h, reportS: PLAN.report_s,
+  awakeMa: PLAN.awake_ma, sleep: PLAN.sleep.map((s) => s.ua),
+};
+let S;
+try { S = Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = structuredClone(DEF); }
+if (!Array.isArray(S.sleep) || S.sleep.length !== DEF.sleep.length) S.sleep = DEF.sleep.slice();
+
+for (const s of PLAN.suns) $('sun').add(new Option(`${s.label}${s.key === 'custom' ? '' : ` · ${s.h} h`}`, s.key));
+for (const p of PLAN.panels) $('panel').add(new Option(p.label, p.key));
+$('panel').add(new Option('Something else', 'custom'));
+const FIELDS = Object.keys(DEF).filter((k) => k !== 'sleep');
+PLAN.sleep.forEach((s, i) => {
+  const row = document.createElement('label');
+  row.className = 'sleep-row';
+  row.innerHTML = `<span></span><input type="number" step="0.1" min="0" id="sl${i}">`;
+  row.querySelector('span').textContent = s.what;
+  $('sleepRows').append(row);
+  row.querySelector('input').addEventListener('input', (e) => { S.sleep[i] = parseFloat(e.target.value) || 0; update(); });
+});
+function fill() {
+  for (const f of FIELDS) $(f).value = S[f];
+  S.sleep.forEach((v, i) => { $(`sl${i}`).value = v; });
+}
+for (const f of FIELDS) $(f).addEventListener('input', () => {
+  const el = $(f);
+  S[f] = el.type === 'number' ? parseFloat(el.value) : el.value;
+  if (f === 'sun' && S.sun !== 'custom') { S.sunH = PLAN.suns.find((x) => x.key === S.sun).h; $('sunH').value = S.sunH; }
+  if (f === 'sunH') { S.sun = 'custom'; $('sun').value = 'custom'; }
+  if (f === 'panel' && S.panel !== 'custom') { S.panelW = PLAN.panels.find((x) => x.key === S.panel).w; $('panelW').value = S.panelW; }
+  if (f === 'panelW') { S.panel = 'custom'; $('panel').value = 'custom'; }
+  update();
+});
+$('reset').addEventListener('click', () => { S = structuredClone(DEF); fill(); update(); });
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('yaml').textContent); $('copy').textContent = 'Copied'; }
+  catch { $('copy').textContent = 'Select and copy'; }
+  setTimeout(() => { $('copy').textContent = 'Copy'; }, 1400);
+});
+
+// ---------- the sums: the same as solar_stake.py's power_plan() ----------
+function glowMa(v = PLAN.cell_v) {
+  return S.leds * Math.max(0, v - S.vf) / (S.rLed + S.leds * S.rSet) * 1000;
+}
+function plan(sunH = S.sunH) {
+  const g = glowMa();
+  const dayH = 24 - S.nightH;
+  const wake = S.checkS * S.checkMa / 3600;
+  const sleepUa = S.sleep.reduce((a, v) => a + v, 0);
+  const day = {
+    glow: S.glowH * g,
+    checks: dayH * 60 / S.checkMin * wake + Math.max(0, S.nightH - S.glowH) / S.nightCheckH * wake,
+    reports: (3 + dayH / S.reportH) * S.reportS * S.awakeMa / 3600,
+    sleep: sleepUa / 1000 * 24,
+  };
+  const total = day.glow + day.checks + day.reports + day.sleep;
+  const harvest = S.panelW * sunH * (S.eff / 100) / PLAN.cell_v * 1000;
+  const store = S.mah * (S.usable / 100);
+  return { glowMa: g, glowLo: glowMa(3.4), glowHi: glowMa(4.15), lumens: g / 1000 * S.vf * S.lmw, sleepUa, day, total,
+           harvest, balance: harvest - total, nights: store / total,
+           paysH: Math.max(0, harvest - (total - day.glow)) / g, chargeMa: S.panelW * (S.eff / 100) / PLAN.cell_v * 1000,
+           refillDays: store / Math.max(harvest - total, 1e-9) };
+}
+
+const SEGS = [['glow', 'The glow', '--accent'], ['reports', 'Reports', '--feed'], ['checks', 'Looking for dusk', '--warn'], ['sleep', 'Asleep', '--muted']];
+function drawDay(p) {
+  let x = 0;
+  const out = [];
+  for (const [k] of SEGS) {
+    const w = 900 * p.day[k] / p.total;
+    out.push(`<rect class="seg-${k}" x="${x.toFixed(1)}" y="8" width="${Math.max(0, w - 1).toFixed(1)}" height="40" rx="4"/>`);
+    if (w > 70) out.push(`<text class="ax" x="${(x + 8).toFixed(1)}" y="64">${Math.round(100 * p.day[k] / p.total)} %</text>`);
+    x += w;
+  }
+  $('dayBar').innerHTML = out.join('');
+  $('legend').innerHTML = SEGS.map(([k, t, c]) => `<span><i style="background:var(${c})"></i>${t}: ${p.day[k].toFixed(p.day[k] < 1 ? 2 : 1)} mAh</span>`).join('');
+  $('dayPill').textContent = `${p.total.toFixed(0)} mAh a day`;
+}
+function drawCurve(p) {
+  const W = 900, H = 320, l = 54, r = 20, t = 16, b = 52;
+  const maxH = Math.max(6, Math.ceil(S.sunH + 0.5));
+  const top = Math.max(plan(maxH).harvest, p.total) * 1.08;
+  const X = (h) => l + h / maxH * (W - l - r), Y = (v) => H - b - v / top * (H - t - b);
+  const out = [];
+  const step = top > 1500 ? 500 : top > 600 ? 200 : top > 250 ? 100 : 50;
+  for (let v = 0; v <= top; v += step) out.push(`<line class="grid" x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${l - 8}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`);
+  for (let h = 0; h <= maxH; h += 1) out.push(`<text class="ax" x="${X(h)}" y="${H - b + 18}" text-anchor="middle">${h}</text>`);
+  out.push(`<text class="ax" x="${W - r}" y="${H - b + 34}" text-anchor="end">sun hours a day</text>`);
+  out.push(`<text class="ax" x="${l}" y="${t - 2}">mAh a day</text>`);
+  for (const s of PLAN.suns) if (s.key !== 'custom' && s.h <= maxH) out.push(`<line class="grid" x1="${X(s.h)}" x2="${X(s.h)}" y1="${H - b}" y2="${H - b + 5}"/><text class="preset" x="${X(s.h)}" y="${H - 4}" text-anchor="middle">${s.key === 'su' ? 'summer' : s.key === 'eq' ? 'spring' : s.key.replace('w', '')}</text>`);
+  out.push(`<path class="ln-in" d="M${X(0)},${Y(0)}L${X(maxH)},${Y(plan(maxH).harvest)}"/>`);
+  out.push(`<path class="ln-out" d="M${X(0)},${Y(p.total)}L${X(maxH)},${Y(p.total)}"/>`);
+  out.push(`<circle class="pt" cx="${X(S.sunH)}" cy="${Y(p.harvest)}" r="5"/>`);
+  $('curve').innerHTML = out.join('');
+  const be = p.total / Math.max(plan(1).harvest, 1e-9);
+  $('balPill').textContent = `keeps up from ${be.toFixed(1)} sun hours`;
+}
+
+function update() {
+  localStorage.setItem(KEY, JSON.stringify(S));
+  const p = plan();
+  const f0 = (v) => Math.round(v).toString();
+  const sign = (v) => (v >= 0 ? '+' : '−') + f0(Math.abs(v));
+  const cards = [
+    ['A day like this', `${sign(p.balance)} mAh`, p.balance >= 0 ? `${f0(p.harvest)} in, ${f0(p.total)} out: it keeps up` : `${f0(p.harvest)} in, ${f0(p.total)} out: it runs down`],
+    ['With no sun', `${f0(p.nights)} nights`, 'from a full cell'],
+    ['The sun pays for', `${p.paysH.toFixed(1)} h`, `of glow a night, at ${S.sunH} sun hours`],
+    ['The light', `≈${f0(p.lumens)} lm`, `${f0(p.glowMa)} mA · ${f0(p.glowLo)} to ${f0(p.glowHi)} as the cell runs down`],
+    ['A night uses', `${f0(p.total)} mAh`, `${(100 * p.day.glow / p.total).toFixed(0)} % of it the glow`],
+    ['Charging', `≈${f0(p.chargeMa)} mA`, p.balance > 0 ? `in full sun · flat to full in ≈${f0(p.refillDays)} days like this` : 'in full sun'],
+  ];
+  $('cards').innerHTML = cards.map(([k, v, s]) => `<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+  drawCurve(p);
+  drawDay(p);
+
+  const W = [];
+  const add = (cls, t) => W.push(`<li class="${cls}">${t}</li>`);
+  if (p.balance < 0) add('bad', `On a day of ${S.sunH} sun hours it runs down by ${f0(-p.balance)} mAh a day, so a full cell lasts about ${f0(S.mah * S.usable / 100 / -p.balance)} days of this weather. Glow fewer hours (the sun pays for ${p.paysH.toFixed(1)}), fit a bigger panel, or use a bigger board resistor.`);
+  else if (p.balance < 0.25 * p.total) add('warn', `It only just keeps up: ${f0(p.balance)} mAh a day to spare. A run of dull days will drain it; the firmware skips the glow below ${PLAN.low_v} V.`);
+  else add('ok', `It keeps up with ${f0(p.balance)} mAh a day to spare, and rides out ${f0(p.nights)} nights with no sun.`);
+  if (p.nights < 7) add('warn', `Only ${f0(p.nights)} nights with no sun: a dull week will empty it.`);
+  if (p.lumens < 4) add('warn', `≈${f0(p.lumens)} lm is very dim. Most solar path lights give 5 to 20 lm.`);
+  if (p.lumens > 40) add('warn', `≈${f0(p.lumens)} lm is bright for a path stake, and costly: most solar path lights give 5 to 20 lm.`);
+  const pr = (p.glowHi / 1000) ** 2 * S.rSet;
+  if (pr > 0.2) add('warn', `The board's resistor takes up to ${(pr * 1000).toFixed(0)} mW on a full cell: use a 1/2 W one.`);
+  if (S.glowH > S.nightH) add('warn', 'It glows longer than the night is: it would still be on at dawn.');
+  add('warn', 'Li-ion cells mustn\'t be charged below freezing. The CN3791 has a pin for a thermistor: where winters freeze, check your module uses it, or bring the head in for the winter.');
+  $('warns').innerHTML = W.join('');
+
+  const day = Math.round(S.checkMin * 60);
+  $('yaml').textContent = ['substitutions:', `  glow_hours: "${S.glowH}"`, `  dusk_v: "${PLAN.dusk_v}"`, `  dawn_v: "${PLAN.dawn_v}"`,
+    `  low_v: "${PLAN.low_v}"`, `  day_check_s: "${day}"`, `  night_check_s: "${Math.round(S.nightCheckH * 3600)}"`,
+    `  report_every: "${Math.max(1, Math.round(S.reportH * 3600 / day))}"`].join('\n');
+}
+
+fill();
+update();
+</script>
+</body>
+</html>

@@ -1,0 +1,226 @@
+# The solar path stake (hardware/solar-stake): a battery light charged by its own panel, asleep nearly all the time.
+#
+# In the day it wakes every day_check_s seconds, reads the panel, and goes straight back to sleep without starting
+# the radio. Two readings in a row under dusk_v are dusk: it turns the light on, holds the light's pin on, and sleeps
+# through the whole glow, so the light stays on while the XIAO draws microamps. At the end of the glow it lets the
+# pin go, and wakes every night_check_s until the panel is over dawn_v. It reports to Home Assistant at dusk, when
+# the glow ends, at dawn, and every report_every day checks. packages/solar_stake.h has the decision, step().
+#
+# Pins: D0 the cell's divider (1 MΩ + 1 MΩ), D1 the panel's divider (1 MΩ + 220 kΩ), D2 the light's MOSFET (held
+# through deep sleep, so it must be one of GPIO0 to 7). The device file sets name, friendly_name and api_key, and can
+# set any of the substitutions below; the planner gives them.
+
+substitutions:
+  glow_hours: "5"                   # it glows this long from dusk, until it's changed in Home Assistant
+  dusk_v: "1.5"                     # the panel under this, twice running, is dusk
+  dawn_v: "3.0"                     # and over this is morning
+  low_v: "3.45"                     # the cell under this at dusk: no glow tonight
+  day_check_s: "900"                # in the day it wakes this often to look for dusk
+  night_check_s: "3600"             # after the glow, this often to look for the morning
+  report_every: "24"                # day checks between reports: 24 of 15 min is every 6 h
+  panel_ratio: "5.545"              # the panel's divider, (1 MΩ + 220 kΩ) / 220 kΩ
+  report_for: 4s                    # stays up this long once Home Assistant is connected
+
+esphome:
+  includes:
+    - packages/solar_stake.h
+  on_boot:
+    - priority: 500                 # the sensors and settings are set up by now; the network isn't, and needn't be
+      then:
+        - lambda: |-
+            if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_UNDEFINED) {
+              // powered up or reset, not woken from sleep: start in the day, and stay up for a while
+              stake::rtc_state = {stake::DAY, 0, 0};
+              id(powered_up) = true;
+              id(sleep_for) = ${day_check_s};
+              return;
+            }
+            const stake::Settings k{${dusk_v}f, ${dawn_v}f, ${low_v}f, (uint32_t) (id(glow_hours).state * 3600.0f),
+                                    ${day_check_s}, ${night_check_s}, ${report_every}, id(glow_at_dusk).state};
+            const float panel = id(panel_v).sample() * ${panel_ratio}f;
+            const float cell = id(battery_v).sample() * 2.0f;
+            const stake::Step s = stake::step(stake::rtc_state, panel, cell, k);
+            ESP_LOGI("stake", "phase %u, panel %.2f V, cell %.2f V: next %u, sleep %u s%s%s", stake::rtc_state.phase,
+                     panel, cell, s.next.phase, (unsigned) s.sleep_s, s.glow ? ", glow" : "", s.report ? ", report" : "");
+            stake::rtc_state = s.next;
+            if (s.glow)
+              id(light_glow).turn_on().perform();
+            id(sleep_for) = s.sleep_s;
+            id(reporting) = s.report;
+        - if:
+            condition:
+              lambda: return id(powered_up);
+            then:
+              - script.execute: first_boot
+            else:
+              - if:
+                  condition:
+                    lambda: return id(reporting);
+                  then:
+                    - script.execute: report
+                  else:
+                    - script.execute: go_to_sleep
+
+api:
+  reboot_timeout: 0s                # it's asleep most of the time: never reboot for want of Home Assistant
+
+openthread:
+  device_type: MTD                  # an end device: it sleeps, so it can't route for the others
+
+deep_sleep:
+  id: sleeper
+  sleep_duration: ${day_check_s}s
+
+globals:
+  - id: powered_up
+    type: bool
+    initial_value: "false"
+  - id: reporting
+    type: bool
+    initial_value: "false"
+  - id: going_to_sleep              # deep sleep's shutdown mustn't let the light's pin go
+    type: bool
+    initial_value: "false"
+  - id: sleep_for
+    type: uint32_t
+    initial_value: ${day_check_s}
+
+output:
+  - platform: template
+    id: light_out
+    type: binary
+    write_action:
+      - lambda: |-
+          if (id(going_to_sleep)) return;
+          if (state) stake::light_hold(2);   // D2 is GPIO2
+          else stake::light_release(2);
+
+light:
+  - platform: binary
+    id: light_glow
+    name: Light                     # on through the glow; Home Assistant can switch it while the stake is awake
+    output: light_out
+    restore_mode: ALWAYS_OFF        # each wake-up starts it off, which ends a glow; step() turns it on at dusk
+
+number:
+  - platform: template
+    id: glow_hours
+    name: Glow hours
+    unit_of_measurement: h
+    min_value: 0
+    max_value: 12
+    step: 0.5
+    optimistic: true
+    restore_value: true             # kept in flash, so it survives deep sleep
+    initial_value: ${glow_hours}
+    entity_category: config
+
+switch:
+  - platform: template
+    id: glow_at_dusk
+    name: Glow at dusk
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+  - platform: template
+    id: stay_awake
+    name: Stay awake                # for an update over the air; turn it off after
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    entity_category: config
+    on_turn_off:
+      - script.execute: go_to_sleep
+
+sensor:
+  - platform: adc
+    id: battery_v
+    name: Battery
+    pin: D0
+    attenuation: 12db
+    samples: 8
+    update_interval: never
+    accuracy_decimals: 2
+    entity_category: diagnostic
+    filters:
+      - multiply: 2.0               # the 1 MΩ + 1 MΩ divider
+    on_value:
+      - component.update: battery_level
+  - platform: adc
+    id: panel_v
+    name: Panel
+    pin: D1
+    attenuation: 12db
+    samples: 4
+    update_interval: never
+    accuracy_decimals: 2
+    entity_category: diagnostic
+    filters:
+      - multiply: ${panel_ratio}
+  - platform: template
+    id: battery_level
+    name: Battery level
+    unit_of_measurement: "%"
+    device_class: battery
+    accuracy_decimals: 0
+    update_interval: never
+    lambda: |-
+      // a Li-ion cell's resting voltage against its charge, near enough
+      const float v = id(battery_v).state;
+      const float pts[][2] = {{3.30, 0}, {3.50, 8}, {3.60, 20}, {3.70, 40}, {3.80, 58},
+                              {3.90, 72}, {4.00, 84}, {4.10, 95}, {4.15, 100}};
+      if (isnan(v)) return NAN;
+      if (v <= pts[0][0]) return 0.0f;
+      for (int i = 1; i < 9; i++)
+        if (v < pts[i][0])
+          return pts[i - 1][1] + (v - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]) * (pts[i][1] - pts[i - 1][1]);
+      return 100.0f;
+
+binary_sensor:
+  - platform: template
+    name: Battery low
+    device_class: battery
+    lambda: return id(battery_level).state < 20;
+
+text_sensor:
+  - platform: template
+    id: phase
+    name: State
+    update_interval: never
+    lambda: |-
+      switch (stake::rtc_state.phase) {
+        case stake::GLOW: return {"glowing"};
+        case stake::NIGHT: return {"night"};
+        default: return {"day"};
+      }
+
+script:
+  - id: report
+    mode: single
+    then:
+      - wait_until:
+          condition:
+            api.connected:
+          timeout: 40s
+      - component.update: battery_v
+      - component.update: panel_v
+      - component.update: phase
+      - delay: ${report_for}
+      - script.execute: go_to_sleep
+  - id: first_boot
+    mode: single
+    then:
+      - delay: 5min                 # so it can be found and added to Home Assistant
+      - script.execute: report
+  - id: go_to_sleep
+    mode: single
+    then:
+      - if:
+          condition:
+            switch.is_on: stay_awake
+          then:
+            - logger.log: "Staying awake"
+          else:
+            - lambda: id(going_to_sleep) = true;
+            - deep_sleep.enter:
+                id: sleeper
+                sleep_duration: !lambda return id(sleep_for) * 1000;
