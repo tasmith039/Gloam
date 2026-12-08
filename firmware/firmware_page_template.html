@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gloam · Firmware</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root {
+  --bg: #f1eee8; --panel: #faf8f4; --fg: #1f1c18; --muted: #645d54; --line: #dcd6cc; --chip: #e8e3da;
+  --accent: #2f6b5a; --accent-ink: #fff; --ok: #2f7d4f; --warn: #b7791f; --bad: #b3261e; --feed: #2f6fb3;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #7fd0b4; --accent-ink: #06201a; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #7fd0b4; --accent-ink: #06201a; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font-body); }
+.wrap { display: grid; grid-template-columns: 360px minmax(0, 1fr); min-height: 100vh; }
+aside { background: var(--panel); border-right: 1px solid var(--line); padding: 24px 22px 40px; display: grid; gap: 18px; align-content: start; }
+main { padding: 26px 28px 60px; display: grid; gap: 22px; align-content: start; min-width: 0; }
+.eyebrow { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font: 600 28px/1.1 var(--font-display); letter-spacing: -0.01em; }
+h2 { margin: 0 0 10px; font: 600 16px/1.2 var(--font-display); }
+h3 { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { margin: 8px 0 0; color: var(--muted); }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
+legend { padding: 0; margin-bottom: 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+label.f { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 10px; align-items: center; font-size: 13px; }
+label.f small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+input, select { font: 400 13px var(--font-mono); padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 100%; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.runs { display: grid; gap: 6px; }
+.run { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; align-items: center; }
+.run select { grid-column: 1 / 4; }
+.runs .hd { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; font-size: 11px; color: var(--muted); }
+.run + .run { border-top: 1px dashed var(--line); padding-top: 6px; }
+button { font: 500 13px/1 var(--font-body); padding: 8px 11px; border-radius: 7px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); cursor: pointer; }
+button.x { padding: 6px 0; width: 28px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.card .k { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.card .v { font: 600 24px/1.15 var(--font-display); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.card .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+section.ctl { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 14px; min-width: 0; }
+.ctl-h { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.ctl-h h2 { margin: 0; }
+.pill { font: 500 12px/1 var(--font-mono); padding: 5px 8px; border-radius: 999px; background: var(--chip); color: var(--fg); }
+.pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+svg.strip { width: 100%; height: auto; display: block; }
+svg .axis { stroke: var(--line); }
+svg .chain { stroke: var(--fg); stroke-width: 2; }
+svg .run-b { stroke: var(--muted); stroke-dasharray: 3 3; }
+svg .lbl { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg .lbl.f { fill: var(--feed); }
+svg .volt { fill: none; stroke: var(--accent); stroke-width: 2; }
+svg .lim { stroke: var(--bad); stroke-dasharray: 5 4; }
+svg .feed { fill: var(--feed); }
+svg .feedline { stroke: var(--feed); stroke-width: 1.5; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { font: 500 11px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+td.n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.warns { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.warns li.bad::marker { color: var(--bad); } .warns li.warn::marker { color: var(--warn); } .warns li.ok::marker { color: var(--ok); }
+pre { margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--chip); font: 400 12.5px/1.5 var(--font-mono); overflow-x: auto; }
+.copy { float: right; margin: -4px 0 6px 8px; }
+.note { font-size: 12.5px; color: var(--muted); margin: 0; }
+.links a { color: var(--accent); }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); } main { padding: 20px 16px 50px; } }
+</style>
+<style>
+svg.chart { width: 100%; height: auto; display: block; }
+svg.chart .grid { stroke: var(--line); }
+svg.chart .ax { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg.chart .bar { fill: var(--accent); }
+svg.chart .need { stroke: var(--bad); stroke-dasharray: 5 4; }
+svg.chart .cell { stroke: var(--panel); stroke-width: 1; }
+svg.chart .mark { stroke: var(--feed); stroke-width: 1.5; }
+svg.chart .markl { fill: var(--feed); font: 400 11px var(--font-mono); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.scroll { overflow-x: auto; }
+.yaml-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+</style>
+<style>
+.wrap { grid-template-columns: 380px minmax(0, 1fr); }
+[hidden] { display: none !important; }
+label.f.wide { grid-template-columns: 1fr; gap: 4px; }
+.subs { display: grid; gap: 8px; }
+.extra { display: grid; gap: 4px; }
+.extra button { text-align: left; font: 400 12.5px var(--font-mono); padding: 6px 8px; }
+.pk { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--panel); display: grid; gap: 8px; }
+.pk h3 { margin: 0; font: 600 14px var(--font-mono); text-transform: none; letter-spacing: 0; color: var(--fg); }
+.pk p { margin: 0; color: var(--muted); font-size: 13px; }
+.pks { display: grid; gap: 10px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { font: 400 11.5px var(--font-mono); padding: 3px 7px; border-radius: 999px; background: var(--chip); }
+details summary { cursor: pointer; font-size: 12.5px; color: var(--muted); }
+.scroll { overflow-x: auto; }
+a { color: var(--accent); }
+code { font: 400 12px var(--font-mono); background: var(--chip); padding: 1px 4px; border-radius: 4px; }
+ol.steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.yaml-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside>
+    <header>
+      <p class="eyebrow">Gloam · firmware</p>
+      <h1>Firmware</h1>
+      <p class="lede">Every light runs ESPHome on a XIAO ESP32-C6 and talks to Home Assistant over Thread. Pick a light, give it a name and its settings, and this writes its file and its secret. Everything here stays in your browser.</p>
+    </header>
+    <fieldset>
+      <legend>The light</legend>
+      <label class="f wide"><span>Light file</span><select id="dev"></select></label>
+      <p class="note" id="devAbout"></p>
+      <label class="f"><span>Name<small>lower case and dashes: its hostname</small></span><input id="name"></label>
+      <label class="f"><span>Friendly name<small>what Home Assistant shows</small></span><input id="friendly"></label>
+      <label class="f wide" id="netRow"><span>Network</span><select id="net">
+        <option value="thread.yaml">Thread only: there's a border router in reach</option>
+        <option value="border_router.yaml">The border router: Wi-Fi and Thread</option>
+      </select></label>
+      <label class="f wide" id="engRow"><span>Light engine</span><select id="eng"></select></label>
+    </fieldset>
+    <fieldset>
+      <legend>Its settings</legend>
+      <div class="subs" id="subs"></div>
+      <details id="extraBox"><summary>More settings from its packages</summary><div class="extra" id="extra"></div></details>
+    </fieldset>
+    <div style="display:flex;gap:8px"><button id="reset" type="button">Reset this light</button></div>
+  </aside>
+
+  <main>
+    <section class="ctl">
+      <div class="yaml-h"><h2 id="outName">The light's file</h2><button id="copy" type="button">Copy</button></div>
+      <p class="note">Save it beside the others in <code>firmware/</code> (or the Device Builder's <code>esphome/</code> folder), with <code>packages/</code> next to it.</p>
+      <pre id="yaml"></pre>
+    </section>
+
+    <section class="ctl">
+      <div class="yaml-h"><h2>Its secret</h2><button id="copyKey" type="button">Copy</button></div>
+      <p class="note">Add this line to <code>secrets.yaml</code>, which is git-ignored. The key is made in your browser, at random, each time the page loads; Home Assistant asks for it when it finds the light.</p>
+      <pre id="key"></pre>
+    </section>
+
+    <section class="ctl">
+      <h2>Install it</h2>
+      <ol class="steps" id="steps"></ol>
+    </section>
+
+    <section class="ctl">
+      <h2>From the browser</h2>
+      <p class="note">There's no prebuilt firmware yet, so there's no install button here: ESPHome builds each light from its file, with your names and keys in it. To flash a board without the command line, build it in the ESPHome Device Builder, choose Install, then Manual download and the factory format, and write that file to the XIAO over USB at <a href="https://web.esphome.io" target="_blank" rel="noopener">web.esphome.io</a> in Chrome or Edge. Prebuilt releases with a one-click installer are on the list of things to do.</p>
+    </section>
+
+    <section class="ctl">
+      <h2>The lights</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>File</th><th>Light</th><th>Packages</th><th>On the mesh</th></tr></thead>
+        <tbody id="devTable"></tbody>
+      </table></div>
+    </section>
+
+    <section class="ctl">
+      <h2>The packages</h2>
+      <p class="note">Each light's file sets its names and a few settings, then includes packages: <code>base.yaml</code> for every light, a network package, and the light's own. A package's settings are its substitutions; a light's file can set any of them.</p>
+      <div class="pks" id="pks"></div>
+    </section>
+
+    <section class="ctl">
+      <p class="note">Written from the files in <code>firmware/</code> by <code>firmware_page.py</code>. What's been tested, the power caps, the pins and the range are in <a id="readme" href="#">the firmware README</a>.</p>
+    </section>
+  </main>
+</div>
+<script>
+const DATA = /*FIRMWARE_JSON*/null;
+const $ = (id) => document.getElementById(id);
+const KEY = 'firmware-builder-v1';
+const PK = Object.fromEntries(DATA.packages.map((p) => [p.file, p]));
+const FIXED = new Set(['name', 'friendly_name', 'api_key']);
+let ST;
+try { ST = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { ST = {}; }
+ST.dev = DATA.devices.some((d) => d.file === ST.dev) ? ST.dev : 'step-light.yaml';
+ST.by = ST.by || {};
+
+function dev() { return DATA.devices.find((d) => d.file === ST.dev); }
+function sub(d, k) { return (d.subs.find((s) => s.key === k) || {}).value; }
+function state() {
+  const d = dev();
+  if (!ST.by[d.file]) {
+    const net = d.packages.find((p) => /^(thread|border_router)\.yaml$/.test(p.file));
+    const eng = d.packages.find((p) => p.alts.length);
+    ST.by[d.file] = { name: sub(d, 'name'), friendly: sub(d, 'friendly_name'), net: net ? net.file : null,
+      eng: eng ? eng.file : null, subs: {}, extra: {} };
+  }
+  return ST.by[d.file];
+}
+function pkgSubs(d) {
+  const seen = new Set(d.subs.map((s) => s.key)), out = [];
+  for (const p of d.packages.filter((x) => !x.vars)) for (const s of (PK[p.file] || { subs: [] }).subs) {
+    if (seen.has(s.key) || FIXED.has(s.key)) continue;
+    seen.add(s.key);
+    out.push(Object.assign({ from: p.file }, s));
+  }
+  return out;
+}
+const slug = (s) => s.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 31) || 'light';
+const keyName = (n) => `${n.replace(/-/g, '_')}_api_key`;
+const quote = (v) => (v.startsWith('!') ? v : `"${v.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`);
+const KEYVAL = (() => { const b = new Uint8Array(32); crypto.getRandomValues(b); return btoa(String.fromCharCode(...b)); })();
+
+function fieldRow(parent, s, value, onInput, removable) {
+  const l = document.createElement('label');
+  l.className = 'f';
+  const sp = document.createElement('span');
+  sp.textContent = s.key;
+  if (s.note) { const sm = document.createElement('small'); sm.textContent = s.note; sp.append(sm); }
+  const inp = document.createElement('input');
+  inp.value = value;
+  inp.addEventListener('input', () => onInput(inp.value));
+  l.append(sp, inp);
+  if (removable) {
+    const x = document.createElement('button');
+    x.type = 'button'; x.className = 'x'; x.textContent = '×'; x.title = 'Leave it at the package\'s default';
+    x.addEventListener('click', removable);
+    l.style.gridTemplateColumns = 'minmax(0, 1fr) 118px 28px';
+    l.append(x);
+  }
+  parent.append(l);
+}
+function buildForm() {
+  const d = dev(), S = state();
+  $('dev').value = d.file;
+  $('devAbout').textContent = d.about[0] || '';
+  $('name').value = S.name; $('friendly').value = S.friendly;
+  $('netRow').hidden = !S.net;
+  if (S.net) $('net').value = S.net;
+  const eng = d.packages.find((p) => p.alts.length);
+  $('engRow').hidden = !eng;
+  if (eng) {
+    $('eng').replaceChildren(...[eng.file, ...eng.alts].map((f) => new Option(`${f}: ${(PK[f].about[0] || '').split(':')[0]}`, f)));
+    $('eng').value = S.eng;
+  }
+  const box = $('subs');
+  box.replaceChildren();
+  for (const s of d.subs) {
+    if (FIXED.has(s.key)) continue;
+    fieldRow(box, s, S.subs[s.key] ?? s.value, (v) => { S.subs[s.key] = v; update(); });
+  }
+  for (const [k, v] of Object.entries(S.extra)) {
+    const s = pkgSubs(d).find((x) => x.key === k) || { key: k, note: '' };
+    fieldRow(box, s, v, (nv) => { S.extra[k] = nv; update(); }, () => { delete S.extra[k]; buildForm(); update(); });
+  }
+  const ex = $('extra');
+  ex.replaceChildren();
+  const more = pkgSubs(d).filter((s) => !(s.key in S.extra));
+  $('extraBox').hidden = !more.length;
+  for (const s of more) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = `+ ${s.key}: ${s.value}${s.note ? `  · ${s.note}` : ''}`;
+    b.title = `From packages/${s.from}`;
+    b.addEventListener('click', () => { S.extra[s.key] = s.value; buildForm(); update(); });
+    ex.append(b);
+  }
+}
+function render() {
+  const d = dev(), S = state();
+  const name = slug(S.name || 'light');
+  const out = [];
+  let inSubs = false, inPk = false, done = false;
+  for (const line of d.text.split('\n')) {
+    if (/^substitutions:/.test(line)) { inSubs = true; out.push(line); continue; }
+    if (/^packages:/.test(line)) inPk = true;
+    if (inSubs && line.trim() && !/^\s/.test(line)) {
+      inSubs = false;
+      if (!done) {                                   // the added settings go at the block's end, before its blank lines
+        let blanks = 0;
+        while (out.length && !out[out.length - 1].trim()) { out.pop(); blanks++; }
+        for (const [k, v] of Object.entries(S.extra)) out.push(`  ${k}: ${quote(v)}`);
+        for (let i = 0; i < blanks; i++) out.push('');
+        done = true;
+      }
+    }
+    if (inSubs) {
+      const m = /^(\s{2})([a-z0-9_]+):(\s*)(.*?)(\s+#.*)?$/.exec(line);
+      if (m && !line.trim().startsWith('#')) {
+        const k = m[2];
+        let v = null;
+        if (k === 'name') v = name;
+        else if (k === 'friendly_name') v = S.friendly || name;
+        else if (k === 'api_key') v = `!secret ${keyName(name)}`;
+        else if (k in S.subs) v = quote(S.subs[k]);
+        if (v !== null) { out.push(`${m[1]}${k}:${m[3] || ' '}${v}${m[5] || ''}`); continue; }
+      }
+    }
+    if (inPk) {
+      let l = line;
+      if (S.net) l = l.replace(/packages\/(thread|border_router)\.yaml/, `packages/${S.net}`);
+      const eng = d.packages.find((p) => p.alts.length);
+      if (eng && l.includes(`packages/${eng.file}`)) l = l.replace(`packages/${eng.file}`, `packages/${S.eng}`).replace(/\s+#.*$/, '');
+      out.push(l);
+      continue;
+    }
+    out.push(line);
+  }
+  return { text: out.join('\n').replace(/\n+$/, '\n'), name };
+}
+function update() {
+  localStorage.setItem(KEY, JSON.stringify(ST));
+  const d = dev(), S = state();
+  const r = render();
+  $('outName').textContent = `${r.name}.yaml`;
+  $('yaml').textContent = r.text;
+  $('key').textContent = `${keyName(r.name)}: "${KEYVAL}"`;
+  const steps = [
+    `Copy <code>secrets.example.yaml</code> to <code>secrets.yaml</code> and fill it in${S.net === 'border_router.yaml' ? ', with your Wi-Fi and your Thread network\'s dataset' : ', with your Thread network\'s dataset'}, and add the line above.`,
+    `Check it: <code>esphome config ${r.name}.yaml</code>. It needs ESPHome 2026.11 or newer.`,
+    `Plug the XIAO in over USB and install it: <code>esphome run ${r.name}.yaml</code>. Do it before the light is sealed${S.net === 'thread.yaml' ? ', and after the border router is up' : ''}.`,
+    d.sleepy ? 'It sleeps between uses, so it only shows up in Home Assistant while it\'s awake; its file\'s first comment says how to keep it awake for an update.' : 'Home Assistant finds it under ESPHome and asks for its key. Updates after that go over Thread.',
+  ];
+  $('steps').replaceChildren(...steps.map((h) => { const li = document.createElement('li'); li.innerHTML = h; return li; }));
+}
+
+$('readme').href = DATA.readme;
+$('dev').replaceChildren(...DATA.devices.map((d) => new Option(d.file, d.file)));
+$('dev').addEventListener('input', () => { ST.dev = $('dev').value; buildForm(); update(); });
+$('name').addEventListener('input', () => { state().name = $('name').value; update(); });
+$('friendly').addEventListener('input', () => { state().friendly = $('friendly').value; update(); });
+$('net').addEventListener('input', () => { state().net = $('net').value; update(); });
+$('eng').addEventListener('input', () => { state().eng = $('eng').value; update(); });
+$('reset').addEventListener('click', () => { delete ST.by[ST.dev]; buildForm(); update(); });
+for (const [btn, src] of [['copy', 'yaml'], ['copyKey', 'key']]) {
+  $(btn).addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($(src).textContent); $(btn).textContent = 'Copied'; }
+    catch { $(btn).textContent = 'Select and copy'; }
+    setTimeout(() => { $(btn).textContent = 'Copy'; }, 1400);
+  });
+}
+
+$('devTable').replaceChildren(...DATA.devices.map((d) => {
+  const tr = document.createElement('tr');
+  const a = d.project ? `<a href="${DATA.readmes[d.project]}">${d.project}</a>` : '';
+  const pk = d.packages.map((p) => `<code>${p.file}</code>${p.alts.length ? ` (or ${p.alts.map((x) => `<code>${x}</code>`).join(', ')})` : ''}`).join(' ');
+  const mesh = d.sleepy ? 'Sleepy end device' : d.packages.some((p) => p.file === 'border_router.yaml') ? 'Border router' : 'Router';
+  tr.innerHTML = `<td><code>${d.file}</code></td><td>${a}</td><td>${pk}</td><td>${mesh}</td>`;
+  return tr;
+}));
+$('pks').replaceChildren(...DATA.packages.map((p) => {
+  const div = document.createElement('div');
+  div.className = 'pk';
+  const users = DATA.devices.filter((d) => d.packages.some((x) => x.file === p.file || x.alts.includes(p.file))).map((d) => d.file);
+  div.innerHTML = `<h3>packages/${p.file}${p.headers.length ? ` <span class="tag">+ ${p.headers.join(', ')}</span>` : ''}</h3>`;
+  for (const t of p.about) { const e = document.createElement('p'); e.textContent = t; div.append(e); }
+  const tags = document.createElement('div');
+  tags.className = 'tags';
+  tags.innerHTML = users.length ? users.map((u) => `<span class="tag">${u}</span>`).join('') : '<span class="tag">no light yet</span>';
+  div.append(tags);
+  if (p.subs.length) {
+    const det = document.createElement('details');
+    det.innerHTML = `<summary>${p.subs.length} setting${p.subs.length > 1 ? 's' : ''}</summary>`;
+    const t = document.createElement('table');
+    t.innerHTML = '<thead><tr><th>Setting</th><th>Default</th><th>What it is</th></tr></thead>';
+    const tb = document.createElement('tbody');
+    for (const s of p.subs) {
+      const tr = document.createElement('tr');
+      for (const [c, cls] of [[s.key, 'n'], [s.value, 'n'], [s.note, '']]) { const td = document.createElement('td'); td.textContent = c; if (cls) td.className = cls; tr.append(td); }
+      tb.append(tr);
+    }
+    t.append(tb);
+    const w = document.createElement('div'); w.className = 'scroll'; w.append(t);
+    det.append(w);
+    div.append(det);
+  }
+  return div;
+}));
+buildForm();
+update();
+</script>
+</body>
+</html>

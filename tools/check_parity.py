@@ -31,6 +31,8 @@ What's covered:
   stair_frame() and motion() against the viewer's and the planner's stairFrame() and motion(), and against
   firmware/packages/stairs.h, compiled, over walks up, down and both ways at once with a spread of steps, timings and
   levels; the firmware's default substitutions against the model's.
+- system planner: run_plan() and yard_plan() against the page's runPlan() and yardPlan() over a spread of runs,
+  cables, lights, supplies and border routers; the lights' draw against the firmware's power caps.
 
 Not covered: the house numbers' sign designer (its layout rules are in designer_template.html) and the eave lights'
 run planner (its sums are only in JavaScript).
@@ -823,8 +825,47 @@ def steps_check():
     check_frames("firmware level()", got)
 
 
+# ================================================================= the system planner
+def system_check():
+    print("system planner")
+    sy = load_model("system", "system")
+    src = page("system", "system_planner.html")
+    data = js_json(src, "PLAN")
+    prelude = "\n".join([f"const PLAN = {json.dumps(data)};"] + [js_function(src, f) for f in
+                         ("stopW", "stopRouters", "stopTees", "pickFuse", "runPlan", "yardPlan")])
+    keys = list(sy.LIGHTS)
+    yards = [sy.YARD]
+    for k, (awg, sup, border) in enumerate([("16", 0, "ha"), ("14", 2, "spotlight"), ("12", 5, "spotlight"),
+                                            ("10", 3, "ha"), ("16", 1, "spotlight")]):
+        runs = []
+        for r in range(1 + k % 3):
+            stops = [{"m": float(3 + (k * 7 + r * 5 + i * 11) % 40) + 0.5 * (i % 2), "light": keys[(k + r + i) % len(keys)],
+                      "n": (k + i) % 6} for i in range(1 + (k + r) % 5)]
+            runs.append({"name": f"Run {r}", "awg": awg if r != 1 else "14", "stops": stops})
+        yards.append({"supply": sup, "border": border, "runs": runs,
+                      "own": {"eave": k % 2, "numbers": 1, "hardscape": k % 3, "grow": 0, "parking": 1},
+                      "sleepy": {"stake": k * 3, "closet": k % 2, "workshop": 0}})
+    progs = [f"{prelude}\nconst __result = yardPlan({json.dumps(y)});" for y in yards]
+    for i, (y, g) in enumerate(zip(yards, run_js(progs))):
+        if g is not None:
+            compare(f"yardPlan(), yard {i}", sy.yard_plan(y), g, rel=1e-9)
+
+    # the lights' draw against the firmware's caps
+    fw = os.path.join(ROOT, "firmware")
+    caps = {"v1_pixel": substitutions(os.path.join(fw, "packages", "pixel.yaml"))["max_watts"],
+            "v1_rgbw": substitutions(os.path.join(fw, "packages", "rgbw.yaml"))["max_watts"],
+            "v2_bullets": substitutions(os.path.join(fw, "spotlight-v2-bullets.yaml"))["max_watts"]}
+    for k, cap in caps.items():
+        if not math.isclose(sy.LIGHTS[k]["each_w"], float(cap) + sy.BOARD_W):
+            problem(f"system: {k} draws {sy.LIGHTS[k]['each_w']} W, but its firmware caps it at {cap} W and the board")
+    for k, f in (("eave", "eave-lights.yaml"), ("numbers", "house-numbers.yaml")):
+        cap = float(substitutions(os.path.join(fw, f))["max_watts"])
+        if not math.isclose(sy.OWN[k]["w"], cap + sy.BOARD_W):
+            problem(f"system: {k} draws {sy.OWN[k]['w']} W, but {f} caps it at {cap:g} W and the board")
+
+
 def main():
-    for check in (parking, grow, closet, solar, workshop, hardscape, steps_check):
+    for check in (parking, grow, closet, solar, workshop, hardscape, steps_check, system_check):
         try:
             check()
         except Exception as e:                            # a page or a model changed shape: say so, carry on

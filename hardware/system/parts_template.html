@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gloam · Parts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root {
+  --bg: #f1eee8; --panel: #faf8f4; --fg: #1f1c18; --muted: #645d54; --line: #dcd6cc; --chip: #e8e3da;
+  --accent: #2f6b5a; --accent-ink: #fff; --ok: #2f7d4f; --warn: #b7791f; --bad: #b3261e; --feed: #2f6fb3;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #7fd0b4; --accent-ink: #06201a; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #7fd0b4; --accent-ink: #06201a; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font-body); }
+.wrap { display: grid; grid-template-columns: 360px minmax(0, 1fr); min-height: 100vh; }
+aside { background: var(--panel); border-right: 1px solid var(--line); padding: 24px 22px 40px; display: grid; gap: 18px; align-content: start; }
+main { padding: 26px 28px 60px; display: grid; gap: 22px; align-content: start; min-width: 0; }
+.eyebrow { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font: 600 28px/1.1 var(--font-display); letter-spacing: -0.01em; }
+h2 { margin: 0 0 10px; font: 600 16px/1.2 var(--font-display); }
+h3 { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { margin: 8px 0 0; color: var(--muted); }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
+legend { padding: 0; margin-bottom: 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+label.f { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 10px; align-items: center; font-size: 13px; }
+label.f small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+input, select { font: 400 13px var(--font-mono); padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 100%; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.runs { display: grid; gap: 6px; }
+.run { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; align-items: center; }
+.run select { grid-column: 1 / 4; }
+.runs .hd { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; font-size: 11px; color: var(--muted); }
+.run + .run { border-top: 1px dashed var(--line); padding-top: 6px; }
+button { font: 500 13px/1 var(--font-body); padding: 8px 11px; border-radius: 7px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); cursor: pointer; }
+button.x { padding: 6px 0; width: 28px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.card .k { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.card .v { font: 600 24px/1.15 var(--font-display); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.card .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+section.ctl { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 14px; min-width: 0; }
+.ctl-h { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.ctl-h h2 { margin: 0; }
+.pill { font: 500 12px/1 var(--font-mono); padding: 5px 8px; border-radius: 999px; background: var(--chip); color: var(--fg); }
+.pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+svg.strip { width: 100%; height: auto; display: block; }
+svg .axis { stroke: var(--line); }
+svg .chain { stroke: var(--fg); stroke-width: 2; }
+svg .run-b { stroke: var(--muted); stroke-dasharray: 3 3; }
+svg .lbl { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg .lbl.f { fill: var(--feed); }
+svg .volt { fill: none; stroke: var(--accent); stroke-width: 2; }
+svg .lim { stroke: var(--bad); stroke-dasharray: 5 4; }
+svg .feed { fill: var(--feed); }
+svg .feedline { stroke: var(--feed); stroke-width: 1.5; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { font: 500 11px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+td.n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.warns { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.warns li.bad::marker { color: var(--bad); } .warns li.warn::marker { color: var(--warn); } .warns li.ok::marker { color: var(--ok); }
+pre { margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--chip); font: 400 12.5px/1.5 var(--font-mono); overflow-x: auto; }
+.copy { float: right; margin: -4px 0 6px 8px; }
+.note { font-size: 12.5px; color: var(--muted); margin: 0; }
+.links a { color: var(--accent); }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); } main { padding: 20px 16px 50px; } }
+</style>
+<style>
+svg.chart { width: 100%; height: auto; display: block; }
+svg.chart .grid { stroke: var(--line); }
+svg.chart .ax { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg.chart .bar { fill: var(--accent); }
+svg.chart .need { stroke: var(--bad); stroke-dasharray: 5 4; }
+svg.chart .cell { stroke: var(--panel); stroke-width: 1; }
+svg.chart .mark { stroke: var(--feed); stroke-width: 1.5; }
+svg.chart .markl { fill: var(--feed); font: 400 11px var(--font-mono); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.scroll { overflow-x: auto; }
+.yaml-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+</style>
+<style>
+.wrap { grid-template-columns: 260px minmax(0, 1fr); }
+nav.lights { display: grid; gap: 2px; }
+nav.lights a { display: block; padding: 7px 10px; border-radius: 7px; color: var(--fg); text-decoration: none; font-size: 13.5px; }
+nav.lights a:hover { background: var(--chip); }
+nav.lights a[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
+.sec-h { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; }
+.sec-h h2 { margin: 0; }
+.times { display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--muted); }
+.times input { width: 64px; }
+td { vertical-align: top; }
+td.r, th.r { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.carts { display: grid; gap: 6px; }
+.scroll { overflow-x: auto; }
+a { color: var(--accent); }
+code { font: 400 12px var(--font-mono); background: var(--chip); padding: 1px 4px; border-radius: 4px; }
+.row-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside>
+    <header>
+      <p class="eyebrow">Gloam · parts</p>
+      <h1>Parts lists</h1>
+      <p class="lede">Every light's printed parts and what to buy, with a rough total and a CSV to take shopping. Where a light has them, the DigiKey and Mouser upload files turn the list into a cart.</p>
+    </header>
+    <nav class="lights" id="nav" aria-label="Lights"></nav>
+  </aside>
+  <main>
+    <header>
+      <p class="eyebrow" id="eyebrow"></p>
+      <h1 id="title"></h1>
+      <div id="intro"></div>
+      <p class="note links"><a id="readme" href="#">The light's README</a></p>
+    </header>
+    <div class="cards" id="cards"></div>
+    <section class="ctl" id="cartBox">
+      <h2>Carts</h2>
+      <div class="carts" id="carts"></div>
+    </section>
+    <div id="sections" style="display:grid;gap:22px"></div>
+    <section class="ctl">
+      <div class="row-btns"><button id="csv" type="button">Download this list as CSV</button></div>
+      <p class="note" id="source"></p>
+    </section>
+  </main>
+</div>
+<script>
+const DATA = /*PARTS_JSON*/null;
+const $ = (id) => document.getElementById(id);
+const KEY = 'parts-times-v1';
+let TIMES;
+try { TIMES = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { TIMES = {}; }
+
+function text(h) { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.trim(); }
+function num(s) { const m = /^\s*([0-9]+(?:\.[0-9]+)?)/.exec(s); return m ? parseFloat(m[1]) : null; }
+function price(s) { const m = /\$\s*([0-9]+(?:\.[0-9]+)?)/.exec(s); return m ? parseFloat(m[1]) : null; }
+// a table's priced lines: Qty × "≈ each", where both are numbers
+function tableCost(t) {
+  const q = t.head.findIndex((h) => /^qty$/i.test(h)), p = t.head.findIndex((h) => h.includes('≈') && /each/i.test(h));
+  if (q < 0 || p < 0) return null;
+  let sum = 0, priced = 0;
+  for (const r of t.rows) {
+    const a = num(text(r[q])), b = price(text(r[p]));
+    if (a !== null && b !== null) { sum += a * b; priced++; }
+  }
+  return { sum, priced };
+}
+const money = (x) => `$${x < 100 ? x.toFixed(2) : Math.round(x)}`;
+
+function card(k, v, s) {
+  const d = document.createElement('div');
+  d.className = 'card';
+  d.innerHTML = '<div class="k"></div><div class="v"></div><div class="s"></div>';
+  d.querySelector('.k').textContent = k; d.querySelector('.v').textContent = v; d.querySelector('.s').textContent = s;
+  return d;
+}
+function current() {
+  const k = location.hash.slice(1);
+  return DATA.projects.find((p) => p.key === k) || DATA.projects[0];
+}
+function buildNav() {
+  $('nav').replaceChildren(...DATA.projects.map((p) => {
+    const a = document.createElement('a');
+    a.href = `#${p.key}`; a.textContent = p.name;
+    return a;
+  }));
+}
+function show() {
+  const P = current();
+  for (const a of $('nav').children) {
+    if (a.getAttribute('href') === `#${P.key}`) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+  document.title = `${P.name} · Parts · Gloam`;
+  $('eyebrow').textContent = `Gloam · ${P.name}`;
+  $('title').textContent = `${P.name}: parts`;
+  $('readme').href = P.readme;
+  const pick = P.pick_one ? ['Each section is a version of the light. Set how many of each you\'re building; the total counts the first until you do.'] : [];
+  const intro = P.bom ? P.bom.intro : [`${P.name}'s parts are listed in its README, under Parts. It's built on the V2 control board, whose carts are below.`];
+  $('intro').replaceChildren(...intro.concat(pick).map((h) => { const p = document.createElement('p'); p.className = 'lede'; p.innerHTML = h; return p; }));
+  const times = TIMES[P.key] || {};
+  const secs = $('sections');
+  secs.replaceChildren();
+  let total = 0, priced = 0, lines = 0, printed = 0;
+  (P.bom ? P.bom.sections : []).forEach((s, si) => {
+    const sec = document.createElement('section');
+    sec.className = 'ctl';
+    const h = document.createElement('div');
+    h.className = 'sec-h';
+    const h2 = document.createElement('h2');
+    h2.textContent = s.title;
+    h.append(h2);
+    const costs = s.blocks.filter((b) => b.table).map((b) => tableCost(b.table)).filter(Boolean);
+    const isPrinted = /^printed/i.test(s.title);
+    if (costs.length) {
+      const x = times[si] ?? (P.pick_one && si > 0 ? 0 : 1);
+      const lab = document.createElement('label');
+      lab.className = 'times';
+      lab.innerHTML = '<span>How many</span><input type="number" min="0" max="500" step="1">';
+      const inp = lab.querySelector('input');
+      inp.value = x;
+      inp.addEventListener('change', () => {
+        TIMES[P.key] = Object.assign(TIMES[P.key] || {}, { [si]: Math.max(0, parseFloat(inp.value) || 0) });
+        localStorage.setItem(KEY, JSON.stringify(TIMES));
+        show();
+      });
+      const sub = costs.reduce((a, c) => a + c.sum, 0);
+      const span = document.createElement('span');
+      span.className = 'pill';
+      span.textContent = `≈ ${money(sub * x)}`;
+      h.append(lab, span);
+      total += sub * x;
+      if (x > 0) priced += costs.reduce((a, c) => a + c.priced, 0);
+    }
+    sec.append(h);
+    for (const b of s.blocks) {
+      if (b.p) { const p = document.createElement('p'); p.className = 'note'; p.innerHTML = b.p; sec.append(p); continue; }
+      const t = b.table;
+      if (isPrinted || /^printed/i.test(t.head[0])) printed += t.rows.length; else lines += t.rows.length;
+      const wrap = document.createElement('div');
+      wrap.className = 'scroll';
+      const table = document.createElement('table');
+      const thead = document.createElement('thead'), tr = document.createElement('tr');
+      t.head.forEach((c, k) => { const th = document.createElement('th'); th.textContent = c; if (t.right[k]) th.className = 'r'; tr.append(th); });
+      thead.append(tr);
+      const tbody = document.createElement('tbody');
+      for (const r of t.rows) {
+        const row = document.createElement('tr');
+        r.forEach((c, k) => { const td = document.createElement('td'); td.innerHTML = c; if (t.right[k]) td.className = 'r'; row.append(td); });
+        tbody.append(row);
+      }
+      table.append(thead, tbody);
+      wrap.append(table);
+      sec.append(wrap);
+    }
+    secs.append(sec);
+  });
+  $('cards').replaceChildren(
+    card('To buy', `${lines}`, 'lines'),
+    card('Printed', `${printed}`, 'parts'),
+    card('Roughly', priced ? money(total) : '—', priced ? `the ${priced} priced lines, × how many of each section` : 'no prices listed'),
+  );
+  const carts = P.carts.slice();
+  if (P.board) carts.push(...DATA.board_carts);
+  $('cartBox').hidden = !carts.length;
+  $('carts').replaceChildren(...carts.map((c) => { const a = document.createElement('a'); a.href = c.href; a.download = ''; a.textContent = c.label; return a; }));
+  const p = document.createElement('p');
+  p.className = 'note';
+  if (P.board) {
+    p.innerHTML = `The V2 control board's own parts. Upload a file to <a href="https://www.digikey.com/BOM" target="_blank" rel="noopener">DigiKey's BOM Manager</a> or <a href="https://www.mouser.com/bom/" target="_blank" rel="noopener">Mouser's BOM tool</a> to make a cart. Which parts each build takes is in <a href="${DATA.board_readme}">the board's README</a>.`;
+    $('carts').append(p);
+  } else if (carts.length) {
+    p.innerHTML = 'Upload one to <a href="https://www.digikey.com/BOM" target="_blank" rel="noopener">DigiKey\'s BOM Manager</a> to make a cart with live prices and stock.';
+    $('carts').append(p);
+  }
+  $('source').textContent = P.bom ? `From ${P.source}, which the light's model writes. Prices are rough, in US dollars.` : '';
+  $('csv').disabled = !P.bom;
+}
+$('csv').addEventListener('click', () => {
+  const P = current();
+  if (!P.bom) return;
+  const q = (s) => `"${String(s).replace(/"/g, '""')}"`;
+  const out = [];
+  for (const s of P.bom.sections) for (const b of s.blocks) if (b.table) {
+    out.push([q('Section'), ...b.table.head.map(q)].join(','));
+    for (const r of b.table.rows) out.push([q(s.title), ...r.map((c) => q(text(c)))].join(','));
+    out.push('');
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([out.join('\n')], { type: 'text/csv' }));
+  a.download = `${P.key}-parts.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+window.addEventListener('hashchange', show);
+buildNav();
+show();
+</script>
+</body>
+</html>

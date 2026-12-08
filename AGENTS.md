@@ -36,7 +36,8 @@ hardware/solar-stake/   solar_stake.py, build_guide.py, solar planner (outdoors,
 hardware/workshop-light/ workshop_light.py, build_guide.py, run-time planner (PETG, a 3S 18650 pack, a button)
 hardware/hardscape-light/ hardscape_light.py, build_guide.py, wall planner (outdoors, ASA, strip under a wall cap)
 hardware/step-light/    step_light.py, build_guide.py, stair planner, board/ (its own tscircuit step board)
-firmware/               ESPHome packages/ and an example config per light
+hardware/system/        system.py (the system planner: the yard's supply, runs and mesh), parts.py (every light's parts)
+firmware/               ESPHome packages/, an example config per light, firmware_page.py (the firmware page)
 tools/                  thread-dataset.mjs, check_parity.py
 docs/ideas.md           light types and pages worth adding
 index.html              the hub: every project's pages in one window
@@ -91,6 +92,10 @@ Change a shared piece and rerun everything that uses it.
 - The step light's sweep is in four places: `stair_frame()`, `motion()` and their helpers in `step_light.py`, the
   viewer's and the planner's `stairFrame()` and `motion()`, and `firmware/packages/stairs.h`. The planner also re-does
   `chain_plan()` as `chainPlan()` (11.02 V at the last of five steps at the defaults). Change one, change all four.
+- `system/system_planner_template.html` re-does `system.py`'s `run_plan()` and `yard_plan()`. Its lights' draw is
+  the firmware's power caps (`max_watts`) plus the board: change a cap, change `LIGHTS` or `OWN` in `system.py`.
+- `system/parts.py` reads every project's `out/bom.md`, and `firmware/firmware_page.py` reads every YAML file in
+  `firmware/`: rerun them after regenerating a project's BOM or changing a firmware file, or the pages go stale.
 - `tools/check_parity.py` runs each of those copies against the Python over a spread of inputs (the firmware's lambda
   compiled with a C++ stand-in), from the generated pages in `out/`. Run it after changing any of them, or the Python
   they copy, and regenerate first: `.venv/bin/python tools/check_parity.py` from the root. It needs `node` and
@@ -119,6 +124,8 @@ BOMs, Gerbers. Edit the generator or its `*_template.html`, never the output, th
 | workshop-light | `workshop_light.py --quick` | `workshop_light.py` |
 | hardscape-light | `hardscape_light.py --quick` | `hardscape_light.py` |
 | step-light | `step_light.py --quick`; `npm run drc` in `board/` | `npm run build` in `board/`, then `step_light.py` |
+| system | `system.py --quick` | `system.py`, then `parts.py` (after every project's BOM) |
+| firmware | none | `python3 firmware_page.py` (from `firmware/`) |
 
 - Every model prints a `CHECK:` line to stderr for each fit problem; read them, don't rely on the exit code. The eave
   lights' and house numbers' `--quick` exit 1 on a problem; V2's `--quick` always exits 0; V1 has no `--quick` (any

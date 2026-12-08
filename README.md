@@ -30,7 +30,9 @@ number as a starting point and check it against your own parts.
 ## How it fits together
 
 - **Power.** Low-voltage 12 V DC from one outdoor supply, spliced with sealed tee pods. Each light's bridge rectifier
-  lets the run's wires go either way round. The mains side is the supply's job.
+  lets the run's wires go either way round. The mains side is the supply's job. The
+  [system planner](hardware/system/out/system_planner.html) works out the volts at each light, the supply and a fuse
+  for each run.
 - **Brain.** Each light has a Seeed XIAO ESP32-C6 running ESPHome.
 - **Network.** The lights form a Thread mesh, so a run can go far beyond Wi-Fi's reach. One border router bridges it
   to your network: a Gloam spotlight set up as one, or an Apple TV, HomePod mini, Nest hub or Home Assistant's ZBT-2
@@ -60,6 +62,7 @@ loads its models with `fetch`).
 
 | Project | Pages |
 | --- | --- |
+| The whole system | [system planner](hardware/system/out/system_planner.html) (the supply, the runs, the volts at each light, fuses and the Thread mesh), [firmware](firmware/out/firmware.html) (what each package does, and a builder for a light's file), [parts lists](hardware/system/out/parts.html) (every light's parts, with the DigiKey and Mouser upload files) |
 | Spotlight V1 | [3D model](hardware/spotlight-v1/out/spotlight_viewer.html), [pixel board guide](hardware/spotlight-v1/out/pixel_board_guide.html), ring board guides for the [RGBW](hardware/spotlight-v1/out/ring_board_guide_rgbw.html) and [WW](hardware/spotlight-v1/out/ring_board_guide_ww.html) rings, [schematic](hardware/spotlight-v1/pixel_schematic.html), signal paths [on the board](hardware/spotlight-v1/out/pixel_signal_paths.html) and [on the schematic](hardware/spotlight-v1/out/pixel_schematic_signals.html) |
 | Spotlight V2 | [3D model](hardware/spotlight-v2/out/spotlight_v2_viewer.html) |
 | V2 board | [3D board and build guide](hardware/board-v2/out/board_viewer.html), [schematic](hardware/board-v2/out/schematic.html), signal paths [on the board](hardware/board-v2/out/signal_flow.html) and [on the schematic](hardware/board-v2/out/schematic_signals.html) |
@@ -102,7 +105,7 @@ PETG) for outdoors. The grow shelf, the closet light and the parking guide are i
 ## Repository layout
 
 ```text
-firmware/            ESPHome packages and an example config per light; secrets.example.yaml
+firmware/            ESPHome packages and an example config per light; secrets.example.yaml; the firmware page
 hardware/
   common/            the print-file writer and base print settings
   spotlight-v1/      enclosure, perfboard guides, schematic, netlist, signal paths, BOM
@@ -117,6 +120,7 @@ hardware/
   workshop-light/    base, head, arms, lid, hook, run-time planner, build guide, BOM
   hardscape-light/   channel clips, lead clips, box and bridge, wall planner, build guide, BOM
   step-light/        riser light, sensor pod, drilling gauge, the step board (tscircuit), stair planner, build guide, BOM
+  system/            the system planner (the whole yard's run and mesh) and the parts lists for every light
 docs/ideas.md        light types and pages worth adding
 index.html           the hub: every page in one window
 tools/               thread-dataset.mjs: a new Thread network dataset for a Gloam border router;

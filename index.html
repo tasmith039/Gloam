@@ -119,6 +119,12 @@ iframe { flex: 1; width: 100%; border: 0; background: #fff; }
 // Every page, grouped by project. `path` is relative to this file. `file` is used instead when the hub is opened
 // from disk, for pages that load their data with fetch and so only work when served.
 const PROJECTS = [
+  { id: "system", name: "The whole system", about: "The yard's supply, runs and Thread mesh; the firmware for every light; and every light's parts.",
+    pages: [
+      { id: "planner", name: "System planner", kind: "tool", path: "hardware/system/out/system_planner.html" },
+      { id: "firmware", name: "Firmware", kind: "tool", path: "firmware/out/firmware.html" },
+      { id: "parts", name: "Parts lists", kind: "tool", path: "hardware/system/out/parts.html" },
+    ] },
   { id: "spotlight-v1", name: "Spotlight V1", about: "A compact one-tube garden spotlight on a tilting stake, with hand-wired perfboard electronics.",
     pages: [
       { id: "model", name: "3D model", kind: "model", path: "hardware/spotlight-v1/out/spotlight_viewer.html" },

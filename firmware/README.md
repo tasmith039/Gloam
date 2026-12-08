@@ -28,6 +28,7 @@ ZBT-2. With one of those, every light is Thread only.
 | `workshop-light.yaml` | The [portable workshop light](../hardware/workshop-light/README.md): a 3S pack, a button on D2 that works with no network, the strip on D3 through a boost module switched by D4, the pack on D0 and the heat sink's NTC on D1, asleep between uses. Take its numbers from the run-time planner. |
 | `hardscape-light.yaml` | The [hardscape light](../hardware/hardscape-light/README.md): two dimmable zones of strip under a wall's cap, on D3 and D8, with an evening schedule from sunset to a set time. Take its numbers from the wall planner, and set the latitude and longitude. |
 | `step-light.yaml` | The [step light](../hardware/step-light/README.md): a step board in each riser, chained from the top step down on D0, a PIR at the foot of the stair on D8 and one at the head on D9. Take its numbers from the stair planner, and set the latitude and longitude. |
+| `firmware_page.py` | Writes [`out/firmware.html`](out/firmware.html) from the files here: what each package does, which a light picks, and a builder that writes a light's file and its secret. Rerun it after changing a file. |
 | `secrets.example.yaml` | The secrets the files use. Copy it to `secrets.yaml` (git-ignored) and fill it in. |
 | `packages/base.yaml` | Shared: the XIAO, the API, OTA, the antenna switch, diagnostics. |
 | `packages/thread.yaml`, `border_router.yaml` | The two network setups. |

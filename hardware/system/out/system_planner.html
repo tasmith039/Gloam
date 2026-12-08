@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gloam · System Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root {
+  --bg: #f1eee8; --panel: #faf8f4; --fg: #1f1c18; --muted: #645d54; --line: #dcd6cc; --chip: #e8e3da;
+  --accent: #2f6b5a; --accent-ink: #fff; --ok: #2f7d4f; --warn: #b7791f; --bad: #b3261e; --feed: #2f6fb3;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #7fd0b4; --accent-ink: #06201a; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #7fd0b4; --accent-ink: #06201a; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font-body); }
+.wrap { display: grid; grid-template-columns: 360px minmax(0, 1fr); min-height: 100vh; }
+aside { background: var(--panel); border-right: 1px solid var(--line); padding: 24px 22px 40px; display: grid; gap: 18px; align-content: start; }
+main { padding: 26px 28px 60px; display: grid; gap: 22px; align-content: start; min-width: 0; }
+.eyebrow { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font: 600 28px/1.1 var(--font-display); letter-spacing: -0.01em; }
+h2 { margin: 0 0 10px; font: 600 16px/1.2 var(--font-display); }
+h3 { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { margin: 8px 0 0; color: var(--muted); }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
+legend { padding: 0; margin-bottom: 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+label.f { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 10px; align-items: center; font-size: 13px; }
+label.f.wide { grid-template-columns: 1fr; gap: 4px; }
+label.f small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+input, select { font: 400 13px var(--font-mono); padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 100%; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.runs { display: grid; gap: 6px; }
+.run { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; align-items: center; }
+.run select { grid-column: 1 / 4; }
+.runs .hd { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; font-size: 11px; color: var(--muted); }
+.run + .run { border-top: 1px dashed var(--line); padding-top: 6px; }
+button { font: 500 13px/1 var(--font-body); padding: 8px 11px; border-radius: 7px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); cursor: pointer; }
+button.x { padding: 6px 0; width: 28px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.card .k { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.card .v { font: 600 24px/1.15 var(--font-display); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.card .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+section.ctl { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 14px; min-width: 0; }
+.ctl-h { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.ctl-h h2 { margin: 0; }
+.pill { font: 500 12px/1 var(--font-mono); padding: 5px 8px; border-radius: 999px; background: var(--chip); color: var(--fg); }
+.pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+svg.strip { width: 100%; height: auto; display: block; }
+svg .axis { stroke: var(--line); }
+svg .chain { stroke: var(--fg); stroke-width: 2; }
+svg .run-b { stroke: var(--muted); stroke-dasharray: 3 3; }
+svg .lbl { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg .lbl.f { fill: var(--feed); }
+svg .volt { fill: none; stroke: var(--accent); stroke-width: 2; }
+svg .lim { stroke: var(--bad); stroke-dasharray: 5 4; }
+svg .feed { fill: var(--feed); }
+svg .feedline { stroke: var(--feed); stroke-width: 1.5; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { font: 500 11px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+td.n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.warns { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.warns li.bad::marker { color: var(--bad); } .warns li.warn::marker { color: var(--warn); } .warns li.ok::marker { color: var(--ok); }
+pre { margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--chip); font: 400 12.5px/1.5 var(--font-mono); overflow-x: auto; }
+.copy { float: right; margin: -4px 0 6px 8px; }
+.note { font-size: 12.5px; color: var(--muted); margin: 0; }
+.links a { color: var(--accent); }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); } main { padding: 20px 16px 50px; } }
+</style>
+<style>
+svg.chart { width: 100%; height: auto; display: block; }
+svg.chart .grid { stroke: var(--line); }
+svg.chart .ax { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg.chart .bar { fill: var(--accent); }
+svg.chart .need { stroke: var(--bad); stroke-dasharray: 5 4; }
+svg.chart .cell { stroke: var(--panel); stroke-width: 1; }
+svg.chart .mark { stroke: var(--feed); stroke-width: 1.5; }
+svg.chart .markl { fill: var(--feed); font: 400 11px var(--font-mono); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.scroll { overflow-x: auto; }
+.yaml-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+</style>
+<style>
+.runbox { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; gap: 8px; background: var(--bg); }
+.runbox .top { display: grid; grid-template-columns: minmax(0, 1fr) 110px 28px; gap: 6px; }
+.stops { display: grid; gap: 5px; }
+.stop { display: grid; grid-template-columns: 58px minmax(0, 1fr) 46px 28px; gap: 5px; align-items: center; }
+.stops .hd { display: grid; grid-template-columns: 58px minmax(0, 1fr) 46px 28px; gap: 5px; font-size: 11px; color: var(--muted); }
+.row-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+button.small { padding: 6px 9px; font-size: 12px; }
+svg.yard { width: 100%; height: auto; display: block; }
+svg.yard .cable { stroke: var(--fg); stroke-width: 2.5; fill: none; }
+svg.yard .supply { fill: var(--chip); stroke: var(--fg); stroke-width: 1.5; }
+svg.yard .lbl { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg.yard .name { fill: var(--fg); font: 600 12px var(--font-body); }
+svg.yard .ok { fill: var(--ok); } svg.yard .warn { fill: var(--warn); } svg.yard .bad { fill: var(--bad); } svg.yard .off { fill: var(--muted); }
+svg.yard .tee { fill: var(--panel); stroke: var(--fg); stroke-width: 1.5; }
+svg.yard .fuse { fill: var(--panel); stroke: var(--accent); stroke-width: 1.5; }
+svg.mesh { width: 100%; height: auto; display: block; }
+svg.mesh .link { stroke: var(--line); stroke-width: 1.5; }
+svg.mesh .link.s { stroke-dasharray: 3 3; }
+svg.mesh .br { fill: var(--accent); }
+svg.mesh .router { fill: var(--panel); stroke: var(--fg); stroke-width: 1.5; }
+svg.mesh .sleepy { fill: var(--panel); stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 2 2; }
+svg.mesh .lbl { fill: var(--muted); font: 400 10.5px var(--font-mono); }
+svg.mesh .name { fill: var(--fg); font: 600 12px var(--font-body); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.scroll { overflow-x: auto; }
+td.bad { color: var(--bad); } td.warn { color: var(--warn); }
+a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside>
+    <header>
+      <p class="eyebrow">Gloam · the whole yard</p>
+      <h1>System planner</h1>
+      <p class="lede">Lay out your 12 V supply, its runs of landscape cable and the lights on them, and the lights with supplies or batteries of their own. It works out the volts at every light, the power, the supply, a fuse for each run, the tee pods, and how the lights make a Thread mesh. It updates as you type.</p>
+    </header>
+
+    <fieldset>
+      <legend>The supply</legend>
+      <label class="f wide"><span>12 V supply<small>outdoor rated, DC</small></span><select id="supply"></select></label>
+      <label class="f wide"><span>Border router<small>joins the mesh to your network</small></span><select id="border"></select></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The runs</legend>
+      <p class="note">Each run starts at the supply. Its stops go in order along it: the metres from the stop before (or the supply), the light and how many. A step light counts its steps.</p>
+      <div id="runs" style="display:grid;gap:10px"></div>
+      <div class="row-btns"><button id="addRun" type="button" class="small">Add a run</button></div>
+    </fieldset>
+
+    <fieldset id="ownSet">
+      <legend>On supplies of their own</legend>
+    </fieldset>
+
+    <fieldset id="sleepySet">
+      <legend>On batteries</legend>
+    </fieldset>
+    <div style="display:flex;gap:8px"><button id="reset" type="button">Reset</button></div>
+  </aside>
+
+  <main>
+    <div class="cards" id="cards"></div>
+
+    <section class="ctl">
+      <div class="ctl-h"><h2>The yard's run</h2><span class="pill" id="runPill"></span></div>
+      <svg class="yard" id="yard" viewBox="0 0 900 200" role="img" aria-label="The supply, its runs and the lights on them"></svg>
+      <div class="legend"><span><i style="background:var(--ok)"></i>within 10 % of 12 V</span><span><i style="background:var(--warn)"></i>more than 10 % lost</span><span><i style="background:var(--bad)"></i>under 9 V</span><span><i style="background:var(--muted)"></i>no lights</span></div>
+      <p class="note">Each dot is a stop, drawn at its distance along the run, with the volts there when every light is full on. The box at each run's start is its fuse at the supply.</p>
+    </section>
+
+    <section class="ctl">
+      <h2>Each run</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Run</th><th>Cable</th><th class="n">Length</th><th class="n">Lights</th><th class="n">Full on</th><th class="n">At its end</th><th class="n">Lost</th><th class="n">Fuse</th></tr></thead>
+        <tbody id="runTable"></tbody>
+      </table></div>
+      <div class="scroll"><table>
+        <thead><tr><th>Stop</th><th>Light</th><th class="n">From the supply</th><th class="n">Draws</th><th class="n">Volts</th></tr></thead>
+        <tbody id="stopTable"></tbody>
+      </table></div>
+    </section>
+
+    <section class="ctl">
+      <div class="ctl-h"><h2>The Thread mesh</h2><span class="pill" id="meshPill"></span></div>
+      <svg class="mesh" id="mesh" viewBox="0 0 900 300" role="img" aria-label="The border router, the routers and the sleepy lights"></svg>
+      <div class="legend"><span><i style="background:var(--accent)"></i>the border router</span><span><i style="background:var(--panel);border:1.5px solid var(--fg)"></i>a router: mains powered, it relays</span><span><i style="background:var(--panel);border:1.5px dashed var(--muted)"></i>sleepy: on a battery, it only talks through a router</span></div>
+      <p class="note">Every light with a control board and a supply is a Thread router: it relays for the lights round it, so the mesh grows with the yard. Battery lights sleep, and wake to talk through whichever router is nearest. The lines show who's in the mesh, not who hears whom: that's down to the walls and the distance.</p>
+    </section>
+
+    <section class="ctl">
+      <h2>Checks</h2>
+      <ul class="warns" id="warns"></ul>
+    </section>
+
+    <section class="ctl">
+      <h2>What the run takes</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Part</th><th class="n">How many</th><th>Notes</th></tr></thead>
+        <tbody id="buyTable"></tbody>
+      </table></div>
+    </section>
+
+    <section class="ctl">
+      <h2>The lights' draw</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Light</th><th class="n">Draws</th><th>Where the figure comes from</th></tr></thead>
+        <tbody id="catTable"></tbody>
+      </table></div>
+    </section>
+
+    <section class="ctl">
+      <h2>How it works it out</h2>
+      <ul class="warns">
+        <li>Each light draws its most: the firmware's power cap plus its control board, about 1 W. A light draws that at 12 V, so its current is its watts ÷ 12. That's a little low at the far end of a long run, where the volts are lower and a regulator draws more, so leave some margin.</li>
+        <li>Each length of cable carries the current of every light past it, there and back, and loses that × its two cores' resistance. The volts at a stop are 12 V less all the losses before it.</li>
+        <li>Landscape lighting's rule of thumb: lose no more than 10 % on a run. Under about 9 V the bullets dim and a board's regulator may drop out.</li>
+        <li>Each run's limit is the usual one for its cable: 150 W on 16 AWG, 200 W on 14, 250 W on 12 and 300 W on 10. Its fuse is the next blade fuse size at least 25 % over its current, and no bigger than the cable can take.</li>
+        <li>The supply should run at 80 % of its rating or less. The lights on supplies of their own are only in the mesh and the totals.</li>
+        <li>A tee pod for each light that branches off a run, except the last on each run, which is at its end.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script>
+const PLAN = {"supply_v":12.0,"board_w":1.0,"awg":{"16":{"ohm":0.0132,"max_w":150.0,"label":"16/2 landscape cable"},"14":{"ohm":0.0083,"max_w":200.0,"label":"14/2 landscape cable"},"12":{"ohm":0.0052,"max_w":250.0,"label":"12/2 landscape cable"},"10":{"ohm":0.0033,"max_w":300.0,"label":"10/2 landscape cable"}},"supplies":[{"name":"Mean Well LPV-35-12","w":36.0},{"name":"Mean Well LPV-60-12","w":60.0},{"name":"Mean Well LPV-100-12","w":102.0},{"name":"Mean Well LPV-150-12","w":120.0},{"name":"Mean Well HLG-185H-12","w":156.0},{"name":"Mean Well HLG-240H-12","w":192.0}],"fuses":[1.0,2.0,3.0,4.0,5.0,7.5,10.0,15.0,20.0,25.0,30.0],"fuse_margin":1.25,"load_max":0.8,"drop_warn":0.1,"v_min":9.0,"max_routers":32,"lights":{"v1_pixel":{"name":"Spotlight V1, pixels","project":"spotlight-v1","unit":"light","each_w":3.0,"fixed_w":0.0,"routers_each":1,"routers_fixed":0,"spot":true,"why":"five bullets capped at 2 W (pixel.yaml), and the board"},"v1_rgbw":{"name":"Spotlight V1, RGBW ring","project":"spotlight-v1","unit":"light","each_w":3.0,"fixed_w":0.0,"routers_each":1,"routers_fixed":0,"spot":true,"why":"the ring capped at 2 W (rgbw.yaml), and the board"},"v1_ww":{"name":"Spotlight V1, warm-white ring","project":"spotlight-v1","unit":"light","each_w":3.0,"fixed_w":0.0,"routers_each":1,"routers_fixed":0,"spot":true,"why":"a ring set to 2 W (ww.yaml), and the board"},"v1_mr16":{"name":"Spotlight V1, MR16 bulb","project":"spotlight-v1","unit":"light","each_w":5.0,"fixed_w":0.0,"routers_each":0,"routers_fixed":0,"spot":false,"why":"a 5 W bulb, on whenever the run is; no board, so not on the mesh"},"v2_bullets":{"name":"Spotlight V2, bullets","project":"spotlight-v2","unit":"light","each_w":3.0,"fixed_w":0.0,"routers_each":1,"routers_fixed":0,"spot":true,"why":"seven bullets capped at 2 W (spotlight-v2-bullets.yaml), and the board"},"v2_rings":{"name":"Spotlight V2, rings","project":"spotlight-v2","unit":"light","each_w":7.0,"fixed_w":0.0,"routers_each":1,"routers_fixed":0,"spot":true,"why":"five rings capped at 1.2 A at 5 V (the board's README), and the board"},"step":{"name":"Step light","project":"step-light","unit":"step","each_w":0.708,"fixed_w":1.0,"routers_each":0,"routers_fixed":1,"spot":false,"why":"each step board full on, and the V2 board in the box"}},"own":{"eave":{"name":"Eave lights","project":"eave-lights","w":81.0,"why":"81 bullets capped at 80 W on an LPV-100-12 (eave-lights.yaml)"},"numbers":{"name":"Lit house numbers","project":"house-numbers","w":28.0,"why":"capped at 27 W on an LPV-35-12 (house-numbers.yaml)"},"hardscape":{"name":"Hardscape light","project":"hardscape-light","w":33.5,"why":"two zones of strip at full on an LPV-60-12 (its wall planner)"},"grow":{"name":"Grow light shelf","project":"grow-shelf","w":0.0,"indoors":true,"why":"indoors, on its own supply"},"parking":{"name":"Garage parking guide","project":"parking-guide","w":0.0,"indoors":true,"why":"in the garage, on a 12 V plug-in supply"}},"sleepy":{"stake":{"name":"Solar path stake","project":"solar-stake","why":"a panel and one 18650"},"closet":{"name":"Closet light","project":"closet-light","why":"one 18650, indoors"},"workshop":{"name":"Portable workshop light","project":"workshop-light","why":"a 3S pack; it travels"}},"border":{"spotlight":"A spotlight on the run (spotlight-border-router.yaml)","ha":"Home Assistant's own (a ZBT-2 or another Thread radio)"},"yard":{"supply":1,"border":"spotlight","runs":[{"name":"Front beds","awg":"14","stops":[{"m":6.0,"light":"v1_pixel","n":1},{"m":4.0,"light":"v2_bullets","n":2},{"m":7.0,"light":"v2_bullets","n":1},{"m":5.0,"light":"v1_mr16","n":2}]},{"name":"Deck and back","awg":"16","stops":[{"m":12.0,"light":"step","n":5},{"m":9.0,"light":"v1_ww","n":2},{"m":14.0,"light":"v2_rings","n":1}]}],"own":{"eave":1,"numbers":1,"hardscape":0,"grow":1,"parking":1},"sleepy":{"stake":4,"closet":1,"workshop":1}}};
+const NS = 'http://www.w3.org/2000/svg';
+const $ = (id) => document.getElementById(id);
+const KEY = 'system-planner-v1';
+const DEF = PLAN.yard;
+let S;
+try { S = Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = structuredClone(DEF); }
+
+// ---------- the sums: the same as system.py's run_plan() and yard_plan() ----------
+function stopW(stop) {
+  const L = PLAN.lights[stop.light];
+  const n = Math.max(0, Math.trunc(stop.n));
+  return n * L.each_w + (n > 0 ? L.fixed_w : 0);
+}
+function stopRouters(stop) {
+  const L = PLAN.lights[stop.light];
+  const n = Math.max(0, Math.trunc(stop.n));
+  return n * L.routers_each + (n > 0 ? L.routers_fixed : 0);
+}
+function stopTees(stop) {
+  const L = PLAN.lights[stop.light];
+  const n = Math.max(0, Math.trunc(stop.n));
+  return L.unit === 'step' ? (n > 0 ? 1 : 0) : n;
+}
+function pickFuse(amps) {
+  for (const f of PLAN.fuses) if (f >= amps * PLAN.fuse_margin) return f;
+  return null;
+}
+function runPlan(run) {
+  const cable = PLAN.awg[run.awg];
+  const ws = run.stops.map(stopW);
+  const amps = ws.map((w) => w / PLAN.supply_v);
+  let v = PLAN.supply_v, length = 0;
+  const stops = [];
+  run.stops.forEach((s, i) => {
+    let segA = 0;
+    for (let k = i; k < amps.length; k++) segA += amps[k];
+    v -= 2 * cable.ohm * s.m * segA;
+    length += s.m;
+    stops.push({ w: ws[i], a: amps[i], v, drop: (PLAN.supply_v - v) / PLAN.supply_v, at_m: length });
+  });
+  let watts = 0;
+  for (const w of ws) watts += w;
+  const totalA = watts / PLAN.supply_v;
+  const vMin = stops.length ? stops[stops.length - 1].v : PLAN.supply_v;
+  const fuse = pickFuse(totalA);
+  let tees = 0, routers = 0;
+  for (const s of run.stops) { tees += stopTees(s); routers += stopRouters(s); }
+  return {
+    stops, watts, amps: totalA, length, v_min: vMin,
+    drop: (PLAN.supply_v - vMin) / PLAN.supply_v, drop_ok: (PLAN.supply_v - vMin) / PLAN.supply_v <= PLAN.drop_warn,
+    v_ok: vMin >= PLAN.v_min, wire_ok: watts <= cable.max_w, fuse,
+    fuse_ok: fuse !== null && fuse * PLAN.supply_v <= cable.max_w * PLAN.fuse_margin,
+    tees: Math.max(0, tees - 1), routers,
+  };
+}
+function yardPlan(yard) {
+  const runs = yard.runs.map(runPlan);
+  let runW = 0;
+  for (const r of runs) runW += r.watts;
+  const sup = PLAN.supplies[yard.supply];
+  const load = runW / sup.w;
+  let suggest = null;
+  for (let i = 0; i < PLAN.supplies.length; i++) if (runW <= PLAN.supplies[i].w * PLAN.load_max) { suggest = i; break; }
+  let ownW = 0, ownN = 0, sleepy = 0, runRouters = 0, spots = 0, tees = 0;
+  for (const [k, n] of Object.entries(yard.own)) { ownW += PLAN.own[k].w * n; ownN += n; }
+  for (const n of Object.values(yard.sleepy)) sleepy += n;
+  for (const r of runs) { runRouters += r.routers; tees += r.tees; }
+  for (const r of yard.runs) for (const s of r.stops) if (PLAN.lights[s.light].spot) spots += s.n;
+  const routers = runRouters + ownN;
+  const borderOk = yard.border === 'ha' || spots > 0;
+  const cable = {};
+  yard.runs.forEach((r, i) => { cable[r.awg] = (cable[r.awg] || 0) + runs[i].length; });
+  return {
+    runs, run_w: runW, supply: sup.name, supply_w: sup.w, load, supply_ok: load <= PLAN.load_max, suggest,
+    own_w: ownW, all_w: runW + ownW, routers, run_routers: runRouters, sleepy, routers_ok: routers <= PLAN.max_routers,
+    border_ok: borderOk, parents_ok: sleepy === 0 || routers > 0 || yard.border === 'ha', tees, cable,
+    ok: runs.every((p) => p.v_ok && p.wire_ok && p.fuse_ok) && load <= PLAN.load_max && borderOk,
+  };
+}
+
+// ---------- the form ----------
+function opt(sel, value, label) { sel.add(new Option(label, value)); }
+PLAN.supplies.forEach((s, i) => opt($('supply'), i, `${s.name}, ${s.w} W`));
+for (const [k, v] of Object.entries(PLAN.border)) opt($('border'), k, v);
+$('supply').addEventListener('input', () => { S.supply = parseInt($('supply').value, 10); update(); });
+$('border').addEventListener('input', () => { S.border = $('border').value; update(); });
+
+function numField(parent, label, small, get, set, max) {
+  const l = document.createElement('label');
+  l.className = 'f';
+  l.innerHTML = '<span></span><input type="number" step="1" min="0">';
+  l.querySelector('span').textContent = label;
+  if (small) { const sm = document.createElement('small'); sm.textContent = small; l.querySelector('span').append(sm); }
+  const inp = l.querySelector('input');
+  inp.max = max; inp.value = get();
+  inp.addEventListener('input', () => { set(Math.max(0, parseInt(inp.value, 10) || 0)); update(); });
+  parent.append(l);
+}
+function buildSide() {
+  const own = $('ownSet'), sl = $('sleepySet');
+  own.querySelectorAll('label').forEach((e) => e.remove());
+  sl.querySelectorAll('label').forEach((e) => e.remove());
+  for (const [k, o] of Object.entries(PLAN.own)) numField(own, o.name, o.why, () => S.own[k] ?? 0, (v) => { S.own[k] = v; }, 20);
+  for (const [k, o] of Object.entries(PLAN.sleepy)) numField(sl, o.name, o.why, () => S.sleepy[k] ?? 0, (v) => { S.sleepy[k] = v; }, 50);
+}
+function buildRuns() {
+  const box = $('runs');
+  box.replaceChildren();
+  S.runs.forEach((run, ri) => {
+    const d = document.createElement('div');
+    d.className = 'runbox';
+    const top = document.createElement('div');
+    top.className = 'top';
+    const name = document.createElement('input');
+    name.value = run.name; name.setAttribute('aria-label', 'The run\'s name');
+    name.addEventListener('input', () => { run.name = name.value; update(); });
+    const awg = document.createElement('select');
+    awg.setAttribute('aria-label', 'The run\'s cable');
+    for (const a of Object.keys(PLAN.awg)) opt(awg, a, `${a} AWG`);
+    awg.value = run.awg;
+    awg.addEventListener('input', () => { run.awg = awg.value; update(); });
+    const x = document.createElement('button');
+    x.type = 'button'; x.className = 'x'; x.textContent = '×'; x.title = 'Remove this run';
+    x.disabled = S.runs.length <= 1;
+    x.addEventListener('click', () => { S.runs.splice(ri, 1); buildRuns(); update(); });
+    top.append(name, awg, x);
+    const stops = document.createElement('div');
+    stops.className = 'stops';
+    stops.innerHTML = '<div class="hd"><span>m</span><span>Light</span><span>How many</span><span></span></div>';
+    run.stops.forEach((s, si) => {
+      const row = document.createElement('div');
+      row.className = 'stop';
+      const m = document.createElement('input');
+      m.type = 'number'; m.step = '0.5'; m.min = '0'; m.max = '200'; m.value = s.m; m.setAttribute('aria-label', 'Metres from the stop before');
+      m.addEventListener('input', () => { s.m = Math.max(0, parseFloat(m.value) || 0); update(); });
+      const li = document.createElement('select');
+      li.setAttribute('aria-label', 'The light');
+      for (const [k, L] of Object.entries(PLAN.lights)) opt(li, k, L.name.replace('Spotlight ', ''));
+      li.value = s.light;
+      li.addEventListener('input', () => { s.light = li.value; update(); });
+      const n = document.createElement('input');
+      n.type = 'number'; n.step = '1'; n.min = '0'; n.max = '40'; n.value = s.n; n.setAttribute('aria-label', 'How many');
+      n.addEventListener('input', () => { s.n = Math.max(0, parseInt(n.value, 10) || 0); update(); });
+      const rx = document.createElement('button');
+      rx.type = 'button'; rx.className = 'x'; rx.textContent = '×'; rx.title = 'Remove this stop';
+      rx.disabled = run.stops.length <= 1;
+      rx.addEventListener('click', () => { run.stops.splice(si, 1); buildRuns(); update(); });
+      row.append(m, li, n, rx);
+      stops.append(row);
+    });
+    const add = document.createElement('button');
+    add.type = 'button'; add.className = 'small'; add.textContent = 'Add a stop';
+    add.addEventListener('click', () => { run.stops.push({ m: 5, light: 'v2_bullets', n: 1 }); buildRuns(); update(); });
+    d.append(top, stops, add);
+    box.append(d);
+  });
+}
+$('addRun').addEventListener('click', () => {
+  S.runs.push({ name: `Run ${S.runs.length + 1}`, awg: '14', stops: [{ m: 10, light: 'v2_bullets', n: 1 }] });
+  buildRuns(); update();
+});
+$('reset').addEventListener('click', () => { S = structuredClone(DEF); fill(); update(); });
+function fill() { $('supply').value = S.supply; $('border').value = S.border; buildRuns(); buildSide(); }
+
+// ---------- drawing ----------
+function el(tag, attrs, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text != null) e.textContent = text;
+  return e;
+}
+function card(k, v, s) {
+  const d = document.createElement('div');
+  d.className = 'card';
+  d.innerHTML = '<div class="k"></div><div class="v"></div><div class="s"></div>';
+  d.querySelector('.k').textContent = k; d.querySelector('.v').textContent = v; d.querySelector('.s').textContent = s;
+  return d;
+}
+function vClass(st, n) {
+  if (!n) return 'off';
+  if (st.v < PLAN.v_min) return 'bad';
+  return st.drop > PLAN.drop_warn ? 'warn' : 'ok';
+}
+function short(L, n) {
+  const nm = L.name.replace('Spotlight ', '').replace(', ', ' ');
+  return L.unit === 'step' ? `${nm}, ${n} steps` : `${n} × ${nm}`;
+}
+function drawYard(p) {
+  const svg = $('yard');
+  svg.replaceChildren();
+  const lane = 104, top = 30, W = 900, x0 = 150, x1 = W - 40;
+  const H = top + S.runs.length * lane + 10;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const maxLen = Math.max(10, ...p.runs.map((r) => r.length));
+  const X = (m) => x0 + 30 + (x1 - x0 - 30) * m / maxLen;
+  svg.append(el('rect', { x: 14, y: top, width: 96, height: S.runs.length * lane - 24, rx: 8, class: 'supply' }));
+  svg.append(el('text', { x: 62, y: top + 20, 'text-anchor': 'middle', class: 'name' }, '12 V'));
+  svg.append(el('text', { x: 62, y: top + 36, 'text-anchor': 'middle', class: 'lbl' }, p.supply.replace('Mean Well ', '')));
+  svg.append(el('text', { x: 62, y: top + 52, 'text-anchor': 'middle', class: 'lbl' }, `${Math.round(p.load * 100)} % loaded`));
+  S.runs.forEach((run, ri) => {
+    const rp = p.runs[ri];
+    const y = top + ri * lane + 34;
+    svg.append(el('path', { d: `M110 ${y} H${X(rp.length)}`, class: 'cable' }));
+    svg.append(el('rect', { x: 122, y: y - 9, width: 34, height: 18, rx: 4, class: 'fuse' }));
+    svg.append(el('text', { x: 139, y: y + 4, 'text-anchor': 'middle', class: 'lbl' }, rp.fuse ? `${rp.fuse} A` : '—'));
+    svg.append(el('text', { x: 122, y: y - 18, class: 'name' }, `${run.name} · ${run.awg} AWG · ${rp.length.toFixed(0)} m`));
+    run.stops.forEach((s, si) => {
+      const st = rp.stops[si];
+      const x = X(st.at_m);
+      if (si < run.stops.length - 1) svg.append(el('rect', { x: x - 6, y: y - 6, width: 12, height: 12, rx: 3, class: 'tee' }));
+      svg.append(el('circle', { cx: x, cy: y, r: 6.5, class: vClass(st, s.n) }));
+      const dy = si % 2 ? 14 : 0;                  // stagger the labels, so near stops don't overlap
+      svg.append(el('text', { x, y: y + 22 + dy, 'text-anchor': 'middle', class: 'lbl' }, `${st.v.toFixed(2)} V`));
+      svg.append(el('text', { x, y: y + 36 + dy, 'text-anchor': 'middle', class: 'lbl' }, short(PLAN.lights[s.light], s.n)));
+    });
+  });
+}
+function drawMesh(p) {
+  const svg = $('mesh');
+  svg.replaceChildren();
+  const W = 900, H = 300, cx = W / 2, cy = 150;
+  const nodes = [];
+  S.runs.forEach((run) => run.stops.forEach((s) => {
+    const L = PLAN.lights[s.light];
+    if (L.unit === 'step') { if (s.n > 0) nodes.push({ kind: 'router', name: 'Step light' }); }
+    else if (L.routers_each) for (let i = 0; i < s.n; i++) nodes.push({ kind: 'router', name: L.name.replace('Spotlight ', '') });
+  }));
+  for (const [k, n] of Object.entries(S.own)) for (let i = 0; i < n; i++) nodes.push({ kind: 'router', name: PLAN.own[k].name });
+  for (const [k, n] of Object.entries(S.sleepy)) for (let i = 0; i < n; i++) nodes.push({ kind: 'sleepy', name: PLAN.sleepy[k].name });
+  let br = null;
+  if (S.border === 'spotlight') {
+    const i = nodes.findIndex((d) => d.kind === 'router' && /^V[12],/.test(d.name));
+    if (i >= 0) br = nodes.splice(i, 1)[0];
+  } else br = { name: 'Home Assistant' };
+  const routers = nodes.filter((d) => d.kind === 'router'), sleepy = nodes.filter((d) => d.kind === 'sleepy');
+  const R1 = 92, R2 = 132;
+  const pos = (i, n, r, off) => { const a = -Math.PI / 2 + (i + off) / Math.max(1, n) * 2 * Math.PI; return [cx + r * 2.6 * Math.cos(a), cy + r * Math.sin(a)]; };
+  const rp = routers.map((d, i) => pos(i, routers.length, R1, 0));
+  const sp = sleepy.map((d, i) => pos(i, sleepy.length, R2, 0.5));
+  rp.forEach(([x, y]) => svg.append(el('line', { x1: cx, y1: cy, x2: x, y2: y, class: 'link' })));
+  sp.forEach(([x, y]) => {
+    let best = [cx, cy], bd = Infinity;
+    for (const q of rp) { const d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; best = q; } }
+    if (!br && !rp.length) return;
+    svg.append(el('line', { x1: best[0], y1: best[1], x2: x, y2: y, class: 'link s' }));
+  });
+  routers.forEach((d, i) => {
+    const [x, y] = rp[i];
+    svg.append(el('circle', { cx: x, cy: y, r: 7, class: 'router' }));
+    if (routers.length <= 18) svg.append(el('text', { x, y: y + (y < cy ? -11 : 19), 'text-anchor': 'middle', class: 'lbl' }, d.name));
+  });
+  sleepy.forEach((d, i) => {
+    const [x, y] = sp[i];
+    svg.append(el('circle', { cx: x, cy: y, r: 5.5, class: 'sleepy' }));
+    if (sleepy.length <= 10) svg.append(el('text', { x, y: y + (y < cy ? -10 : 17), 'text-anchor': 'middle', class: 'lbl' }, d.name));
+  });
+  if (br) {
+    svg.append(el('circle', { cx, cy, r: 14, class: 'br' }));
+    svg.append(el('text', { x: cx, y: cy + 32, 'text-anchor': 'middle', class: 'name' }, br.name));
+    svg.append(el('text', { x: cx, y: cy + 46, 'text-anchor': 'middle', class: 'lbl' }, 'the border router'));
+  } else {
+    svg.append(el('text', { x: cx, y: cy, 'text-anchor': 'middle', class: 'name' }, 'No border router'));
+  }
+}
+
+function row(cells, classes = []) {
+  const tr = document.createElement('tr');
+  cells.forEach((t, k) => { const td = document.createElement('td'); if (k) td.className = 'n'; if (classes[k]) td.classList.add(classes[k]); td.textContent = t; tr.append(td); });
+  return tr;
+}
+function update() {
+  localStorage.setItem(KEY, JSON.stringify(S));
+  const p = yardPlan(S);
+  const lights = S.runs.reduce((a, r) => a + r.stops.reduce((b, s) => b + (PLAN.lights[s.light].unit === 'step' ? (s.n > 0 ? 1 : 0) : s.n), 0), 0);
+  const vMin = Math.min(...p.runs.map((r) => r.v_min));
+  $('cards').replaceChildren(
+    card('On the run, full on', `${p.run_w.toFixed(0)} W`, `${lights} lights on ${S.runs.length} run${S.runs.length > 1 ? 's' : ''}`),
+    card('The supply', `${Math.round(p.load * 100)} %`, `of a ${p.supply.replace('Mean Well ', '')}'s ${p.supply_w} W`),
+    card('Lowest volts', `${vMin.toFixed(2)} V`, `${(100 * (PLAN.supply_v - vMin) / PLAN.supply_v).toFixed(1)} % lost on the worst run`),
+    card('Everything', `${p.all_w.toFixed(0)} W`, `with ${p.own_w.toFixed(0)} W on their own supplies`),
+    card('Thread routers', `${p.routers}`, `${p.sleepy} sleepy on batteries`),
+    card('Tee pods', `${p.tees}`, 'where lights branch off'),
+  );
+  $('runPill').textContent = p.ok ? 'Every light gets its volts' : 'Something needs changing';
+  $('runPill').className = `pill ${p.ok ? (p.runs.every((r) => r.drop_ok) ? 'ok' : 'warn') : 'bad'}`;
+  drawYard(p);
+  $('runTable').replaceChildren(...S.runs.map((r, i) => {
+    const rp = p.runs[i];
+    const n = r.stops.reduce((b, s) => b + (PLAN.lights[s.light].unit === 'step' ? (s.n > 0 ? 1 : 0) : s.n), 0);
+    const tr = row([r.name, `${r.awg} AWG`, `${rp.length.toFixed(1)} m`, `${n}`, `${rp.watts.toFixed(1)} W, ${rp.amps.toFixed(2)} A`,
+      `${rp.v_min.toFixed(2)} V`, `${(rp.drop * 100).toFixed(1)} %`, rp.fuse ? `${rp.fuse} A` : 'none fits'],
+    ['', '', '', '', rp.wire_ok ? '' : 'bad', rp.v_ok ? '' : 'bad', rp.drop_ok ? '' : 'warn', rp.fuse_ok ? '' : 'bad']);
+    tr.children[1].className = '';
+    return tr;
+  }));
+  const stopRows = [];
+  S.runs.forEach((r, i) => r.stops.forEach((s, si) => {
+    const st = p.runs[i].stops[si];
+    const tr = row([`${r.name}, ${si + 1}`, short(PLAN.lights[s.light], s.n), `${st.at_m.toFixed(1)} m`, `${st.w.toFixed(1)} W`, `${st.v.toFixed(2)} V`],
+      ['', '', '', '', vClass(st, s.n) === 'ok' || vClass(st, s.n) === 'off' ? '' : vClass(st, s.n)]);
+    tr.children[1].className = '';
+    stopRows.push(tr);
+  }));
+  $('stopTable').replaceChildren(...stopRows);
+  drawMesh(p);
+  $('meshPill').textContent = `${p.routers} router${p.routers === 1 ? '' : 's'} · ${p.sleepy} sleepy`;
+  $('meshPill').className = `pill ${p.border_ok && p.parents_ok ? 'ok' : 'bad'}`;
+
+  const warns = [];
+  S.runs.forEach((r, i) => {
+    const rp = p.runs[i], cable = PLAN.awg[r.awg];
+    if (!rp.v_ok) warns.push(['bad', `${r.name}: ${rp.v_min.toFixed(2)} V at its far end, under ${PLAN.v_min} V. Use heavier cable, split it into two runs, or move the supply nearer.`]);
+    else if (!rp.drop_ok) warns.push(['warn', `${r.name}: ${(rp.drop * 100).toFixed(1)} % lost by its far end, over 10 %. Its last lights will be dimmer; heavier cable or a shorter run fixes it.`]);
+    if (!rp.wire_ok) warns.push(['bad', `${r.name}: ${rp.watts.toFixed(0)} W is over the ${cable.max_w} W a run of ${r.awg} AWG should carry. Use heavier cable or split it.`]);
+    if (!rp.fuse_ok) warns.push(['bad', `${r.name}: no blade fuse is both 25 % over its ${rp.amps.toFixed(1)} A and within what ${r.awg} AWG takes. Split the run.`]);
+  });
+  if (!p.supply_ok) warns.push(['bad', `The runs draw ${p.run_w.toFixed(0)} W, ${Math.round(p.load * 100)} % of the ${p.supply}'s ${p.supply_w} W. ${p.suggest !== null ? `A ${PLAN.supplies[p.suggest].name} (${PLAN.supplies[p.suggest].w} W) has room.` : 'Split the yard over two supplies.'}`]);
+  else if (p.suggest !== null && p.suggest < S.supply) warns.push(['ok', `A ${PLAN.supplies[p.suggest].name} (${PLAN.supplies[p.suggest].w} W) would do: the runs need ${p.run_w.toFixed(0)} W.`]);
+  if (!p.border_ok) warns.push(['bad', 'A spotlight is to be the border router, but there isn\'t one on the runs. Add one, or use Home Assistant\'s own border router.']);
+  if (!p.parents_ok) warns.push(['bad', 'The battery lights need a router, or the border router, in reach. With no lights on the mains, use Home Assistant\'s own border router near them.']);
+  if (!p.routers_ok) warns.push(['warn', `${p.routers} routers: Thread keeps ${PLAN.max_routers} at once, and the rest wait as end devices until one's needed. That's fine; it just won't be ${p.routers} relays.`]);
+  if (S.border === 'spotlight') warns.push(['ok', 'The border router spotlight needs Wi-Fi as well as Thread: put it where your Wi-Fi reaches, the nearest light to the house.']);
+  if (!warns.some(([c]) => c !== 'ok')) warns.unshift(['ok', 'Every light gets its volts, each run has a fuse that fits, and the supply has room.']);
+  $('warns').replaceChildren(...warns.map(([c, t]) => { const li = document.createElement('li'); li.className = c; li.textContent = t; return li; }));
+
+  const buy = [[`${p.supply}`, '1', `12 V DC, ${p.supply_w} W, outdoor (IP67); loaded to ${Math.round(p.load * 100)} %`]];
+  for (const [a, m] of Object.entries(p.cable)) buy.push([PLAN.awg[a].label, `${Math.ceil(m * 1.1)} m`, `${m.toFixed(1)} m along the runs, and 10 % for the drops to each light`]);
+  S.runs.forEach((r, i) => buy.push([`Inline blade fuse, ${p.runs[i].fuse ?? '?'} A`, '1', `${r.name}, in a weatherproof holder at the supply`]));
+  buy.push(['Tee pod (Spotlight V1)', `${p.tees}`, 'six 1/4 in NPT glands and two WAGO 221-413s each']);
+  $('buyTable').replaceChildren(...buy.map((b) => { const tr = row(b); tr.children[2].className = ''; return tr; }));
+  const cat = Object.values(PLAN.lights).map((L) => [L.name, L.unit === 'step' ? `${L.each_w.toFixed(2)} W a step, ${L.fixed_w} W more` : `${L.each_w.toFixed(1)} W`, L.why])
+    .concat(Object.values(PLAN.own).filter((o) => o.w > 0).map((o) => [o.name, `${o.w.toFixed(1)} W`, `${o.why}; own supply`]));
+  $('catTable').replaceChildren(...cat.map((c) => { const tr = row(c); tr.children[2].className = ''; return tr; }));
+}
+fill();
+update();
+</script>
+</body>
+</html>

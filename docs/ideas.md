@@ -32,10 +32,13 @@ the [portable workshop light](../hardware/workshop-light/README.md), the
 
 ## Pages worth adding
 
-- **System and installation:** the whole yard in one picture: the supply, the 12 V run with its gauge and length, the
-  tee pods, the lights, the Thread mesh and the border router, with a voltage-drop and power-budget calculator. This
-  is what a new builder needs first.
-- **Firmware:** what each ESPHome package does and which ones a light picks, with an install button. ESP Web Tools
-  can flash a XIAO from the browser.
-- **Bill of materials:** one page per light, with DigiKey and Mouser carts and their alternates.
+Done so far: the [system planner](../hardware/system/out/system_planner.html), the
+[firmware page](../firmware/out/firmware.html) and the [parts lists](../hardware/system/out/parts.html). What's left:
+
+- **An install button.** The firmware page explains each package and writes a light's file, but there's no prebuilt
+  firmware for ESP Web Tools to flash yet. It needs releases built in CI, with the names and keys set on first boot.
+- **Carts for every light.** Only Spotlight V1 and the V2 board have DigiKey and Mouser part numbers; the other
+  lights' parts lists say where to buy, not a part number. LCSC and AliExpress alternates would help outside the US.
+- **System installation, drawn.** The planner works out a yard's runs and mesh. A page on how to lay and bury the
+  cable, where tee pods go, and placing the border router would go with it.
 - **Assembly:** photos of real builds, step by step. There are none yet.
