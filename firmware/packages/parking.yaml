@@ -1,0 +1,233 @@
+# The garage parking guide (hardware/parking-guide): a WS2812B bar from the V2 board's J2, and an ultrasonic sensor
+# and a push button on its J4.
+#
+# The bar is the light's "Guide" effect. As the car comes in, one pixel lights at each end, and the lit ends grow
+# toward the middle: green, then amber over the last amber_cm, then the whole bar red within ok_cm of the stop, and
+# flashing red over_cm past it. Once the distance has stayed within move_cm for idle_s, the bar goes dark until
+# something moves. Holding the button for 2 s, or pressing Save stop here in Home Assistant, makes the car's distance
+# the new stop; the bar flashes white to say so.
+#
+# guide_frame() in hardware/parking-guide/parking_guide.py, and the model's viewer and planner, draw the same frames
+# as the effect below: keep them in step.
+#
+# Pins: D0 the data line through the board's 74HCT125 to J2; through J4, D8 the sensor's trigger, D9 its echo (a
+# sensor that runs at 3.3 V, so the echo is safe), D10 the button to GND. The device file sets name, friendly_name
+# and api_key, and can set any of the substitutions below; the parking planner gives them.
+
+substitutions:
+  signal_pin: D0
+  trigger_pin: D8
+  echo_pin: D9
+  button_pin: D10
+  pixel_count: "30"                 # 60/m WS2812B
+  pixel_colors: GRB
+  channel_watts: "3.0"              # one colour on every pixel at full: 20 mA a pixel at 5 V
+  max_watts: "6.0"                  # the board's 5 V regulator gives 2 A; leave room for the XIAO
+  brightness: "0.5"                 # a garage is dim, and WS2812B are bright
+  stop_cm: "58"                     # where the bumper should stop, from the sensor's face
+  range_cm: "250"                   # the guide starts this far before the stop
+  amber_cm: "60"                    # amber over the last of it
+  ok_cm: "5"                        # red, "stop", from this close
+  over_cm: "10"                     # flashing red this far past the stop
+  idle_s: "30"                      # dark once the car has been still this long
+  move_cm: "4"                      # a change of more than this is movement
+
+esphome:
+  includes:
+    - packages/power_cap.h
+  on_boot:
+    - priority: -100
+      then:
+        - light.turn_on:
+            id: guide_bar
+            brightness: ${brightness}
+            effect: Guide
+
+globals:
+  - id: move_ref                    # the distance when it last moved
+    type: float
+    initial_value: "NAN"
+  - id: moved_at                    # and when
+    type: uint32_t
+    initial_value: "0"
+  - id: flash_until                 # the white flash that says a stop was saved
+    type: uint32_t
+    initial_value: "0"
+
+sensor:
+  - platform: ultrasonic
+    id: distance_cm
+    trigger_pin: ${trigger_pin}
+    echo_pin: ${echo_pin}
+    timeout: 4.5m
+    update_interval: 100ms
+    internal: true
+    filters:
+      - lambda: |-                  # in cm; no echo reads as far away
+          return std::isnan(x) ? 999.0f : x * 100.0f;
+      - median:
+          window_size: 5
+          send_every: 1
+    on_value:
+      then:
+        - lambda: |-
+            if (std::isnan(id(move_ref)) || fabsf(x - id(move_ref)) > ${move_cm}) {
+              id(move_ref) = x;
+              id(moved_at) = millis();
+            }
+  - platform: copy                  # what Home Assistant sees: once a second at most, and only when it changes
+    source_id: distance_cm
+    name: Distance
+    unit_of_measurement: cm
+    device_class: distance
+    state_class: measurement
+    accuracy_decimals: 0
+    filters:
+      - throttle: 1s
+      - lambda: |-
+          return x > 450.0f ? NAN : x;
+      - delta: 2.0
+
+binary_sensor:
+  - platform: template
+    name: Car in
+    device_class: occupancy
+    lambda: return id(distance_cm).state <= id(stop_at).state + id(amber_len).state;
+    filters:
+      - delayed_on: 5s
+      - delayed_off: 30s
+  - platform: gpio
+    id: stop_button
+    pin:
+      number: ${button_pin}
+      mode: INPUT_PULLUP
+      inverted: true
+    internal: true
+    filters:
+      - delayed_on_off: 30ms
+    on_multi_click:
+      - timing:
+          - ON for at least 2s
+        then:
+          - script.execute: save_stop
+
+number:
+  - platform: template
+    id: stop_at
+    name: Stop
+    unit_of_measurement: cm
+    min_value: 5
+    max_value: 380
+    step: 1
+    mode: box
+    optimistic: true
+    restore_value: true
+    initial_value: ${stop_cm}
+    entity_category: config
+  - platform: template
+    id: guide_range
+    name: Guide starts
+    unit_of_measurement: cm
+    min_value: 30
+    max_value: 390
+    step: 10
+    mode: box
+    optimistic: true
+    restore_value: true
+    initial_value: ${range_cm}
+    entity_category: config
+  - platform: template
+    id: amber_len
+    name: Amber stretch
+    unit_of_measurement: cm
+    min_value: 5
+    max_value: 200
+    step: 5
+    mode: box
+    optimistic: true
+    restore_value: true
+    initial_value: ${amber_cm}
+    entity_category: config
+  - platform: template
+    id: idle_time
+    name: Stay lit
+    unit_of_measurement: s
+    min_value: 5
+    max_value: 600
+    step: 5
+    mode: box
+    optimistic: true
+    restore_value: true
+    initial_value: ${idle_s}
+    entity_category: config
+
+button:
+  - platform: template
+    name: Save stop here
+    entity_category: config
+    on_press:
+      - script.execute: save_stop
+
+script:
+  - id: save_stop
+    then:
+      - if:
+          condition:
+            lambda: return id(distance_cm).state < 380.0f;
+          then:
+            - number.set:
+                id: stop_at
+                value: !lambda return roundf(id(distance_cm).state);
+            - lambda: |-
+                id(flash_until) = millis() + 1500;
+                ESP_LOGI("parking", "Stop saved at %.0f cm", id(distance_cm).state);
+          else:
+            - logger.log: "Nothing in front of the sensor: the stop wasn't changed"
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: guide_bar
+    name: Parking guide
+    pin: ${signal_pin}
+    chipset: WS2812
+    rgb_order: ${pixel_colors}
+    num_leds: ${pixel_count}
+    restore_mode: RESTORE_DEFAULT_ON
+    default_transition_length: 0s
+    on_state:
+      - lambda: spotlight::cap_power(id(guide_bar), ${channel_watts}, 3, ${max_watts});
+    effects:
+      - addressable_lambda:
+          name: Guide
+          update_interval: 40ms
+          lambda: |-
+            const uint32_t now = millis();
+            if (now < id(flash_until)) {                     // a stop was just saved
+              it.all() = (now / 150) % 2 ? Color(255, 255, 255) : Color::BLACK;
+              return;
+            }
+            const float d = id(distance_cm).state;
+            const float stop = id(stop_at).state, range = id(guide_range).state;
+            if (std::isnan(d) || d > stop + range || now - id(moved_at) > id(idle_time).state * 1000.0f) {
+              it.all() = Color::BLACK;                       // out of range, or nothing has moved for a while
+              return;
+            }
+            const int n = it.size(), half = (n + 1) / 2;
+            const float f = std::min(1.0f, std::max(0.0f, (d - stop) / range));
+            int lit = std::max(1, (int) ceilf(half * (1.0f - f)));
+            Color c;
+            if (d < stop - ${over_cm}) {                     // too far: flash the whole bar
+              c = (now / 250) % 2 ? Color(255, 0, 0) : Color::BLACK;
+              lit = half;
+            } else if (d <= stop + ${ok_cm}) {               // there: the whole bar red
+              c = Color(255, 0, 0);
+              lit = half;
+            } else if (d <= stop + id(amber_len).state) {
+              c = Color(255, 140, 0);
+            } else {
+              c = Color(0, 255, 0);
+            }
+            for (int i = 0; i < n; i++)
+              it[i] = std::min(i, n - 1 - i) < lit ? c : Color::BLACK;
+      - pulse:
+      - addressable_rainbow:

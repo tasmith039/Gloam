@@ -1,0 +1,18 @@
+key,per,item,qty,spec,where,approx_usd,notes
+channel,bar,Aluminium LED channel with opal diffuser,1,"17 x 7 mm U profile for 10 mm strip, 1 m length, clip-in diffuser and end caps",Amazon / AliExpress,4.00,"Cut 520 mm for 30 pixels: 12 mm goes into the box's socket. Hacksaw, then file the end. The diffuser turns each pixel into a soft patch."
+strip,bar,WS2812B LED strip,0.5 m,"5 V, 60 pixels a metre, 10 mm wide, IP30 (bare), white PCB, self-adhesive",Amazon / AliExpress,4.00,"Cut at its marks after 30 pixels, keeping the DIN end: the arrows point away from the box."
+strip_lead,bar,3-core 22 AWG wire,0.3 m,"Red, white, black",Hardware store,0.20,"From the strip's 5V, DIN and GND pads through the socket to J2."
+board,board,Spotlight V2 control board (rings build),1,"XIAO ESP32-C6, Thread; see hardware/board-v2",See the board's own BOM,25.00,"The rings column: J1 and its plug, F1, D1-D4, C1, U1 (TSR 2-2450N, 2 A), D6, the XIAO and its headers, U2, C2, R4, R1, D7, C3, JP1 linked 2-3 for 5 V, J2 as a 3-pole block. D5 and the NTC are optional."
+supply,board,12 V plug-in supply,1,"12 V DC, 1 A or more, 5.5 x 2.1 mm barrel plug, centre positive",Amazon / Mean Well GST12A12,8.00,"The board's bridge takes either polarity. 12 V DC only, not a 12 V AC transformer."
+jack,box,DC panel jack,1,"5.5 x 2.1 mm, panel mount with a nut, DC-022B or like it: about 11 mm thread",Amazon / DigiKey,0.80,Check its thread against the box's 11.2 mm hole on the PLA fit check.
+button,box,Momentary push button,1,"12 mm panel mount, normally open, with a nut",Amazon / DigiKey,1.00,"To D10 and GND on J4. The box's hole is 12.2 mm."
+hookup,box,22 AWG hookup wire,1 m,"Red, black and two other colours",Hardware store,0.50,The jack to J1's plug and the button to J4.
+sensor,sensor,Ultrasonic distance sensor that runs at 3.3 V,1,"HC-SR04 pattern, 45 x 20 mm, 3.3 V to 5 V: RCWL-1601 (Adafruit 4007) or HC-SR04P",Adafruit / Amazon,4.00,"Not the plain 5 V HC-SR04: run at 5 V, its echo would put 5 V on the XIAO. If that's what you have, run it from 5V and put a 1 k / 2 k divider in the echo wire."
+sensor_lead,sensor,4-core alarm cable,2 m,"22 or 24 AWG, unshielded, about 4.5 mm round",Hardware store,1.00,"3V3, GND, trigger and echo. Measure your run: the model's is about 1.5 m."
+heat_shrink,sensor,Heat-shrink tubing,1,"2 mm and 6 mm",Hardware store,0.20,"Over the joints at the sensor's pins, and over the cable's end."
+cable_clips,sensor,Adhesive cable clips,8,Small,Hardware store,0.10,Up the wall from the pod to the box.
+insert,fixing,M3 brass heat-set insert,8,4.6 mm OD x 5.7 mm (as V2),Amazon,0.10,"Four in the standoffs, four in the corner bosses."
+board_screw,fixing,M3 x 6 stainless button-head screw,4,ISO 7380,Amazon / hardware store,0.08,The board to its standoffs.
+lid_screw,fixing,M3 x 8 stainless button-head screw,4,ISO 7380,Amazon / hardware store,0.10,
+wood_screw,fixing,#6 x 1 in countersunk wood screw,6,Or 3.5 x 25 mm,Hardware store,0.05,"Two in the box's floor, two in the far clip, two in the pod's ears."
+wall_plug,fixing,Wall plug,6,For #6 or 3.5 mm screws in plaster or masonry,Hardware store,0.05,Not needed into a stud or a timber wall.

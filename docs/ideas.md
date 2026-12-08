@@ -3,7 +3,8 @@
 Light types that would build on what exists: the same board family, the same firmware packages and the same 12 V
 run. Designed so far: [Spotlight V1](../hardware/spotlight-v1/README.md), [Spotlight V2](../hardware/spotlight-v2/README.md),
 the [eave lights](../hardware/eave-lights/README.md), the [lit house numbers](../hardware/house-numbers/README.md),
-the [grow light shelf](../hardware/grow-shelf/README.md) and the [closet light](../hardware/closet-light/README.md).
+the [grow light shelf](../hardware/grow-shelf/README.md), the [closet light](../hardware/closet-light/README.md) and the
+[garage parking guide](../hardware/parking-guide/README.md).
 
 ## Next up: a portable workshop light (battery)
 
@@ -39,7 +40,6 @@ A handheld or stand-mounted work light that runs on a power-tool battery or 1865
 | **Narrow-beam spot** | A V2 variant with a 10–15° optic for flag poles and tall trees. | V2's body and cup; a new insert |
 | **Gobo projector** | A pixel through a printed stencil and a lens, to throw patterns or seasonal shapes onto a wall or a driveway. | A V2 insert, the pixel firmware |
 | **Pond / fountain light** | Fully submersible (IP68) with potted electronics. The hardest seal of all, so it comes last. | The V2 board; a new potted body |
-| **Garage parking guide** | A light bar on the garage wall that goes green, amber, then red as the car nears its stop. | A distance sensor on J4's I²C, a short pixel strip |
 | **Bench / desk task lamp** | Tunable white, high CRI (90+), on a printed articulated arm. | The workshop light, the warm-white MOSFET driver |
 | **Stair / hallway night path** | Low amber lights that come on ahead of you at night, from presence sensors. | The motion flood's sensor, the strip firmware |
 

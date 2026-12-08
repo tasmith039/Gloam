@@ -1,0 +1,697 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Garage Parking Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one-screen split - the 3D stage fills the left, a spec panel scrolls on the right; stacks on phones */
+:root {
+  --bg: #f1eee8;
+  --panel: #faf8f4;
+  --fg: #1f1c18;
+  --muted: #645d54;
+  --line: #dcd6cc;
+  --chip: #e8e3da;
+  --accent: #2f62a8;
+  --accent-ink: #ffffff;
+  --scene: #e8e3da;
+  --hud: rgba(250, 248, 244, 0.86);
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #7fb0ff; --accent-ink: #08162b; --scene: #1b1815; --hud: rgba(24, 21, 18, 0.86); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+  --accent: #7fb0ff; --accent-ink: #08162b; --scene: #1b1815; --hud: rgba(24, 21, 18, 0.86); color-scheme: dark;
+}
+
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 14px; line-height: 1.5; overflow: hidden; }
+.app { display: grid; grid-template-columns: minmax(0, 1fr) 390px; height: 100%; }
+
+/* ---------- stage ---------- */
+.stage { position: relative; min-width: 0; background: var(--scene); overflow: hidden; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+.stage-top {
+  position: absolute; top: 14px; left: max(16px, env(safe-area-inset-left, 0px)); right: 16px;
+  display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; pointer-events: none;
+}
+.badge {
+  font: 500 12px/1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase;
+  padding: 6px 9px; border-radius: 999px; background: var(--hud); color: var(--fg); border: 1px solid var(--line);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.hint { margin: 0; font-size: 12px; color: var(--muted); }
+.engine {
+  pointer-events: auto; display: inline-flex; align-items: center; gap: 2px; padding: 3px 3px 3px 10px;
+  border-radius: 999px; background: var(--hud); border: 1px solid var(--line);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.engine-k { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+.engine button {
+  font: 500 12.5px/1 var(--font-body); padding: 6px 10px; border-radius: 999px; border: 0;
+  background: none; color: var(--fg); cursor: pointer;
+}
+.engine button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.engine button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+.swatches button {
+  width: 24px; height: 24px; padding: 0; border-radius: 50%; cursor: pointer;
+  background: var(--c); border: 1px solid var(--line); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+.swatches button[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+.swatches button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.tip {
+  position: absolute; pointer-events: none; z-index: 3; padding: 6px 9px; border-radius: 6px;
+  background: var(--fg); color: var(--bg); font-size: 12px; font-weight: 500; white-space: nowrap;
+  transform: translate(14px, 14px);
+}
+.tip small { display: block; font: 400 11px/1.3 var(--font-mono); opacity: 0.75; }
+.hud {
+  position: absolute; bottom: 16px; left: max(16px, env(safe-area-inset-left, 0px)); right: 16px;
+  display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center;
+  padding: 10px 12px; border-radius: 10px; background: var(--hud); border: 1px solid var(--line);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); max-width: 760px;
+}
+.ctl { display: grid; gap: 2px; min-width: 150px; flex: 1 1 150px; }
+.ctl span { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.ctl output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+.ctl input { width: 100%; accent-color: var(--accent); margin: 0; }
+.toggles { display: flex; flex-wrap: wrap; gap: 6px; }
+.toggles button {
+  font: 500 13px/1 var(--font-body); padding: 8px 11px; border-radius: 7px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--chip); color: var(--fg);
+}
+.toggles button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.toggles button:focus-visible, .part:focus-visible, .ctl input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.loading {
+  position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted);
+  font: 500 13px var(--font-mono); letter-spacing: 0.04em;
+}
+
+/* ---------- panel ---------- */
+.panel {
+  min-width: 0; overflow-y: auto; background: var(--panel); border-left: 1px solid var(--line);
+  padding-block: 26px 40px; padding-left: 24px; padding-right: max(24px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 28px;
+}
+.eyebrow { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font: 600 30px/1.1 var(--font-display); letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 10px 0 0; color: var(--muted); max-width: 62ch; }
+h2 { margin: 0 0 10px; font: 600 15px/1.2 var(--font-display); letter-spacing: 0.01em; text-wrap: balance; }
+h3 { margin: 14px 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+section > :last-child { margin-bottom: 0; }
+
+.specs { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 7px 14px; }
+.specs dt { color: var(--muted); font-size: 13px; }
+.specs dd { margin: 0; font: 400 13px/1.45 var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.path { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 10px; }
+.path li { counter-increment: step; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; }
+.path li::before {
+  content: counter(step); font: 500 12px/24px var(--font-mono); text-align: center;
+  width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line); color: var(--accent);
+}
+.path b { font-weight: 600; }
+.note { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--chip); font-size: 13px; color: var(--fg); }
+
+.parts { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.part {
+  width: 100%; text-align: left; cursor: pointer; border: 1px solid transparent; background: none; color: inherit;
+  display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline;
+  padding: 7px 8px; border-radius: 7px; font: inherit;
+}
+.part:hover { background: var(--chip); }
+.part.is-on { border-color: var(--accent); background: var(--chip); }
+.sw { width: 12px; height: 12px; border-radius: 3px; background: var(--sw); border: 1px solid var(--line); align-self: center; }
+.pl { font-weight: 500; }
+.pg { font: 400 12px var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.pn { grid-column: 2 / 4; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+
+.fig { margin: 0 0 16px; }
+.fig svg { display: block; width: 100%; max-width: 380px; height: auto; }
+.fig .bx { fill: var(--chip); stroke: var(--line); stroke-width: 1; }
+.fig .bx.hot { stroke: var(--accent); stroke-width: 1.5; }
+.fig .t { fill: var(--fg); font: 600 13px var(--font-body); }
+.fig .s { fill: var(--muted); font: 400 11.5px var(--font-body); }
+.fig .l { fill: var(--muted); font: 400 11px var(--font-mono); }
+.fig .pw { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+.fig .sg { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 3; fill: none; }
+.fig .ahp { fill: var(--muted); }
+.fig .ahs { fill: var(--accent); }
+.fig figcaption { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.todo { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
+.prose { margin: 0; max-width: 62ch; }
+.todo li::marker { color: var(--accent); }
+.foot { margin: 0; font-size: 12px; color: var(--muted); }
+.foot code { font-family: var(--font-mono); font-size: 11.5px; }
+
+@media (max-width: 860px) {
+  body { overflow: auto; }
+  .app { display: block; height: auto; }
+  .stage { height: 66svh; min-height: 380px; }
+  .panel { border-left: 0; border-top: 1px solid var(--line); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .hint { display: none; }
+  .hud { gap: 8px 12px; padding: 8px 10px; bottom: 10px; }
+  .ctl { min-width: 0; flex: 1 1 130px; }
+  .toggles button { padding: 7px 9px; font-size: 12.5px; }
+}
+</style>
+<style>
+.views { pointer-events: auto; display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 999px; background: var(--hud); border: 1px solid var(--line); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.views button { font: 500 12.5px/1 var(--font-body); padding: 6px 10px; border-radius: 999px; border: 0; background: none; color: var(--fg); cursor: pointer; }
+.views button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.views button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.links a { font: 500 13px/1 var(--font-body); padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); text-decoration: none; }
+.links a:hover { border-color: var(--accent); }
+.links a.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.status { pointer-events: auto; display: grid; gap: 4px; min-width: 230px; flex: 2 1 230px; font-size: 12px; color: var(--muted); }
+.status output { font: 500 13px/1.3 var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+.mini { display: flex; gap: 2px; height: 8px; }
+.mini i { flex: 1; border-radius: 2px; background: var(--line); }
+.zones { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin: 6px 0 2px; }
+.zones i { display: block; height: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+</style>
+
+<div class="app">
+  <section class="stage" id="stage" aria-label="Interactive 3D model of the garage parking guide">
+    <canvas id="view" tabindex="0"></canvas>
+    <div class="stage-top">
+      <span class="badge">Concept · not built yet</span>
+      <div class="views" id="views" role="group" aria-label="Camera"></div>
+      <p class="hint">Drag to orbit · scroll to zoom · right-drag to pan · click a part</p>
+    </div>
+    <div class="tip" id="tip" hidden></div>
+    <div class="hud">
+      <label class="ctl" for="carPos"><span>The car <output id="carOut"></output></span>
+        <input id="carPos" type="range" min="-150" max="3500" step="10" value="0"></label>
+      <div class="status" aria-live="polite"><span>The bar</span><output id="statusOut"></output><span class="mini" id="mini"></span></div>
+      <label class="ctl" for="explode"><span>Explode <output id="exOut">0 %</output></span>
+        <input id="explode" type="range" min="0" max="100" value="0"></label>
+      <div class="toggles">
+        <button id="tDrive" type="button">Drive in</button>
+        <button id="tDark" type="button" aria-pressed="false">Dark</button>
+        <button id="tLid" type="button" aria-pressed="false">Lid off</button>
+        <button id="tRoom" type="button" aria-pressed="true">Garage</button>
+        <button id="tReset" type="button">Reset view</button>
+      </div>
+    </div>
+    <div class="loading" id="loading">Building the model…</div>
+  </section>
+
+  <aside class="panel">
+    <header>
+      <p class="eyebrow">Gloam · open lighting · parking guide</p>
+      <h1>Garage Parking Guide</h1>
+      <p class="lede">A light bar on the garage's front wall that tells you how far is left. As the car comes in, the bar's two ends close in toward the middle: green while there's room, amber near the end, red at the stop, flashing red if you've gone too far. An ultrasonic sensor at bumper height measures it. Once the car has been still for half a minute, the bar goes dark. Home Assistant sees the distance and whether the car is in, over Thread.</p>
+      <div class="links">
+        <a class="primary" href="__PLANNER_URL__" target="_blank" rel="noopener">Parking planner</a>
+        <a href="__GUIDE_URL__" target="_blank" rel="noopener">Build guide</a>
+      </div>
+    </header>
+
+    <section>
+      <h2>At a glance</h2>
+      <dl class="specs" id="specs"></dl>
+    </section>
+
+    <section>
+      <h2>What the bar shows</h2>
+      <div class="zones" id="zones" aria-hidden="true"></div>
+      <div class="legend" id="zoneLegend"></div>
+      <ol class="path" style="margin-top:14px">
+        <li><span><b>Out of range.</b> Dark. The sensor reads about 4 m, so the guide starts a couple of metres before the stop.</span></li>
+        <li><span><b>Green.</b> The car is coming. One pixel lights at each end, and the lit ends grow toward the middle as the car gets closer.</span></li>
+        <li><span><b>Amber.</b> The last stretch: slow down.</span></li>
+        <li><span><b>Red, the whole bar.</b> Stop. You're within a few centimetres of where you set it.</span></li>
+        <li><span><b>Flashing red.</b> Too far: back up a little.</span></li>
+        <li><span><b>Dark again</b> once nothing has moved for half a minute, so it isn't lit all day with the car parked. Anything moving in front of the sensor wakes it.</span></li>
+      </ol>
+      <p class="note">Drag <b>The car</b> or press <b>Drive in</b> to watch it. The <b>Driver</b> view rides along in the driver's seat.</p>
+    </section>
+
+    <section>
+      <h2>Setting the stop</h2>
+      <ul class="todo">
+        <li><b>With the button.</b> Park where you want to stop, and hold the button under the box for 2 seconds. The bar flashes white, and that distance is the stop from then on.</li>
+        <li><b>In Home Assistant.</b> The stop, where the guide starts, the amber stretch and the time it stays lit are numbers you can change. The <b>Save stop here</b> button does what the real one does.</li>
+        <li><b>The planner</b> works out where to put the bar and the sensor for your car and your garage, and the stop to start with.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Inside the box</h2>
+      <ul class="todo">
+        <li><b>The V2 board</b> in its rings build: the 2 A 5 V regulator, JP1 set to 5 V, and its data line (a 74HCT125, 680 Ω and a clamp diode) feeding the strip from J2.</li>
+        <li><b>12 V in</b> from a plug-in supply, through a DC jack in the bottom wall to J1.</li>
+        <li><b>J4</b> takes the sensor (trigger on D8, echo on D9, 3.3 V and GND) and the button (D10 and GND). The sensor runs at 3.3 V, so its echo is safe for the XIAO.</li>
+        <li><b>The bar.</b> 60/m WS2812B strip in 17 × 7 mm aluminium channel with an opal diffuser, pushed into a socket in the box's side.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>In Home Assistant</h2>
+      <ul class="todo">
+        <li><b>Distance</b> to the car, in cm, and <b>Car in</b>: on while something is within the amber stretch of the stop. Good for an automation that closes the garage door, or warns that it's open.</li>
+        <li><b>Parking guide:</b> the bar, as a light. Off turns the guide off; its brightness dims it. Pick another effect and the bar is yours to use, for a reminder or a doorbell.</li>
+        <li><b>Stop</b>, <b>Guide starts</b>, <b>Amber stretch</b> and <b>Stay lit</b>, and <b>Save stop here</b>.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Printing</h2>
+      <ul class="todo">
+        <li><b>PLA first.</b> <code>parking_guide_pla_fit_check.3mf</code> holds the box's bottom wall, its socket corner, the pod and the far clip. Try your jack, button, lead, channel and sensor in them.</li>
+        <li><b>Then PETG.</b> <code>parking_guide_petg_set.3mf</code> is the box, the lid, the pod and the far clip on one plate.</li>
+        <li><b>No supports.</b> The box prints floor down, the lid and the pod face down. Press eight M3 heat-set inserts into the standoffs and the corner bosses.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Parts</h2>
+      <h3>Printed</h3>
+      <ul class="parts" id="printed"></ul>
+      <h3>Bought or made</h3>
+      <ul class="parts" id="bought"></ul>
+    </section>
+
+    <section>
+      <h2>Still to decide</h2>
+      <ul class="todo">
+        <li><b>The sensor on a real car.</b> Ultrasonic works on any colour of paint and in the dark, but a sloped or slatted grille can scatter it. Try it on your car before mounting the pod for good.</li>
+        <li><b>The floor.</b> The beam is about 30° wide. Mounted low, it might catch the floor at a distance; a short hood on the pod would narrow it. Not tried yet.</li>
+        <li><b>Cold garages.</b> Sound is slower in the cold: about 2 cm short at 0 °C over 3 m. The stop is set in the same garage, so it mostly cancels out. A temperature probe on J4 could correct it.</li>
+        <li><b>A time-of-flight sensor</b> on J4's I²C (a VL53L1X reads to 4 m) would be smaller, but dark paint and glass reflect it poorly, and ESPHome only supports it as an outside component.</li>
+      </ul>
+    </section>
+
+    <p class="foot">Generated by <code>hardware/parking-guide/parking_guide.py</code>. Dimensions in mm.</p>
+  </aside>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const MODEL = /*MODEL_JSON*/null;
+
+const MATS = {
+  printed_white: { color: '#ece9e2', roughness: 0.6 },
+  alu:           { color: '#c9ced3', roughness: 0.4, metalness: 0.9 },
+  pcb_white:     { color: '#f2f2ef', roughness: 0.5 },
+  led:           { color: '#f4f1e8', roughness: 0.3 },
+  diffuser:      { color: '#f6f5f2', roughness: 0.4, opacity: 0.5 },
+  nylon:         { color: '#262626', roughness: 0.6 },
+  cable:         { color: '#232527', roughness: 0.6 },
+  cable_white:   { color: '#e8e8e4', roughness: 0.6 },
+  steel:         { color: '#a1a5ab', roughness: 0.35, metalness: 1 },
+  brass:         { color: '#c9a24a', roughness: 0.35, metalness: 1 },
+  pcb_green:     { color: '#2f6b45', roughness: 0.5 },
+  pcb_black:     { color: '#1d1f1e', roughness: 0.45 },
+  pcb_blue:      { color: '#2c5d9b', roughness: 0.5 },
+  parts_dark:    { color: '#3a3d40', roughness: 0.5 },
+  can:           { color: '#c4c7cb', roughness: 0.35, metalness: 0.8 },
+  supply:        { color: '#1f2022', roughness: 0.55 },
+  wall:          { color: '#c9c4ba', roughness: 0.92 },
+  floor:         { color: '#a9a69e', roughness: 0.95 },
+  steel_dark:    { color: '#6c7177', roughness: 0.45, metalness: 0.7 },
+  storage:       { color: '#c8b38e', roughness: 0.85 },
+  paint:         { color: '#5b6f86', roughness: 0.32, metalness: 0.4 },
+  glass:         { color: '#1d2833', roughness: 0.08, opacity: 0.45 },
+  tyre:          { color: '#1b1b1c', roughness: 0.85 },
+  lamp:          { color: '#e9eef2', roughness: 0.15, metalness: 0.3 },
+  rear_lamp:     { color: '#8e1d1d', roughness: 0.25 },
+  plate:         { color: '#f3f1e7', roughness: 0.5 },
+};
+const COLOURS = { green: 0x38e06a, amber: 0xffa21f, red: 0xff2a1e, white: 0xffffff };
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (id) => document.getElementById(id);
+const G = MODEL.guide;
+
+// ---------- panel ----------
+const state = { explode: 0, dark: false, lid: false, room: true, view: 'garage', back: 0 };
+const VIEW_LABELS = { garage: 'Garage', driver: 'Driver', bar: 'The bar', inside: 'Inside', sensor: 'Sensor' };
+const viewBtns = Object.keys(MODEL.views).map((k) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = VIEW_LABELS[k] || k; b.setAttribute('aria-pressed', String(k === state.view));
+  b.addEventListener('click', () => {
+    if (k === 'inside' && !state.lid) $('tLid').click();
+    goView(k);
+  });
+  $('views').append(b);
+  return [k, b];
+});
+
+const rows = new Map();
+for (const p of MODEL.parts) {
+  if (p.kind === 'context') continue;
+  const li = document.createElement('li');
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'part'; b.dataset.key = p.group;
+  b.innerHTML = `<span class="sw"></span><span class="pl"></span><span class="pg"></span><span class="pn"></span>`;
+  b.querySelector('.sw').style.setProperty('--sw', MATS[p.mat].color);
+  b.querySelector('.pl').textContent = p.label;
+  b.querySelector('.pg').textContent = p.grams != null ? `${p.grams} g` : '';
+  b.querySelector('.pn').textContent = p.note;
+  b.addEventListener('click', () => select(selected === p.group ? null : p.group, true));
+  li.append(b);
+  $(p.kind === 'printed' ? 'printed' : 'bought').append(li);
+  rows.set(p.key, { btn: b, li, part: p });
+}
+
+const dl = $('specs');
+for (const [k, val] of MODEL.specs) {
+  const dt = document.createElement('dt'); dt.textContent = k;
+  const dd = document.createElement('dd'); dd.textContent = val;
+  dl.append(dt, dd);
+}
+
+// the zones, drawn to scale from the stop out to where the guide starts
+{
+  const span = G.range + G.over;
+  const seg = [['red', G.over, 'Flashing red: too far'], ['red', G.ok, `Red: stop (±${G.ok} cm)`],
+               ['amber', G.amber - G.ok, `Amber: the last ${G.amber} cm`], ['green', G.range - G.amber, 'Green']];
+  const css = { red: '#e0392b', amber: '#f0a02a', green: '#2fb760' };
+  $('zones').innerHTML = seg.map(([c, w], i) => `<i style="width:${100 * w / span}%;background:${css[c]};opacity:${i === 0 ? 0.55 : 1}"></i>`).join('');
+  $('zoneLegend').innerHTML = `<span>${Math.round(G.stop - G.over)} cm</span><span style="flex:1"></span><span>stop at ${Math.round(G.stop)} cm</span><span style="flex:1"></span><span>${Math.round(G.stop + G.range)} cm from the sensor</span>`;
+}
+
+// ---------- scene ----------
+const canvas = $('view');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+} catch (e) {
+  $('loading').textContent = 'This browser could not start WebGL, so the 3D model can’t be shown.';
+  throw e;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.78;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+RectAreaLightUniformsLib.init();
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envTex = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+scene.environment = envTex;
+
+const camera = new THREE.PerspectiveCamera(34, 1, 5, 40000);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = !reduceMotion;
+controls.dampingFactor = 0.09;
+controls.minDistance = 40;
+controls.maxDistance = 16000;
+
+const hemi = new THREE.HemisphereLight(0xfff8ef, 0x5a4a3a, 0.9);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff3e2, 1.5);
+sun.position.set(2200, 3000, 5200);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -4000, right: 4000, top: 4000, bottom: -4000, near: 100, far: 14000 });
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.8;
+scene.add(sun);
+
+// model frame: Z up, inside a Y-up three.js scene. model (x, y, z) -> three (x, z, -y)
+const root = new THREE.Group();
+root.rotation.x = -Math.PI / 2;
+scene.add(root);
+const toThree = (p) => new THREE.Vector3(p[0], p[2], -p[1]);
+
+function decode(m) {
+  const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const q = new Uint16Array(bytes(m.pos).buffer);
+  const pos = new Float32Array(q.length);
+  for (let i = 0; i < q.length; i++) { const k = i % 3; pos[i] = m.lo[k] + (q[i] / 65535) * m.span[k]; }
+  const ib = bytes(m.idx).buffer;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setIndex(new THREE.BufferAttribute(m.wide ? new Uint32Array(ib) : new Uint16Array(ib), 1));
+  const out = toCreasedNormals(g, THREE.MathUtils.degToRad(34));
+  out.computeBoundingSphere();
+  return out;
+}
+
+// the car's parts slide along the model's Y, back from where it's parked
+const carGroup = new THREE.Group();
+root.add(carGroup);
+const items = [];
+for (const p of MODEL.parts) {
+  const geo = decode(p.mesh);
+  const d = MATS[p.mat];
+  const mat = new THREE.MeshStandardMaterial({ color: d.color, roughness: d.roughness, metalness: d.metalness || 0,
+    transparent: d.opacity != null, opacity: d.opacity ?? 1, depthWrite: d.opacity == null, envMapIntensity: 0.55 });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = !['garage', 'front', 'storage'].includes(p.key) && d.opacity == null;
+  mesh.receiveShadow = true;
+  mesh.userData = { key: p.group, label: p.label, kind: p.kind };
+  (p.slide ? carGroup : root).add(mesh);
+  items.push({ p, mesh, mat, group: p.group, ex: new THREE.Vector3(...p.explode), base: mat.color.clone() });
+}
+
+// the pixels: one small glowing box each, in the bar's group so they explode with it
+const barItem = items.find((i) => i.p.key === 'leds');
+barItem.mesh.visible = false;
+const pxGeo = new THREE.BoxGeometry(MODEL.pitch - 1.4, 1.6, 9);    // model frame: along the bar, out of the wall, up
+const pixels = MODEL.pixels.map((p) => {
+  const mat = new THREE.MeshStandardMaterial({ color: 0xf4f1e8, roughness: 0.3, emissive: 0x000000 });
+  const m = new THREE.Mesh(pxGeo, mat);
+  m.position.set(p[0], p[1], p[2]);
+  m.userData = { key: 'bar', label: 'Pixels', kind: 'bought' };
+  root.add(m);
+  return m;
+});
+const bar = MODEL.bar;
+const glow = new THREE.RectAreaLight(0xffffff, 0, bar.w, 60);
+glow.position.copy(toThree([bar.c[0], bar.c[1] - 8, bar.c[2]]));
+glow.lookAt(toThree([bar.c[0], bar.c[1] - 1000, bar.c[2]]));
+scene.add(glow);
+const spill = new THREE.PointLight(0xffffff, 0, 6000, 1.7);
+spill.position.copy(toThree([bar.c[0], bar.c[1] - 120, bar.c[2]]));
+scene.add(spill);
+
+// ---------- picking, selection ----------
+const ray = new THREE.Raycaster();
+const ptr = new THREE.Vector2();
+let selected = null;
+function pick(ev) {
+  const r = canvas.getBoundingClientRect();
+  ptr.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hits = ray.intersectObjects(items.filter((i) => i.mesh.visible).map((i) => i.mesh).concat(pixels), false);
+  return hits.length ? hits[0].object : null;
+}
+function select(group, fromList) {
+  selected = group;
+  for (const it of items) {
+    const on = !group || it.group === group;
+    it.mat.color.copy(it.base);
+    if (group && !on) it.mat.color.lerp(new THREE.Color(state.dark ? 0x111111 : 0xffffff), 0.55);
+    it.mat.emissive.setHex(group && on ? 0x10243f : 0x000000);
+  }
+  for (const r of rows.values()) r.btn.classList.toggle('is-on', r.part.group === group);
+  if (group && !fromList) [...rows.values()].find((r) => r.part.group === group)?.btn.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+}
+let downAt = null;
+canvas.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerup', (e) => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) return;
+  const o = pick(e);
+  select(o && o.userData.kind !== 'context' ? (selected === o.userData.key ? null : o.userData.key) : null, false);
+});
+canvas.addEventListener('pointermove', (e) => {
+  const o = pick(e);
+  const tip = $('tip');
+  if (!o || o.userData.kind === 'context') { tip.hidden = true; return; }
+  const r = $('stage').getBoundingClientRect();
+  tip.hidden = false;
+  tip.style.left = `${e.clientX - r.left}px`; tip.style.top = `${e.clientY - r.top}px`;
+  tip.innerHTML = '';
+  tip.append(o.userData.label);
+  const s = document.createElement('small'); s.textContent = o.userData.kind; tip.append(s);
+});
+canvas.addEventListener('pointerleave', () => { $('tip').hidden = true; });
+
+// ---------- the guide: firmware/packages/parking.yaml's effect, step for step ----------
+const N = MODEL.pixels.length;
+let lastDriver = null;
+const sim = { ref: null, movedAt: -1e9 };
+function distanceCm() { return (G.gap + state.back - G.pod_depth) / 10; }
+function frame(d, now) {
+  // [colour, lit pixels from each end]; the same sums as guide_frame() in parking_guide.py
+  if (d > G.max_cm) return ['off', 0];                                   // nothing in reach: the sensor reads nothing
+  if (sim.ref == null || Math.abs(d - sim.ref) > G.move) { sim.ref = d; sim.movedAt = now; }
+  if (now - sim.movedAt > G.idle * 1000) return ['off', 0];
+  if (d > G.stop + G.range) return ['off', 0];
+  const f = Math.min(1, Math.max(0, (d - G.stop) / G.range));
+  const half = Math.ceil(N / 2);
+  const lit = Math.max(1, Math.ceil(half * (1 - f)));
+  if (d < G.stop - G.over) return [Math.floor(now / 250) % 2 ? 'red' : 'off', half];
+  if (d <= G.stop + G.ok) return ['red', half];
+  if (d <= G.stop + G.amber) return ['amber', lit];
+  return ['green', lit];
+}
+let shown = ['off', 0];
+function showBar(now) {
+  const d = distanceCm();
+  shown = frame(d, now);
+  const [c, lit] = shown;
+  const col = new THREE.Color(COLOURS[c] ?? 0);
+  let on = 0;
+  pixels.forEach((m, i) => {
+    const k = Math.min(i, N - 1 - i);
+    const lightUp = c !== 'off' && k < lit;
+    m.material.emissive.copy(lightUp ? col : new THREE.Color(0));
+    m.material.emissiveIntensity = lightUp ? 1.6 + 2.4 * G.bright : 1;
+    if (lightUp) m.material.color.copy(col); else m.material.color.setHex(0xf4f1e8);
+    if (lightUp) on++;
+  });
+  const u = on / N * G.bright;
+  glow.color.copy(col); spill.color.copy(col);
+  glow.intensity = (state.dark ? 30 : 2) * u;
+  spill.intensity = (state.dark ? 1.6e6 : 0.015e6) * u;
+  // the HUD
+  const still = (now - sim.movedAt) / 1000;
+  const label = { off: 'dark', green: 'green', amber: 'amber', red: d < G.stop - G.over ? 'flashing red' : 'red' }[c];
+  let txt = `${d.toFixed(0)} cm from the sensor · ${label}`;
+  if (c !== 'off' && still > 2) txt += ` · still ${Math.floor(still)} s, dark at ${G.idle} s`;
+  else if (c === 'off' && d <= G.stop + G.range && d <= G.max_cm) txt += ' · still: press Drive in or move the car';
+  else if (c === 'off') txt += ' · out of range';
+  $('statusOut').textContent = txt;
+  $('mini').innerHTML = Array.from({ length: N }, (_, i) => {
+    const k = Math.min(i, N - 1 - i);
+    return `<i style="${c !== 'off' && k < lit ? `background:#${col.getHexString()}` : ''}"></i>`;
+  }).join('');
+}
+const fmtBack = (b) => b === 0 ? 'at the stop' : b < 0 ? `${-b} mm past the stop` : `${(b / 1000).toFixed(2)} m out`;
+function setBack(b) {
+  state.back = b;
+  carGroup.position.y = -b;
+  $('carPos').value = b;
+  $('carOut').textContent = fmtBack(b);
+}
+
+// drive in: from 3.5 m out to the stop, slowing as it comes
+let drive = null;
+$('tDrive').addEventListener('click', () => {
+  if (drive) { drive = null; $('tDrive').textContent = 'Drive in'; return; }
+  drive = { t0: performance.now(), from: 3500, secs: reduceMotion ? 0.01 : 9 };
+  $('tDrive').textContent = 'Stop';
+  setBack(3500);
+});
+function stepDrive(now) {
+  if (!drive) return;
+  const u = Math.min(1, (now - drive.t0) / 1000 / drive.secs);
+  const e = 1 - (1 - u) ** 2.2;
+  setBack(Math.round(drive.from * (1 - e)));
+  if (u >= 1) { drive = null; $('tDrive').textContent = 'Drive in'; }
+}
+$('carPos').addEventListener('input', (e) => { drive = null; $('tDrive').textContent = 'Drive in'; setBack(parseFloat(e.target.value)); });
+
+// ---------- state ----------
+function applyLook() {
+  const dark = state.dark;
+  scene.background = new THREE.Color(dark ? 0x0c0b0a : getComputedStyle(document.documentElement).getPropertyValue('--scene').trim() || '#e8e3da');
+  hemi.intensity = dark ? 0.03 : 0.7;
+  sun.intensity = dark ? 0 : 1.3;
+  scene.environment = dark ? null : envTex;
+}
+function applyState() {
+  for (const it of items) {
+    let on = state.room || it.p.kind !== 'context';
+    if (state.lid && it.group === 'lid') on = false;
+    if (it.p.key === 'leds') on = false;
+    it.mesh.visible = on;
+    it.mesh.position.copy(it.ex).multiplyScalar(state.explode);
+  }
+  const bx = items.find((i) => i.p.key === 'channel').ex;
+  pixels.forEach((m, i) => m.position.set(MODEL.pixels[i][0] + bx.x * state.explode, MODEL.pixels[i][1] + bx.y * state.explode, MODEL.pixels[i][2] + bx.z * state.explode));
+  applyLook();
+}
+
+// ---------- camera ----------
+function driverCam() {
+  const [pos, tgt] = MODEL.views.driver;
+  return { p: toThree([pos[0], pos[1] - state.back, pos[2]]), t: toThree(tgt) };
+}
+function goView(k, instant = false) {
+  state.view = k;
+  viewBtns.forEach(([key, b]) => b.setAttribute('aria-pressed', String(key === k)));
+  controls.enabled = k !== 'driver';
+  lastDriver = null;
+  const [pos, tgt] = MODEL.views[k];
+  const to = k === 'driver' ? driverCam() : { p: toThree(pos), t: toThree(tgt) };
+  camera.fov = k === 'driver' ? 58 : 34; camera.updateProjectionMatrix();
+  if (instant || reduceMotion) { camera.position.copy(to.p); controls.target.copy(to.t); controls.update(); return; }
+  const from = { p: camera.position.clone(), t: controls.target.clone() };
+  const t0 = performance.now();
+  const go = (now) => {
+    const u = Math.min(1, (now - t0) / 700);
+    const e = u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
+    const dest = k === 'driver' ? driverCam() : to;
+    camera.position.lerpVectors(from.p, dest.p, e);
+    controls.target.lerpVectors(from.t, dest.t, e);
+    controls.update();
+    if (u < 1 && state.view === k) requestAnimationFrame(go);
+  };
+  requestAnimationFrame(go);
+}
+
+$('explode').addEventListener('input', (e) => { state.explode = e.target.value / 100; $('exOut').textContent = `${e.target.value} %`; applyState(); });
+const toggle = (id, key, after) => $(id).addEventListener('click', (e) => {
+  state[key] = !state[key]; e.currentTarget.setAttribute('aria-pressed', String(state[key])); applyState();
+  if (after) after();
+});
+toggle('tDark', 'dark', () => { if (selected) select(selected, true); });
+toggle('tLid', 'lid');
+toggle('tRoom', 'room');
+$('tReset').addEventListener('click', () => { select(null, true); goView('garage'); });
+
+function resize() {
+  const r = $('stage').getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width / Math.max(r.height, 1);
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe($('stage'));
+resize();
+setBack(0);
+applyState();
+goView('garage', true);
+$('loading').remove();
+
+renderer.setAnimationLoop((now) => {
+  stepDrive(now);
+  showBar(now);
+  if (state.view === 'driver' && controls.enabled === false) {
+    const c = driverCam();
+    if (lastDriver !== state.back) { camera.position.copy(c.p); controls.target.copy(c.t); camera.lookAt(c.t); lastDriver = state.back; }
+  }
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>

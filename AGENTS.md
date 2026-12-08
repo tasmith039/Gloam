@@ -31,6 +31,7 @@ hardware/eave-lights/   eave_lights.py, build_guide.py, run planner
 hardware/house-numbers/ house_numbers.py, build_guide.py, sign designer
 hardware/grow-shelf/    grow_shelf.py, build_guide.py, shelf planner (indoors, PETG)
 hardware/closet-light/  closet_light.py, build_guide.py, battery planner (indoors, PETG, one 18650)
+hardware/parking-guide/ parking_guide.py, build_guide.py, planner (a garage, PETG, an ultrasonic sensor on J4)
 firmware/               ESPHome packages/ and an example config per light
 tools/                  thread-dataset.mjs
 docs/ideas.md           light types and pages worth adding
@@ -48,19 +49,25 @@ index.html              the hub: every project's pages in one window
 
 Change a shared piece and rerun everything that uses it.
 
-- `spotlight-v1/spotlight.py` is a library as well as a model: V2, the eave lights, the house numbers and the grow shelf all
-  `import spotlight as v1` for shapes, the cable gland, the viewer payload, `PX_HOLE_D` (the 12 mm bullet hole) and
+- `spotlight-v1/spotlight.py` is a library as well as a model: V2, the eave lights, the house numbers, the grow shelf and the
+  parking guide all `import spotlight as v1` for shapes, the cable gland, the viewer payload, `PX_HOLE_D` (the 12 mm bullet hole) and
   `write_3mf`.
-- `spotlight-v2/spotlight_v2.py` is imported by the eave lights, house numbers and grow shelf for the control board's 3D parts.
+- `spotlight-v2/spotlight_v2.py` is imported by the eave lights, house numbers, grow shelf and parking guide for the control
+  board's 3D parts.
   The parts' positions are copied by hand from `board-v2/out/placement.json` (the constants after "electronics: the
   control board"), so update them when a part moves on the board. The printed dummy board reads its outline and holes
   from `board-v2/out/circuit.json` at run time, so build the board first. `board-v2/lib/outline.ts` must match V2's
   bore and rod positions.
 - `house-numbers/build_guide.py` loads `eave-lights/build_guide.py` for its CSS, tick-box script and SVG helpers. It
   asserts on the eave script's progress line, so a change there can break the house numbers' guide.
-  `grow-shelf/build_guide.py` and `closet-light/build_guide.py` load it the same way, for the same helpers.
+  `grow-shelf/build_guide.py`, `closet-light/build_guide.py` and `parking-guide/build_guide.py` load it the same way,
+  for the same helpers.
 - `grow-shelf/shelf_planner_template.html` re-does `grow_shelf.py`'s light sums (`ppfd_grid()`, `bar_ys()`) in
   JavaScript. Keep the two in step: at the defaults both give 156 µmol/m²/s.
+- The parking guide's bar logic is in four places: `guide_frame()` in `parking_guide.py`, the viewer's and the
+  planner's `frame()` in their templates, and the Guide effect's lambda in `firmware/packages/parking.yaml`. The
+  planner also re-does `sight()`. Change one, change all four: at the defaults the stop is 58 cm and the driver sees
+  661 to 2389 mm of the wall.
 - `common/printfile.py` calls `set_circular_segments(48)` when it's imported, which changes the default resolution of
   any circle made afterwards without an explicit segment count. The models import it partway through a run, as the
   originals did. Don't move that import without checking the 3MFs come out the same.
@@ -79,6 +86,7 @@ BOMs, Gerbers. Edit the generator or its `*_template.html`, never the output, th
 | house-numbers | `house_numbers.py --quick` | `house_numbers.py --gallery` (all six styles, the pages, previews and guide) |
 | grow-shelf | `grow_shelf.py --quick` | `grow_shelf.py` |
 | closet-light | `closet_light.py --quick` | `closet_light.py` |
+| parking-guide | `parking_guide.py --quick` | `parking_guide.py` |
 
 - Every model prints a `CHECK:` line to stderr for each fit problem; read them, don't rely on the exit code. The eave
   lights' and house numbers' `--quick` exit 1 on a problem; V2's `--quick` always exits 0; V1 has no `--quick` (any

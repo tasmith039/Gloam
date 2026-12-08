@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Garage Parking Guide · Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root {
+  --bg: #f1eee8; --panel: #faf8f4; --fg: #1f1c18; --muted: #645d54; --line: #dcd6cc; --chip: #e8e3da;
+  --accent: #2f62a8; --accent-ink: #fff; --ok: #2f7d4f; --warn: #b7791f; --bad: #b3261e; --feed: #2f6fb3;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #7fb0ff; --accent-ink: #08162b; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #7fb0ff; --accent-ink: #08162b; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font-body); }
+.wrap { display: grid; grid-template-columns: 360px minmax(0, 1fr); min-height: 100vh; }
+aside { background: var(--panel); border-right: 1px solid var(--line); padding: 24px 22px 40px; display: grid; gap: 18px; align-content: start; }
+main { padding: 26px 28px 60px; display: grid; gap: 22px; align-content: start; min-width: 0; }
+.eyebrow { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font: 600 28px/1.1 var(--font-display); letter-spacing: -0.01em; }
+h2 { margin: 0 0 10px; font: 600 16px/1.2 var(--font-display); }
+h3 { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { margin: 8px 0 0; color: var(--muted); }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
+legend { padding: 0; margin-bottom: 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+label.f { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 10px; align-items: center; font-size: 13px; }
+label.f small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+input, select { font: 400 13px var(--font-mono); padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 100%; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.runs { display: grid; gap: 6px; }
+.run { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; align-items: center; }
+.run select { grid-column: 1 / 4; }
+.runs .hd { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; font-size: 11px; color: var(--muted); }
+.run + .run { border-top: 1px dashed var(--line); padding-top: 6px; }
+button { font: 500 13px/1 var(--font-body); padding: 8px 11px; border-radius: 7px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); cursor: pointer; }
+button.x { padding: 6px 0; width: 28px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.card .k { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.card .v { font: 600 24px/1.15 var(--font-display); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.card .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+section.ctl { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 14px; min-width: 0; }
+.ctl-h { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.ctl-h h2 { margin: 0; }
+.pill { font: 500 12px/1 var(--font-mono); padding: 5px 8px; border-radius: 999px; background: var(--chip); color: var(--fg); }
+.pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+svg.strip { width: 100%; height: auto; display: block; }
+svg .axis { stroke: var(--line); }
+svg .chain { stroke: var(--fg); stroke-width: 2; }
+svg .run-b { stroke: var(--muted); stroke-dasharray: 3 3; }
+svg .lbl { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg .lbl.f { fill: var(--feed); }
+svg .volt { fill: none; stroke: var(--accent); stroke-width: 2; }
+svg .lim { stroke: var(--bad); stroke-dasharray: 5 4; }
+svg .feed { fill: var(--feed); }
+svg .feedline { stroke: var(--feed); stroke-width: 1.5; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { font: 500 11px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+td.n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.warns { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.warns li.bad::marker { color: var(--bad); } .warns li.warn::marker { color: var(--warn); } .warns li.ok::marker { color: var(--ok); }
+pre { margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--chip); font: 400 12.5px/1.5 var(--font-mono); overflow-x: auto; }
+.copy { float: right; margin: -4px 0 6px 8px; }
+.note { font-size: 12.5px; color: var(--muted); margin: 0; }
+.links a { color: var(--accent); }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); } main { padding: 20px 16px 50px; } }
+</style>
+<style>
+svg.side { width: 100%; height: auto; display: block; }
+svg.side .floor { stroke: var(--muted); stroke-width: 2; }
+svg.side .wallr { fill: var(--chip); stroke: var(--muted); }
+svg.side .car { fill: var(--chip); stroke: var(--fg); stroke-width: 1.5; }
+svg.side .wheel { fill: var(--fg); }
+svg.side .glass { fill: var(--line); }
+svg.side .eye { fill: var(--accent); }
+svg.side .sight { stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 6 4; fill: none; }
+svg.side .band { fill: var(--accent); opacity: 0.18; }
+svg.side .barm { fill: var(--fg); }
+svg.side .pod { fill: var(--fg); }
+svg.side .beam { fill: var(--feed); opacity: 0.12; stroke: var(--feed); stroke-dasharray: 3 3; }
+svg.side .z-red { fill: #e0392b; } svg.side .z-amber { fill: #f0a02a; } svg.side .z-green { fill: #2fb760; }
+svg.side .lbl { fill: var(--muted); font: 400 12px var(--font-mono); }
+svg.side .lbl.b { fill: var(--fg); font-weight: 500; }
+svg.side .door { stroke: var(--muted); stroke-width: 3; stroke-dasharray: 8 5; }
+svg.side .dim { stroke: var(--muted); stroke-width: 1; }
+.barview { display: flex; gap: 3px; padding: 10px; border-radius: 8px; background: #1a1a1a; }
+.barview i { flex: 1; height: 16px; border-radius: 3px; background: #333; }
+.row2 { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.row2 input[type=range] { width: 100%; accent-color: var(--accent); }
+.yaml-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.mini-b { padding: 4px 8px; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside>
+    <header>
+      <p class="eyebrow">Gloam · parking guide</p>
+      <h1>Parking planner</h1>
+      <p class="lede">Put in your car and your garage. It works out where the car should stop, where to put the bar so you can see it over the bonnet, where the sensor goes, and the ESPHome settings. It updates as you type.</p>
+      <p class="note links"><a href="__VIEWER_URL__" target="_blank" rel="noopener">3D model</a> · <a href="__GUIDE_URL__" target="_blank" rel="noopener">Build guide</a></p>
+    </header>
+
+    <fieldset>
+      <legend>The car</legend>
+      <label class="f">Type<select id="car"></select></label>
+      <label class="f"><span>Length, mm</span><input id="length" type="number" step="10" min="2500" max="7000"></label>
+      <label class="f"><span>Bumper, bottom, mm<small>the front bumper's lowest flat face</small></span><input id="bumpLo" type="number" step="10" min="100"></label>
+      <label class="f"><span>Bumper, top, mm</span><input id="bumpHi" type="number" step="10" min="200"></label>
+      <label class="f"><span>Bonnet's front edge, mm up<small>the highest point of its leading edge</small></span><input id="bonH" type="number" step="10" min="400"></label>
+      <label class="f"><span>…and behind the bumper, mm</span><input id="bonS" type="number" step="10" min="0"></label>
+      <label class="f"><span>Your eyes, mm up<small>sitting in the driver's seat</small></span><input id="eyeH" type="number" step="10" min="800"></label>
+      <label class="f"><span>…and behind the bumper, mm</span><input id="eyeS" type="number" step="10" min="1000"></label>
+      <label class="f"><span>Windscreen's top, mm up<small>its top edge, ahead of your eyes</small></span><input id="hdrH" type="number" step="10" min="900"></label>
+      <label class="f"><span>…and behind the bumper, mm</span><input id="hdrS" type="number" step="10" min="500"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The garage</legend>
+      <label class="f"><span>Depth, mm<small>the front wall to the garage door's line</small></span><input id="depth" type="number" step="50" min="3000"></label>
+      <label class="f"><span>Gap at the front, mm<small>the bumper to the wall, parked</small></span><input id="gap" type="number" step="25" min="100"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Mounting</legend>
+      <label class="f"><span>Bar height, mm<small>its centre line</small></span><input id="barZ" type="number" step="25" min="300"></label>
+      <div><button id="useSuggest" class="mini-b" type="button">Use the suggested height</button></div>
+      <label class="f"><span>Sensor height, mm<small>its centre</small></span><input id="podZ" type="number" step="10" min="150"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The guide</legend>
+      <label class="f"><span>Starts, cm before the stop</span><input id="range" type="number" step="10" min="50" max="380"></label>
+      <label class="f"><span>Amber, the last cm</span><input id="amber" type="number" step="5" min="10"></label>
+      <label class="f"><span>Stays lit, s<small>once the car is still</small></span><input id="idle" type="number" step="5" min="5" max="600"></label>
+      <label class="f"><span>Pixels<small>60/m WS2812B</small></span><input id="pixels" type="number" step="2" min="6" max="120"></label>
+    </fieldset>
+    <div style="display:flex;gap:8px"><button id="reset" type="button">Reset</button></div>
+  </aside>
+
+  <main>
+    <div class="cards" id="cards"></div>
+
+    <section class="ctl">
+      <div class="ctl-h"><h2>From the side, parked</h2><span class="pill" id="sidePill"></span></div>
+      <svg class="side" id="side" viewBox="0 0 1000 420" role="img" aria-label="The car parked, the wall, the bar, the sensor and the driver's sight lines"></svg>
+      <p class="note">The shaded band on the wall is what you can see through the windscreen from the driver's seat, between the bonnet and the windscreen's top. The coloured stretch on the floor is where the bumper is when the bar shows each colour.</p>
+    </section>
+
+    <section class="ctl">
+      <div class="ctl-h"><h2>What the bar shows</h2><span class="pill" id="barPill"></span></div>
+      <div class="row2"><input id="pos" type="range" min="-30" max="400" step="1" aria-label="The bumper's distance from the sensor, in cm"><output id="posOut"></output></div>
+      <div class="barview" id="barview" aria-hidden="true"></div>
+      <p class="note">Drag to move the car. This is the bar as the firmware draws it while the car is moving; once it has been still for the time you set, it goes dark.</p>
+    </section>
+
+    <section class="ctl">
+      <h2>Checks</h2>
+      <ul class="warns" id="warns"></ul>
+    </section>
+
+    <section class="ctl">
+      <div class="yaml-h"><h2>ESPHome</h2><button id="copy" class="copy" type="button">Copy</button></div>
+      <p class="note">Put these in the <code>substitutions:</code> of <code>firmware/parking-guide.yaml</code>. The stop, the start, the amber stretch and the time can all be changed later in Home Assistant, and the button sets the stop from where the car really is.</p>
+      <pre id="yaml"></pre>
+    </section>
+
+    <section class="ctl">
+      <h2>How it works it out</h2>
+      <ul class="warns">
+        <li>The stop is the gap at the front less the pod's depth (the sensor's face is that far out from the wall), in cm.</li>
+        <li>From the driver's seat you see the wall over the bonnet's front edge and under the windscreen's top. Each of those is a straight line from your eyes to the wall; the bar has to be between them. The car at the stop is the worst case for both, so that's the one worked out.</li>
+        <li>The suggested height is your eye height, kept at least 150 mm inside the band: that's where a glance finds it.</li>
+        <li>The sensor's beam is about 30° wide. It wants to hit the flat of the bumper, not the number plate's edge or the grille's slats.</li>
+        <li>HC-SR04 sensors are good for about 4 m. Past about 3 m, a sloping bonnet sends less of the sound back, so keep the start under that if you can.</li>
+        <li>Measure the car rather than trusting the presets: a tape from the floor to the bonnet's edge, and to your eye with you sitting in the seat.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script>
+const PLAN = /*PLANNER_JSON*/null;
+const $ = (id) => document.getElementById(id);
+const KEY = 'parking-planner-v1';
+const carDef = (k) => {
+  const c = PLAN.cars.find((x) => x.key === k);
+  return { length: c.length, bumpLo: c.bumper[0], bumpHi: c.bumper[1], bonS: c.bonnet[0], bonH: c.bonnet[1],
+           eyeS: c.eye[0], eyeH: c.eye[1], hdrS: c.header[0], hdrH: c.header[1] };
+};
+const DEF = Object.assign({ car: PLAN.car }, carDef(PLAN.car), {
+  depth: PLAN.garage_d, gap: PLAN.gap, barZ: PLAN.bar_z, podZ: PLAN.pod_z, range: PLAN.range, amber: PLAN.amber,
+  idle: PLAN.idle, pixels: PLAN.pixels, pos: Math.round((PLAN.gap - PLAN.pod_depth) / 10 + 90),
+});
+let S;
+try { S = Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = structuredClone(DEF); }
+
+for (const c of PLAN.cars) $('car').add(new Option(c.label, c.key));
+$('car').add(new Option('My own measurements', 'custom'));
+const FIELDS = Object.keys(DEF);
+const CAR_FIELDS = ['length', 'bumpLo', 'bumpHi', 'bonS', 'bonH', 'eyeS', 'eyeH', 'hdrS', 'hdrH'];
+function fill() { for (const f of FIELDS) $(f).value = S[f]; }
+for (const f of FIELDS) $(f).addEventListener('input', () => {
+  const el = $(f);
+  S[f] = el.type === 'number' || el.type === 'range' ? parseFloat(el.value) : el.value;
+  if (f === 'car' && S.car !== 'custom') { Object.assign(S, carDef(S.car)); fill(); }
+  else if (CAR_FIELDS.includes(f) && S.car !== 'custom') { S.car = 'custom'; $('car').value = 'custom'; }
+  update();
+});
+$('reset').addEventListener('click', () => { S = structuredClone(DEF); fill(); update(); });
+$('useSuggest').addEventListener('click', () => { S.barZ = plan().suggest; fill(); update(); });
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('yaml').textContent); $('copy').textContent = 'Copied'; }
+  catch { $('copy').textContent = 'Select and copy'; }
+  setTimeout(() => { $('copy').textContent = 'Copy'; }, 1400);
+});
+
+// ---------- the sums: the same as parking_guide.py's sight(), suggest_bar() and plan() ----------
+function plan() {
+  const lo = S.eyeH + (S.bonH - S.eyeH) * (S.gap + S.eyeS) / (S.eyeS - S.bonS);
+  const hi = S.eyeH + (S.hdrH - S.eyeH) * (S.gap + S.eyeS) / (S.eyeS - S.hdrS);
+  const suggest = Math.round(Math.min(Math.max(S.eyeH, lo + 150), hi - 150) / 50) * 50;
+  const stop = (S.gap - PLAN.pod_depth) / 10;
+  const chW = S.pixels * PLAN.px_ma / 1000 * 5;
+  return { lo, hi, suggest, stop, start: stop + S.range, behind: S.depth - S.gap - S.length,
+           chW, maxW: Math.min(PLAN.max_w, 3 * chW) };
+}
+// the firmware's frame, as guide_frame() in parking_guide.py
+function frame(d, p) {
+  const n = S.pixels, half = Math.ceil(n / 2);
+  if (d > p.start || d > PLAN.sensor_max) return ['off', 0];
+  const f = Math.min(1, Math.max(0, (d - p.stop) / S.range));
+  const lit = Math.max(1, Math.ceil(half * (1 - f)));
+  if (d < p.stop - PLAN.over) return ['flash', half];
+  if (d <= p.stop + PLAN.ok) return ['red', half];
+  if (d <= p.stop + S.amber) return ['amber', lit];
+  return ['green', lit];
+}
+const CSS = { red: '#ff2a1e', flash: '#ff2a1e', amber: '#ffa21f', green: '#38e06a' };
+
+function drawSide(p) {
+  const W = 1000, H = 420, padL = 20, padR = 70, padB = 40, padT = 20;
+  const span = Math.max(S.depth, S.gap + S.length + 400);
+  const top = Math.max(S.hdrH + 300, S.barZ + 200, p.hi > 0 ? Math.min(p.hi, 2600) : 2000, 2000);
+  const k = Math.min((W - padL - padR) / span, (H - padT - padB) / top);
+  const X = (dist) => W - padR - dist * k;          // distance from the wall -> x
+  const Y = (z) => H - padB - z * k;
+  const out = [];
+  // the floor zones: where the bumper is for each colour (the sensor's face is pod_depth from the wall)
+  const at = (cm) => X(cm * 10 + PLAN.pod_depth);
+  const zone = (a, b, cls) => out.push(`<rect class="${cls}" x="${at(b).toFixed(1)}" y="${Y(0) + 2}" width="${Math.max(0, at(a) - at(b)).toFixed(1)}" height="9" rx="2"/>`);
+  zone(p.stop - PLAN.over, p.stop + PLAN.ok, 'z-red');
+  zone(p.stop + PLAN.ok, p.stop + S.amber, 'z-amber');
+  zone(p.stop + S.amber, p.start, 'z-green');
+  out.push(`<line class="floor" x1="${padL}" x2="${W - padR + 30}" y1="${Y(0)}" y2="${Y(0)}"/>`);
+  out.push(`<rect class="wallr" x="${X(0)}" y="${Y(top)}" width="22" height="${Y(0) - Y(top)}"/>`);
+  if (S.depth <= span) out.push(`<line class="door" x1="${X(S.depth)}" x2="${X(S.depth)}" y1="${Y(0)}" y2="${Y(2100)}"/><text class="lbl" x="${X(S.depth) + 6}" y="${Y(2100) + 14}">door</text>`);
+  // the car: the wall at the right, its nose toward it
+  const g = S.gap, L = S.length;
+  const cx = (s) => X(g + s);
+  const wsBase = [S.hdrS - Math.max(450, (S.hdrH - S.bonH) * 1.25), S.bonH + 140];
+  const roofEnd = Math.min(L - 500, S.eyeS + 1100);
+  const pts = [[0, S.bumpLo - 60], [0, S.bumpHi], [S.bonS, S.bonH], wsBase, [S.hdrS, S.hdrH], [S.hdrS + 200, S.hdrH + 40],
+               [roofEnd, S.hdrH + 30], [roofEnd + 450, S.bonH + 230], [L - 60, S.bonH + 170], [L, S.bumpHi + 80], [L, S.bumpLo],
+               [L - 250, Math.max(160, S.bumpLo - 100)], [250, Math.max(160, S.bumpLo - 100)]];
+  out.push(`<polygon class="car" points="${pts.map(([s, h]) => `${cx(s).toFixed(1)},${Y(h).toFixed(1)}`).join(' ')}"/>`);
+  out.push(`<polygon class="glass" points="${[[wsBase[0] + 40, wsBase[1] + 20], [S.hdrS + 10, S.hdrH - 25], [roofEnd - 20, S.hdrH - 15], [roofEnd + 330, S.bonH + 250], [wsBase[0] + 330, S.bonH + 240]].map(([s, h]) => `${cx(s).toFixed(1)},${Y(h).toFixed(1)}`).join(' ')}"/>`);
+  const wr = Math.max(300, Math.min(420, S.bumpLo + 30));
+  for (const s of [Math.min(950, L * 0.2), L - Math.min(950, L * 0.2)]) out.push(`<circle class="wheel" cx="${cx(s)}" cy="${Y(wr)}" r="${wr * k}"/>`);
+  // sight lines from the eye to the wall over the bonnet and under the windscreen's top
+  const ex = cx(S.eyeS), ey = Y(S.eyeH);
+  const inBand = p.lo > 0 ? p.lo : 0;
+  out.push(`<rect class="band" x="${X(0) - 4}" y="${Y(Math.min(p.hi, top))}" width="8" height="${Math.max(0, Y(inBand) - Y(Math.min(p.hi, top)))}"/>`);
+  out.push(`<line class="sight" x1="${ex}" y1="${ey}" x2="${X(0)}" y2="${Y(p.lo)}"/>`);
+  out.push(`<line class="sight" x1="${ex}" y1="${ey}" x2="${X(0)}" y2="${Y(Math.min(p.hi, top))}"/>`);
+  out.push(`<circle class="eye" cx="${ex}" cy="${ey}" r="5"/>`);
+  // the sensor's beam
+  const t = Math.tan(PLAN.sensor_deg * Math.PI / 180);
+  const reach = Math.min(p.start * 10 + PLAN.pod_depth, span);
+  out.push(`<polygon class="beam" points="${X(PLAN.pod_depth)},${Y(S.podZ)} ${X(reach)},${Y(Math.max(0, S.podZ + reach * t))} ${X(reach)},${Y(Math.max(0, S.podZ - reach * t))}"/>`);
+  out.push(`<rect class="pod" x="${X(PLAN.pod_depth)}" y="${Y(S.podZ) - 5}" width="${PLAN.pod_depth * k + 2}" height="10"/>`);
+  out.push(`<rect class="barm" x="${X(0) - 3}" y="${Y(S.barZ) - 6}" width="9" height="12" rx="2"/>`);
+  out.push(`<text class="lbl b" x="${X(0) + 28}" y="${Y(S.barZ) + 4}">bar ${S.barZ}</text>`);
+  out.push(`<text class="lbl" x="${X(0) + 28}" y="${Y(S.podZ) + 4}">sensor ${S.podZ}</text>`);
+  out.push(`<text class="lbl" x="${X(0) + 28}" y="${Math.max(padT + 10, Y(Math.min(p.hi, top)) + 12)}">${Math.round(p.hi)}</text>`);
+  out.push(`<text class="lbl" x="${X(0) + 28}" y="${Y(p.lo) + 4}">${Math.round(p.lo)}</text>`);
+  out.push(`<text class="lbl" x="${(X(0) + X(g)) / 2}" y="${Y(0) + 30}" text-anchor="middle">${g}</text>`);
+  if (p.behind > 0 && S.depth <= span) out.push(`<text class="lbl" x="${(X(S.depth) + X(g + L)) / 2}" y="${Y(0) + 30}" text-anchor="middle">${Math.round(p.behind)}</text>`);
+  $('side').innerHTML = out.join('');
+  $('sidePill').textContent = `driver sees ${Math.round(p.lo)}–${Math.round(p.hi)} mm`;
+}
+
+let flashOn = true;
+function drawBar(p) {
+  const [c, lit] = frame(S.pos, p);
+  const n = S.pixels;
+  const on = c !== 'off' && (c !== 'flash' || flashOn);
+  $('barview').innerHTML = Array.from({ length: n }, (_, i) => {
+    const k = Math.min(i, n - 1 - i);
+    return `<i style="${on && k < lit ? `background:${CSS[c]};box-shadow:0 0 8px ${CSS[c]}` : ''}"></i>`;
+  }).join('');
+  $('posOut').textContent = `${S.pos} cm`;
+  $('barPill').textContent = { off: 'dark', green: 'green: coming', amber: 'amber: slow', red: 'red: stop', flash: 'flashing red: back up' }[c];
+}
+setInterval(() => { flashOn = !flashOn; if (frame(S.pos, plan())[0] === 'flash') drawBar(plan()); }, 250);
+
+function update() {
+  localStorage.setItem(KEY, JSON.stringify(S));
+  const p = plan();
+  $('pos').min = Math.max(0, Math.floor(p.stop - 30)); $('pos').max = Math.ceil(Math.min(PLAN.sensor_max, p.start + 40));
+  const f0 = (v) => Math.round(v).toString();
+  const cards = [
+    ['The stop', `${p.stop.toFixed(0)} cm`, 'from the sensor: the firmware\'s stop'],
+    ['Behind the car', `${f0(p.behind)} mm`, 'to the garage door\'s line'],
+    ['The bar', `${S.barZ} mm`, `suggested ${p.suggest} mm · its centre line`],
+    ['Driver sees', `${f0(p.lo)}–${f0(p.hi)}`, 'mm up the wall, at the stop'],
+    ['The guide starts', `${(p.start / 100).toFixed(2)} m`, 'from the sensor'],
+    ['The strip', `${p.maxW.toFixed(1)} W cap`, `${S.pixels} pixels, ${(S.pixels * 1000 / PLAN.per_m).toFixed(0)} mm`],
+  ];
+  $('cards').innerHTML = cards.map(([k, v, s]) => `<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+  drawSide(p);
+  drawBar(p);
+
+  const W = [];
+  const add = (cls, t) => W.push(`<li class="${cls}">${t}</li>`);
+  if (p.behind < PLAN.door_min) add('bad', `Only ${f0(p.behind)} mm behind the car for the garage door. Park closer to the wall, or check the depth.`);
+  else add('ok', `${f0(p.behind)} mm behind the car for the garage door.`);
+  if (S.gap < 300) add('warn', `${S.gap} mm in front is tight to walk past. The sensor's pod sticks out ${Math.round(PLAN.pod_depth)} mm too.`);
+  if (p.lo >= p.hi - 100) add('bad', 'From this seat you can hardly see the wall at the stop. Park further from the wall, or check the eye and bonnet heights.');
+  else if (S.barZ < p.lo + 50) add('bad', `The bar at ${S.barZ} mm is hidden by the bonnet at the stop: it needs to be over ${f0(p.lo + 50)} mm. Try ${p.suggest} mm.`);
+  else if (S.barZ > p.hi - 50) add('bad', `The bar at ${S.barZ} mm is above the windscreen's top at the stop. Try ${p.suggest} mm.`);
+  else add('ok', `The bar shows from the driver's seat all the way in: ${f0(S.barZ - p.lo)} mm over the bonnet's line at the stop.`);
+  if (S.podZ - 40 < S.bumpLo || S.podZ + 40 > S.bumpHi) add('warn', `The sensor at ${S.podZ} mm is near the bumper's edge (${S.bumpLo}–${S.bumpHi} mm). Aim it at the middle: ${f0((S.bumpLo + S.bumpHi) / 2)} mm.`);
+  else add('ok', `The sensor hits the bumper's flat, ${S.bumpLo}–${S.bumpHi} mm.`);
+  if (S.podZ < 250) add('warn', 'Low down, the beam may catch the floor at a distance. Try it before fixing the pod.');
+  if (p.start > PLAN.sensor_max) add('bad', `The guide starts ${(p.start / 100).toFixed(1)} m out, past the sensor's ${PLAN.sensor_max / 100} m. Shorten it.`);
+  else if (p.start > 300) add('warn', `It starts ${(p.start / 100).toFixed(1)} m out. Past about 3 m, ultrasonic readings get patchy on a sloping bonnet.`);
+  if (S.amber >= S.range) add('warn', 'The amber stretch is as long as the whole guide, so it never shows green.');
+  if (S.pixels * 1000 / PLAN.per_m > 1200) add('warn', 'A long bar: the board\'s 5 V budget caps it, so it won\'t be brighter.');
+  $('warns').innerHTML = W.join('');
+
+  $('yaml').textContent = ['substitutions:', `  stop_cm: "${p.stop.toFixed(0)}"`, `  range_cm: "${S.range}"`, `  amber_cm: "${S.amber}"`,
+    `  idle_s: "${S.idle}"`, `  pixel_count: "${S.pixels}"`, `  channel_watts: "${p.chW.toFixed(1)}"`, `  max_watts: "${p.maxW.toFixed(1)}"`].join('\n');
+}
+
+fill();
+update();
+</script>
+</body>
+</html>

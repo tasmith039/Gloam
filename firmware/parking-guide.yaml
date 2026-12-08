@@ -1,0 +1,24 @@
+# Garage parking guide (hardware/parking-guide): a V2 board in its rings build in a box on the garage's front wall,
+# a bar of WS2812B on J2, an ultrasonic sensor at bumper height and a push button on J4. Thread only; it's mains
+# powered, so it joins as a full Thread device and can relay for the lights beyond it.
+#
+# Set up for the parking planner's default: a family saloon parked 600 mm from the wall, a 30-pixel bar. Put the
+# planner's substitutions in for yours. The stop, where the guide starts, the amber stretch and how long it stays lit
+# can all be changed in Home Assistant afterwards; holding the box's button for 2 s with the car parked sets the stop.
+
+substitutions:
+  name: parking-guide
+  friendly_name: Parking Guide
+  api_key: !secret parking_guide_api_key
+  stop_cm: "58"
+  range_cm: "250"
+  amber_cm: "60"
+  idle_s: "30"
+  pixel_count: "30"
+  channel_watts: "3.0"
+  max_watts: "6.0"
+
+packages:
+  base: !include packages/base.yaml
+  network: !include packages/thread.yaml
+  parking: !include packages/parking.yaml

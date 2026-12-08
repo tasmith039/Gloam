@@ -1,7 +1,7 @@
 # Gloam
 
 Open, printable outdoor lights that join one Thread mesh and run in Home Assistant through ESPHome, and two indoor
-lights on the same firmware: a grow light shelf and a battery closet light. Each light is a parametric enclosure written in Python, an open control
+lights and a garage one on the same firmware: a grow light shelf, a battery closet light and a parking guide. Each light is a parametric enclosure written in Python, an open control
 board, and a shared set of ESPHome packages.
 
 **Status:** early. These are concept designs. Parts of the spotlights have been printed and a pixel board has been
@@ -19,6 +19,7 @@ number as a starting point and check it against your own parts.
 | **Lit house numbers** | Monoline digits lit by bullets along their centre lines, in six styles: face-lit, halo-lit, a street name lit through a stencil or in raised letters, a column on a post, and loose digits on studs. With a sign designer and a build guide. | Concept; sliced, nothing printed | [`hardware/house-numbers`](hardware/house-numbers/README.md) |
 | **Grow light shelf** | Indoors: a seed-starting rack from a wire shelving unit, with LED bars on printed clips under each shelf. Each level is a dimmable light; the controller keeps the day length and sunrise fade on its own clock and counts each level's DLI. With a shelf planner and a build guide. | Concept; sliced, nothing printed | [`hardware/grow-shelf`](hardware/grow-shelf/README.md) |
 | **Closet light** | Indoors, on one 18650 cell: a bar of warm-white strip under a shelf that fades on when the door opens, from a magnetic contact that wakes the XIAO out of deep sleep. A charge lasts months and tops up over USB-C. With a battery planner and a build guide. | Concept; sliced, nothing printed | [`hardware/closet-light`](hardware/closet-light/README.md) |
+| **Garage parking guide** | A light bar on the garage's front wall that goes green, amber, then red as the car nears its stop, from an ultrasonic sensor at bumper height. The bar fills in towards the middle as the car closes in, and goes dark once it's parked. A button saves the stop. With a planner for the bar's height and a build guide. | Concept; sliced, nothing printed | [`hardware/parking-guide`](hardware/parking-guide/README.md) |
 
 [`hardware/common`](hardware/common/printfile.py) holds the print-file writer every model uses.
 
@@ -62,6 +63,7 @@ loads its models with `fetch`).
 | Lit house numbers | [3D model](hardware/house-numbers/out/viewer/index.html), [sign designer](hardware/house-numbers/out/sign_designer.html), [build guide](hardware/house-numbers/out/house_numbers_build_guide.html) |
 | Grow light shelf | [3D model](hardware/grow-shelf/out/grow_shelf_viewer.html), [shelf planner](hardware/grow-shelf/out/shelf_planner.html), [build guide](hardware/grow-shelf/out/grow_build_guide.html) |
 | Closet light | [3D model](hardware/closet-light/out/closet_light_viewer.html), [battery planner](hardware/closet-light/out/battery_planner.html), [build guide](hardware/closet-light/out/closet_build_guide.html) |
+| Garage parking guide | [3D model](hardware/parking-guide/out/parking_guide_viewer.html), [planner](hardware/parking-guide/out/parking_planner.html), [build guide](hardware/parking-guide/out/parking_build_guide.html) |
 
 ## Getting started
 
@@ -86,7 +88,7 @@ npm run build      # Gerbers, BOM and the board's files in out/
 The firmware needs ESPHome 2026.11 or newer: start with [`firmware/README.md`](firmware/README.md).
 
 **Printing.** The 3MFs are Bambu Studio projects set up for a Bambu Lab P2S: PLA for the fit checks, then ASA (or
-PETG) for outdoors. The grow shelf and the closet light are indoors and print in PETG. Other slicers open them as plain 3MFs; check the walls, infill and supports for your printer.
+PETG) for outdoors. The grow shelf, the closet light and the parking guide are indoors and print in PETG. Other slicers open them as plain 3MFs; check the walls, infill and supports for your printer.
 `hardware/common/printfile.py` can write plain 3MF sheets for any bed size.
 
 ## Repository layout
@@ -102,6 +104,7 @@ hardware/
   house-numbers/     six styles of lit sign, sign designer, build guide, BOM
   grow-shelf/        bar clips, junction, tray risers, controller box, shelf planner, build guide, BOM
   closet-light/      battery body, lid, far clip, battery planner, build guide, BOM
+  parking-guide/     box, lid, sensor pod, far clip, planner, build guide, BOM
 docs/ideas.md        light types and pages worth adding
 index.html           the hub: every page in one window
 tools/               thread-dataset.mjs: a new Thread network dataset for a Gloam border router
