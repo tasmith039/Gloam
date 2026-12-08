@@ -6,7 +6,9 @@ the [eave lights](../hardware/eave-lights/README.md), the [lit house numbers](..
 the [grow light shelf](../hardware/grow-shelf/README.md), the [closet light](../hardware/closet-light/README.md), the
 [garage parking guide](../hardware/parking-guide/README.md), the [solar path stake](../hardware/solar-stake/README.md),
 the [portable workshop light](../hardware/workshop-light/README.md), the
-[hardscape light](../hardware/hardscape-light/README.md) and the [step light](../hardware/step-light/README.md).
+[hardscape light](../hardware/hardscape-light/README.md), the [step light](../hardware/step-light/README.md), the
+[well light](../hardware/well-light/README.md), the [paver light](../hardware/paver-light/README.md) and the
+[pond light](../hardware/pond-light/README.md).
 
 ## Other types worth doing
 
@@ -15,10 +17,8 @@ the [portable workshop light](../hardware/workshop-light/README.md), the
 | **Motion / presence flood** | A security flood with a PIR or mmWave sensor, so it lights on approach and reports presence to Home Assistant. | The V2 board (spare GPIO and I²C on J4), the flood body |
 | **Under-cabinet / shelf strip** | Indoor 12 V or 24 V strip lighting with a small controller, for a workbench or a kitchen. | The firmware's strip config, the warm-white MOSFET driver |
 | **Path / bollard light** | A post 30–60 cm tall with a downward-facing hood. The most common landscape light after spots. | The V2 board, rings, the tee pod's gland pattern |
-| **Well (in-ground) light** | Buried and facing up, for trees and walls. Needs IP67, a drain and a walk-over lid. | The V2 board, cup and seals; it's the hardest seal |
 | **Wall wash / flood** | A wide, shallow flood on a wall bracket. | The V2 rings, cup and seal; a new body |
 | **Downlight / moonlight** | Hangs in a tree and points down: a spot with a strap mount. | V2 as it is, plus a new mount |
-| **Paver light** | Set flush in a patio's paving, beside the hardscape light's walls. Needs a walk-over lid and a drain. | The hardscape light's box and zones, the well light's seal |
 | **String / festoon controller** | A sealed controller box that drives a bought pixel string on the run. | The V2 board in a tee-pod-style box |
 | **Indoor can-less retrofit** | Smart can-less downlights flashed to ESPHome: reflash the Tuya (BK7231N) ones in place, swap an ESP32 into the Bluetooth-only ones. | ESPHome packages |
 | **Power / hub box** | Holds the supply, the main fuse and a mains-powered border router, so no light has to be the router. | The tee pod, the V2 board |
@@ -26,7 +26,6 @@ the [portable workshop light](../hardware/workshop-light/README.md), the
 | **12 V porch sconce** | A wall lantern by the front door on the low-voltage run, so it joins the yard's scenes. | The V2 board and rings; a new diffuser body |
 | **Narrow-beam spot** | A V2 variant with a 10–15° optic for flag poles and tall trees. | V2's body and cup; a new insert |
 | **Gobo projector** | A pixel through a printed stencil and a lens, to throw patterns or seasonal shapes onto a wall or a driveway. | A V2 insert, the pixel firmware |
-| **Pond / fountain light** | Fully submersible (IP68) with potted electronics. The hardest seal of all, so it comes last. | The V2 board; a new potted body |
 | **Bench / desk task lamp** | Tunable white, high CRI (90+), on a printed articulated arm. | The workshop light, the warm-white MOSFET driver |
 | **Stair / hallway night path** | Low amber lights that come on ahead of you at night, from presence sensors. | The motion flood's sensor, the strip firmware |
 

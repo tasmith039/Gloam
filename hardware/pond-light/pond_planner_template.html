@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pond Light · Pond Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root {
+  --bg: #f1eee8; --panel: #faf8f4; --fg: #1f1c18; --muted: #645d54; --line: #dcd6cc; --chip: #e8e3da;
+  --accent: #8a5a1e; --accent-ink: #fff; --ok: #2f7d4f; --warn: #b7791f; --bad: #b3261e; --feed: #2f6fb3;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #e3a95c; --accent-ink: #1f1406; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #e3a95c; --accent-ink: #1f1406; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font-body); }
+.wrap { display: grid; grid-template-columns: 360px minmax(0, 1fr); min-height: 100vh; }
+aside { background: var(--panel); border-right: 1px solid var(--line); padding: 24px 22px 40px; display: grid; gap: 18px; align-content: start; }
+main { padding: 26px 28px 60px; display: grid; gap: 22px; align-content: start; min-width: 0; }
+.eyebrow { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font: 600 28px/1.1 var(--font-display); letter-spacing: -0.01em; }
+h2 { margin: 0 0 10px; font: 600 16px/1.2 var(--font-display); }
+h3 { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { margin: 8px 0 0; color: var(--muted); }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
+legend { padding: 0; margin-bottom: 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+label.f { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 10px; align-items: center; font-size: 13px; }
+label.f small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+input, select { font: 400 13px var(--font-mono); padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 100%; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.runs { display: grid; gap: 6px; }
+.run { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; align-items: center; }
+.run select { grid-column: 1 / 4; }
+.runs .hd { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; font-size: 11px; color: var(--muted); }
+.run + .run { border-top: 1px dashed var(--line); padding-top: 6px; }
+button { font: 500 13px/1 var(--font-body); padding: 8px 11px; border-radius: 7px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); cursor: pointer; }
+button.x { padding: 6px 0; width: 28px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.card .k { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.card .v { font: 600 24px/1.15 var(--font-display); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.card .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+section.ctl { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 14px; min-width: 0; }
+.ctl-h { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.ctl-h h2 { margin: 0; }
+.pill { font: 500 12px/1 var(--font-mono); padding: 5px 8px; border-radius: 999px; background: var(--chip); color: var(--fg); }
+.pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+svg.strip { width: 100%; height: auto; display: block; }
+svg .axis { stroke: var(--line); }
+svg .chain { stroke: var(--fg); stroke-width: 2; }
+svg .run-b { stroke: var(--muted); stroke-dasharray: 3 3; }
+svg .lbl { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg .lbl.f { fill: var(--feed); }
+svg .volt { fill: none; stroke: var(--accent); stroke-width: 2; }
+svg .lim { stroke: var(--bad); stroke-dasharray: 5 4; }
+svg .feed { fill: var(--feed); }
+svg .feedline { stroke: var(--feed); stroke-width: 1.5; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { font: 500 11px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+td.n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.warns { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.warns li.bad::marker { color: var(--bad); } .warns li.warn::marker { color: var(--warn); } .warns li.ok::marker { color: var(--ok); }
+pre { margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--chip); font: 400 12.5px/1.5 var(--font-mono); overflow-x: auto; }
+.copy { float: right; margin: -4px 0 6px 8px; }
+.note { font-size: 12.5px; color: var(--muted); margin: 0; }
+.links a { color: var(--accent); }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); } main { padding: 20px 16px 50px; } }
+</style>
+<style>
+svg.chart { width: 100%; height: auto; display: block; }
+svg.chart .grid { stroke: var(--line); }
+svg.chart .ax { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg.chart .bar { fill: var(--accent); }
+svg.chart .need { stroke: var(--bad); stroke-dasharray: 5 4; }
+svg.chart .cell { stroke: var(--panel); stroke-width: 1; }
+svg.chart .mark { stroke: var(--feed); stroke-width: 1.5; }
+svg.chart .markl { fill: var(--feed); font: 400 11px var(--font-mono); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.scroll { overflow-x: auto; }
+.yaml-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside>
+    <header>
+      <p class="eyebrow">Gloam · pond light</p>
+      <h1>Pond planner</h1>
+      <p class="lede">Put in your pond's shelf, the lights, their cable and how clear the water is. It works out how much light gets out of the water, the volts that reach each light down the chain, the power, the epoxy to mix and the washers each light needs to stay put, the cables to cut, and the ESPHome settings. It updates as you type.</p>
+      <p class="note links"><a href="__VIEWER_URL__" target="_blank" rel="noopener">3D model</a> · <a href="__GUIDE_URL__" target="_blank" rel="noopener">Build guide</a></p>
+    </header>
+
+    <fieldset>
+      <legend>The pond</legend>
+      <label class="f"><span>Lights</span><input id="n" type="number" step="1" min="1" max="20"></label>
+      <label class="f"><span>Spacing, m<small>along the shelf</small></span><input id="spacing" type="number" step="0.05" min="0.15" max="3"></label>
+      <label class="f"><span>Depth, mm<small>the shelf under the surface</small></span><input id="depth" type="number" step="10" min="100" max="1000"></label>
+      <label class="f"><span>Tilt, °<small>from straight up</small></span><input id="tilt" type="number" step="5" min="0" max="60"></label>
+      <label class="f">Water<select id="water"></select></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The cable</legend>
+      <label class="f"><span>Cable<small>3-core, rubber, the same throughout</small></span><select id="awg"></select></label>
+      <label class="f"><span>Feed, m<small>the box to the first light</small></span><input id="feed" type="number" step="0.1" min="0.2" max="30"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Through the night</legend>
+      <label class="f"><span>White, %<small>dusk to lights-off</small></span><input id="white" type="number" step="5" min="5" max="100"></label>
+      <label class="f"><span>Amber, %<small>lights-off to dawn; 0 for none</small></span><input id="amber" type="number" step="5" min="0" max="100"></label>
+      <label class="f"><span>Ripple, %<small>how deep it goes; 0 for none</small></span><input id="ripple" type="number" step="5" min="0" max="80"></label>
+    </fieldset>
+    <div style="display:flex;gap:8px"><button id="reset" type="button">Reset</button></div>
+  </aside>
+
+  <main>
+    <div class="cards" id="cards"></div>
+
+    <section class="ctl">
+      <div class="ctl-h"><h2>Through the water</h2><span class="pill" id="waterPill"></span></div>
+      <svg class="chart" id="waterChart" viewBox="0 0 900 240" role="img" aria-label="The share of the light that reaches the surface, against the depth, for each kind of water"></svg>
+      <div class="legend" id="waterLegend"></div>
+      <p class="note">The share of each light's lumens that reaches the surface along its axis, against the shelf's depth, at your tilt. The dot is yours. Water takes light away along its path: clear filtered water about 40 % a metre, green water with algae most of it, silty water nearly all.</p>
+    </section>
+
+    <section class="ctl">
+      <div class="ctl-h"><h2>Down the chain</h2><span class="pill" id="voltPill"></span></div>
+      <svg class="chart" id="voltChart" viewBox="0 0 900 260" role="img" aria-label="The volts at each light, from the box down the chain"></svg>
+      <p class="note">The volts reaching each light with every light full on, from the first on the chain to the last. Under the dashed line a WS2811 output can't hold its 18.5 mA, and that light dims.</p>
+    </section>
+
+    <section class="ctl">
+      <h2>Each light</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Light</th><th class="n">From the box</th><th class="n">Volts in</th><th class="n">White spare</th><th class="n">Amber spare</th></tr></thead>
+        <tbody id="lightTable"></tbody>
+      </table></div>
+    </section>
+
+    <section class="ctl">
+      <h2>Checks</h2>
+      <ul class="warns" id="warns"></ul>
+    </section>
+
+    <section class="ctl">
+      <h2>To buy and mix</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>What</th><th class="n">Each</th><th class="n">How many</th><th class="n">In all</th></tr></thead>
+        <tbody id="cutTable"></tbody>
+      </table></div>
+    </section>
+
+    <section class="ctl">
+      <div class="yaml-h"><h2>ESPHome</h2><button id="copy" class="copy" type="button">Copy</button></div>
+      <p class="note">Put these in the <code>substitutions:</code> of <code>firmware/pond-light.yaml</code>.</p>
+      <pre id="yaml"></pre>
+    </section>
+
+    <section class="ctl">
+      <h2>How it works it out</h2>
+      <ul class="warns">
+        <li>Each light is the step light's board: a WS2811 drawing 18.5 mA for each of its three strings when they're on, and about 3.5 mA dark. The chain's volts are the step light's sums, with the box giving 12 V less the V2 board's bridge, and each length of cable losing its amps × its resistance there and back.</li>
+        <li>The light's path is from the resin's face to the surface along the cup's axis: the depth less the face's height over the shelf, over the cosine of the tilt. What gets through is e<sup>−k × path</sup>, k the water's attenuation a metre. Light leaving at a steep angle is also partly reflected back down at the surface; that isn't counted.</li>
+        <li>Under water a part weighs its volume × (its density − 1 g/ml). Printed solid, ASA is 1.07, so it barely sinks; the epoxy 1.15; A2 stainless 7.9. Each light should weigh at least 150 g under water, so a current or a fish doesn't move it.</li>
+        <li>The epoxy is the cup's bore from its floor to a millimetre under the rim, less the board and its parts.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script>
+const PLAN = /*PLANNER_JSON*/null;
+const NS = 'http://www.w3.org/2000/svg';
+const $ = (id) => document.getElementById(id);
+const KEY = 'pond-planner-v1';
+const D = PLAN.defaults;
+const DEF = { n: D.n, spacing: D.spacing, feed: D.feed, awg: D.awg, depth: D.depth, tilt: D.tilt, water: D.water,
+  white: Math.round(D.white * 100), amber: Math.round(D.amber * 100), ripple: Math.round(PLAN.ripple_depth * 100) };
+let S;
+try { S = Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = structuredClone(DEF); }
+
+for (const a of Object.keys(PLAN.awg)) $('awg').add(new Option(`${a} AWG (${({ 18: '0.75', 20: '0.5', 22: '0.33', 24: '0.2' })[a] || '?'} mm²)`, a));
+for (const w of PLAN.waters) $('water').add(new Option(w.label, w.key));
+const FIELDS = ['n', 'spacing', 'feed', 'awg', 'depth', 'tilt', 'water', 'white', 'amber', 'ripple'];
+function fill() { for (const f of FIELDS) $(f).value = S[f]; }
+for (const f of FIELDS) $(f).addEventListener('input', () => {
+  const e = $(f);
+  S[f] = e.tagName === 'SELECT' ? e.value : parseFloat(e.value);
+  update();
+});
+$('reset').addEventListener('click', () => { S = structuredClone(DEF); fill(); update(); });
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('yaml').textContent); $('copy').textContent = 'Copied'; }
+  catch { $('copy').textContent = 'Select and copy'; }
+  setTimeout(() => { $('copy').textContent = 'Copy'; }, 1400);
+});
+
+// ---------- the sums: the same as pond_light.py's pond_plan(), path_m() and ballast(), and the step light's
+// chain_plan() ----------
+function chainPlan(n, feed, jump, awg, walk, glow) {
+  const W = PLAN.strings.white, A = PLAN.strings.amber, ch = PLAN.ch_ma;
+  const sw = W.n * W.vf + W.r * ch / 1000;
+  const sa = A.n * A.vf + A.r * ch / 1000;
+  const stepA = (3 * ch + PLAN.idle_ma) / 1000;
+  const ohm = PLAN.awg[awg];
+  let v = PLAN.supply_v - PLAN.bridge_v;
+  const volts = [], heads = [];
+  for (let c = 0; c < n; c++) {
+    const length = c === 0 ? feed : jump;
+    v -= 2 * ohm * length * (n - c) * stepA;
+    volts.push(v);
+    heads.push(Math.min(v - PLAN.d1_v - sw, v - PLAN.d1_v - sa));
+  }
+  const amps = n * stepA;
+  const ledW = { white: W.n * W.vf * ch / 1000, amber: A.n * A.vf * ch / 1000 };
+  const headMin = Math.min(...heads);
+  return {
+    volts, heads, v_last: volts[volts.length - 1], head_min: headMin, ok: headMin >= PLAN.out_min_v, amps,
+    f1_ok: amps + PLAN.board_w / PLAN.supply_v <= PLAN.f1_hold_a,
+    full_w: PLAN.supply_v * amps + PLAN.board_w,
+    walk_w: PLAN.supply_v * n * (2 * ch * walk + ch * glow + PLAN.idle_ma) / 1000 + PLAN.board_w,
+    glow_w: PLAN.supply_v * n * (ch * glow + PLAN.idle_ma) / 1000 + PLAN.board_w,
+    idle_w: PLAN.supply_v * n * PLAN.idle_ma / 1000 + PLAN.board_w,
+    lm_white: W.count * ledW.white * W.lmw, lm_amber: ledW.amber * A.lmw, feed_ok: feed <= PLAN.feed_max_m,
+  };
+}
+function pathM(depth, tiltDeg) {
+  const t = tiltDeg * Math.PI / 180;
+  const face = (PLAN.resin_top - PLAN.pivot_z) * Math.cos(t) + PLAN.pivot_z;
+  return Math.max(0, depth - face) / 1000 / Math.max(Math.cos(t), 0.05);
+}
+function ballast() {
+  const v = PLAN.vols;
+  const dry = (v.cup + v.base + v.fork) * (PLAN.asa - 1) + v.resin * (PLAN.epoxy - 1) + PLAN.pcb_g * 0.6;
+  const each = v.washer * (PLAN.steel - 1);
+  const need = Math.max(0, Math.ceil((PLAN.hold_g - dry) / each));
+  return { bare_g: dry, washer_g: each, need, wet_g: dry + need * each,
+    air_g: (v.cup + v.base + v.fork) * PLAN.asa + v.resin * PLAN.epoxy + PLAN.pcb_g + need * v.washer * PLAN.steel,
+    ok: need <= PLAN.washer_max };
+}
+function pondPlan(n, spacing, feed, awg, white, amber, depth, tiltDeg, k) {
+  const jump = spacing + PLAN.drop;
+  const c = chainPlan(n, feed, jump, awg, white, amber);
+  const pm = pathM(depth, tiltDeg);
+  const t = Math.exp(-k * pm);
+  const b = ballast();
+  return { volts: c.volts, v_last: c.v_last, head_min: c.head_min, ok: c.ok, amps: c.amps, f1_ok: c.f1_ok,
+    full_w: c.full_w, white_w: c.walk_w, amber_w: c.glow_w, idle_w: c.idle_w, lm_white: c.lm_white, lm_amber: c.lm_amber,
+    jump, feed, path: pm, through: t, lm_out: c.lm_white * t, resin_ml: PLAN.vols.resin, resin_all: PLAN.vols.resin * n,
+    washers: b.need, wet_g: b.wet_g, bare_g: b.bare_g, ballast_ok: b.ok, feed_ok: c.feed_ok,
+    tilt_ok: tiltDeg >= 0 && tiltDeg <= PLAN.max_tilt };
+}
+
+function el(tag, attrs, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text != null) e.textContent = text;
+  return e;
+}
+function card(k, v, s) {
+  const d = document.createElement('div');
+  d.className = 'card';
+  d.innerHTML = '<div class="k"></div><div class="v"></div><div class="s"></div>';
+  d.querySelector('.k').textContent = k; d.querySelector('.v').textContent = v; d.querySelector('.s').textContent = s;
+  return d;
+}
+function row(cells, bad) {
+  const tr = document.createElement('tr');
+  cells.forEach((t, k) => { const td = document.createElement('td'); if (k) td.className = 'n'; td.textContent = t; if (bad && bad(k, t)) td.style.color = 'var(--bad)'; tr.append(td); });
+  return tr;
+}
+
+const WATER_COLS = { clear: 'var(--feed)', green: 'var(--ok)', murky: 'var(--warn)' };
+function drawWater(depth, tilt, water) {
+  const svg = $('waterChart');
+  svg.replaceChildren();
+  const W = 900, H = 240, L = 50, R = 16, T = 14, B = 34, dMax = 1000;
+  const X = (d) => L + d / dMax * (W - L - R);
+  const Y = (u) => T + (1 - u) * (H - T - B);
+  for (let u = 0; u <= 1.001; u += 0.25) {
+    svg.append(el('line', { x1: L, x2: W - R, y1: Y(u), y2: Y(u), class: 'grid' }));
+    svg.append(el('text', { x: L - 8, y: Y(u) + 4, 'text-anchor': 'end', class: 'ax' }, `${Math.round(u * 100)}%`));
+  }
+  for (let d = 0; d <= dMax; d += 200) svg.append(el('text', { x: X(d), y: H - 12, 'text-anchor': 'middle', class: 'ax' }, `${d} mm`));
+  for (const w of PLAN.waters) {
+    const pts = [];
+    for (let d = 0; d <= dMax; d += 10) pts.push(`${X(d).toFixed(1)},${Y(Math.exp(-w.k * pathM(d, tilt))).toFixed(1)}`);
+    svg.append(el('polyline', { points: pts.join(' '), fill: 'none', stroke: WATER_COLS[w.key], 'stroke-width': w.key === water.key ? 3 : 1.5 }));
+  }
+  svg.append(el('circle', { cx: X(Math.min(depth, dMax)), cy: Y(Math.exp(-water.k * pathM(depth, tilt))), r: 6, fill: WATER_COLS[water.key] }));
+  $('waterLegend').replaceChildren(...PLAN.waters.map((w) => {
+    const s = document.createElement('span');
+    s.innerHTML = `<i style="background:${WATER_COLS[w.key]}"></i>`;
+    s.append(`${w.label}: k ${w.k} a metre`);
+    return s;
+  }));
+}
+
+function drawVolts(r, need) {
+  const svg = $('voltChart');
+  svg.replaceChildren();
+  const W = 900, H = 260, L = 60, R = 16, T = 14, B = 34;
+  const vLo = 9, vHi = 11.4;
+  const n = r.volts.length;
+  const Y = (v) => T + (vHi - Math.max(vLo, Math.min(vHi, v))) / (vHi - vLo) * (H - T - B);
+  for (let v = 9; v <= 11.4; v += 0.5) {
+    svg.append(el('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: 'grid' }));
+    svg.append(el('text', { x: L - 8, y: Y(v) + 4, 'text-anchor': 'end', class: 'ax' }, `${v.toFixed(1)} V`));
+  }
+  const bw = (W - L - R) / n;
+  r.volts.forEach((v, c) => {
+    const x = L + c * bw + bw * 0.18;
+    svg.append(el('rect', { x, y: Y(v), width: bw * 0.64, height: H - B - Y(v), class: 'bar', rx: 3 }));
+    svg.append(el('text', { x: x + bw * 0.32, y: H - 12, 'text-anchor': 'middle', class: 'ax' }, `${c + 1}`));
+  });
+  svg.append(el('line', { x1: L, x2: W - R, y1: Y(need), y2: Y(need), class: 'need' }));
+  svg.append(el('text', { x: W - R, y: Y(need) - 6, 'text-anchor': 'end', class: 'ax' }, `needed: ${need.toFixed(2)} V`));
+}
+
+function update() {
+  localStorage.setItem(KEY, JSON.stringify(S));
+  const n = Math.max(1, Math.round(S.n));
+  const water = PLAN.waters.find((w) => w.key === S.water) || PLAN.waters[0];
+  const white = S.white / 100, amber = S.amber / 100;
+  const r = pondPlan(n, S.spacing, S.feed, S.awg, white, amber, S.depth, S.tilt, water.k);
+  const W = PLAN.strings.white, A = PLAN.strings.amber, ch = PLAN.ch_ma;
+  const sw = W.n * W.vf + W.r * ch / 1000, sa = A.n * A.vf + A.r * ch / 1000;
+  const need = PLAN.d1_v + PLAN.out_min_v + Math.max(sw, sa);
+  $('cards').replaceChildren(
+    card('Out of the water', `≈${Math.round(r.lm_out)} lm`, `a light at full: ${Math.round(r.through * 100)} % of ${Math.round(r.lm_white)}`),
+    card('Its path', `${Math.round(r.path * 1000)} mm`, `of water, at ${S.tilt}°`),
+    card('Every light full', `${r.full_w.toFixed(1)} W`, `${r.amps.toFixed(2)} A at 12 V, the board included`),
+    card('Of an evening', `${r.white_w.toFixed(1)} W`, `white at ${S.white} %`),
+    card('Spare volts', `${r.head_min.toFixed(2)} V`, `at the worst string; needs ${PLAN.out_min_v} V`),
+    card('Ballast', `${r.washers} washers`, `a light: ≈${Math.round(r.wet_g)} g under water`),
+    card('Epoxy', `${Math.round(r.resin_all * 1.2)} ml`, `to mix: ${r.resin_ml.toFixed(0)} ml a light and a fifth over`),
+  );
+  $('waterPill').textContent = `${Math.round(r.through * 100)} % through`;
+  $('waterPill').className = `pill ${r.through > 0.5 ? 'ok' : r.through > 0.25 ? 'warn' : 'bad'}`;
+  drawWater(S.depth, S.tilt, water);
+  $('voltPill').textContent = r.ok ? 'Every string gets its current' : 'The last lights will dim';
+  $('voltPill').className = `pill ${r.ok ? 'ok' : 'bad'}`;
+  drawVolts(r, need);
+  $('lightTable').replaceChildren(...r.volts.map((v, c) => row(
+    [`Light ${c + 1}`, `${(S.feed + c * r.jump).toFixed(1)} m`, `${v.toFixed(2)} V`, `${(v - PLAN.d1_v - sw).toFixed(2)} V`, `${(v - PLAN.d1_v - sa).toFixed(2)} V`],
+    (k, t) => k >= 3 && parseFloat(t) < PLAN.out_min_v)));
+  const warns = [];
+  if (!r.tilt_ok) warns.push(['bad', `The knuckle tilts from 0 to ${PLAN.max_tilt}°.`]);
+  if (!r.ok) warns.push(['bad', `The worst string has ${r.head_min.toFixed(2)} V to spare, under the ${PLAN.out_min_v} V a WS2811 output needs: the last lights will be dim. Use heavier cable, or move the box closer.`]);
+  else if (r.head_min < PLAN.out_min_v + 0.25) warns.push(['warn', `Only ${r.head_min.toFixed(2)} V to spare at the worst string.`]);
+  if (!r.f1_ok) warns.push(['bad', `${r.amps.toFixed(2)} A for the lights, with the board's own, is over the V2 board's ${PLAN.f1_hold_a} A polyfuse.`]);
+  if (!r.feed_ok) warns.push(['warn', `The data feed is ${S.feed.toFixed(1)} m. Over ${PLAN.feed_max_m} m the data may need a light nearer the box as a repeater.`]);
+  if (r.through < 0.25) warns.push(['warn', `Only ${Math.round(r.through * 100)} % of the light gets out of the water. Put the lights higher, or clear the water: a filter makes the most difference.`]);
+  if (S.depth < 150) warns.push(['warn', 'A shelf this shallow leaves the lights in view, and in reach of herons and nets.']);
+  if (S.spacing < 0.14) warns.push(['bad', 'The bases are 120 mm across: space them further apart.']);
+  if (!r.ballast_ok) warns.push(['bad', `It needs ${r.washers} washers and the pocket takes ${PLAN.washer_max}.`]);
+  warns.push(['warn', 'Only 12 V goes in the water. The 12 V supply is a safety isolating one, on an outdoor socket with an RCD (a GFCI). Turn it off before a hand goes in the pond.']);
+  $('warns').replaceChildren(...warns.map(([c, t]) => { const li = document.createElement('li'); li.className = c; li.textContent = t; return li; }));
+  const buy = [['Feed: the box to the first light', `${S.feed.toFixed(1)} m`, 1, `${S.feed.toFixed(1)} m`],
+    ['Jumpers: one light to the next', `${r.jump.toFixed(2)} m`, n - 1, `${(r.jump * (n - 1)).toFixed(1)} m`],
+    ['Rubber 3-core cable in all', '', '', `${(S.feed + r.jump * (n - 1)).toFixed(1)} m`],
+    ['Clear epoxy, with a fifth over', `${r.resin_ml.toFixed(0)} ml`, n, `${Math.round(r.resin_all * 1.2)} ml`],
+    ['M12 × 50 mm stainless penny washers', '', `${r.washers} × ${n}`, `${r.washers * n}`]];
+  $('cutTable').replaceChildren(...buy.map((c) => row(c.map(String))));
+  $('yaml').textContent = [
+    'substitutions:',
+    `  lights: "${n}"`,
+    `  white: "${S.white}"`,
+    `  amber: "${S.amber}"`,
+    `  ripple_depth: "${(S.ripple / 100).toFixed(2)}"`,
+  ].join('\n');
+}
+fill();
+update();
+</script>
+</body>
+</html>

@@ -32,6 +32,9 @@ PROJECTS = [
     ("workshop-light", "Portable workshop light", False),
     ("hardscape-light", "Hardscape light", True),
     ("step-light", "Step light", True),
+    ("well-light", "Well light", True),
+    ("paver-light", "Paver light", True),
+    ("pond-light", "Pond light", True),
 ]
 
 V1_CARTS = {"pixel": "the pixels", "rgbw": "the RGBW ring", "ww": "the warm-white ring", "mr16": "the MR16 bulb",

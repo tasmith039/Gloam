@@ -139,7 +139,7 @@ a { color: var(--accent); }
 
     <fieldset>
       <legend>The runs</legend>
-      <p class="note">Each run starts at the supply. Its stops go in order along it: the metres from the stop before (or the supply), the light and how many. A step light counts its steps.</p>
+      <p class="note">Each run starts at the supply. Its stops go in order along it: the metres from the stop before (or the supply), the light and how many. A step light counts its steps, and the paver and pond lights count the lights on their chain.</p>
       <div id="runs" style="display:grid;gap:10px"></div>
       <div class="row-btns"><button id="addRun" type="button" class="small">Add a run</button></div>
     </fieldset>
@@ -241,7 +241,7 @@ function stopRouters(stop) {
 function stopTees(stop) {
   const L = PLAN.lights[stop.light];
   const n = Math.max(0, Math.trunc(stop.n));
-  return L.unit === 'step' ? (n > 0 ? 1 : 0) : n;
+  return L.chain ? (n > 0 ? 1 : 0) : n;
 }
 function pickFuse(amps) {
   for (const f of PLAN.fuses) if (f >= amps * PLAN.fuse_margin) return f;
@@ -405,7 +405,7 @@ function vClass(st, n) {
 }
 function short(L, n) {
   const nm = L.name.replace('Spotlight ', '').replace(', ', ' ');
-  return L.unit === 'step' ? `${nm}, ${n} steps` : `${n} × ${nm}`;
+  return L.chain ? `${nm}, ${n} ${L.unit}${n === 1 ? '' : 's'}` : `${n} × ${nm}`;
 }
 function drawYard(p) {
   const svg = $('yard');
@@ -444,7 +444,7 @@ function drawMesh(p) {
   const nodes = [];
   S.runs.forEach((run) => run.stops.forEach((s) => {
     const L = PLAN.lights[s.light];
-    if (L.unit === 'step') { if (s.n > 0) nodes.push({ kind: 'router', name: 'Step light' }); }
+    if (L.chain) { if (s.n > 0) nodes.push({ kind: 'router', name: L.name }); }
     else if (L.routers_each) for (let i = 0; i < s.n; i++) nodes.push({ kind: 'router', name: L.name.replace('Spotlight ', '') });
   }));
   for (const [k, n] of Object.entries(S.own)) for (let i = 0; i < n; i++) nodes.push({ kind: 'router', name: PLAN.own[k].name });
@@ -493,7 +493,7 @@ function row(cells, classes = []) {
 function update() {
   localStorage.setItem(KEY, JSON.stringify(S));
   const p = yardPlan(S);
-  const lights = S.runs.reduce((a, r) => a + r.stops.reduce((b, s) => b + (PLAN.lights[s.light].unit === 'step' ? (s.n > 0 ? 1 : 0) : s.n), 0), 0);
+  const lights = S.runs.reduce((a, r) => a + r.stops.reduce((b, s) => b + (PLAN.lights[s.light].chain ? (s.n > 0 ? 1 : 0) : s.n), 0), 0);
   const vMin = Math.min(...p.runs.map((r) => r.v_min));
   $('cards').replaceChildren(
     card('On the run, full on', `${p.run_w.toFixed(0)} W`, `${lights} lights on ${S.runs.length} run${S.runs.length > 1 ? 's' : ''}`),
@@ -508,7 +508,7 @@ function update() {
   drawYard(p);
   $('runTable').replaceChildren(...S.runs.map((r, i) => {
     const rp = p.runs[i];
-    const n = r.stops.reduce((b, s) => b + (PLAN.lights[s.light].unit === 'step' ? (s.n > 0 ? 1 : 0) : s.n), 0);
+    const n = r.stops.reduce((b, s) => b + (PLAN.lights[s.light].chain ? (s.n > 0 ? 1 : 0) : s.n), 0);
     const tr = row([r.name, `${r.awg} AWG`, `${rp.length.toFixed(1)} m`, `${n}`, `${rp.watts.toFixed(1)} W, ${rp.amps.toFixed(2)} A`,
       `${rp.v_min.toFixed(2)} V`, `${(rp.drop * 100).toFixed(1)} %`, rp.fuse ? `${rp.fuse} A` : 'none fits'],
     ['', '', '', '', rp.wire_ok ? '' : 'bad', rp.v_ok ? '' : 'bad', rp.drop_ok ? '' : 'warn', rp.fuse_ok ? '' : 'bad']);
@@ -550,7 +550,7 @@ function update() {
   S.runs.forEach((r, i) => buy.push([`Inline blade fuse, ${p.runs[i].fuse ?? '?'} A`, '1', `${r.name}, in a weatherproof holder at the supply`]));
   buy.push(['Tee pod (Spotlight V1)', `${p.tees}`, 'six 1/4 in NPT glands and two WAGO 221-413s each']);
   $('buyTable').replaceChildren(...buy.map((b) => { const tr = row(b); tr.children[2].className = ''; return tr; }));
-  const cat = Object.values(PLAN.lights).map((L) => [L.name, L.unit === 'step' ? `${L.each_w.toFixed(2)} W a step, ${L.fixed_w} W more` : `${L.each_w.toFixed(1)} W`, L.why])
+  const cat = Object.values(PLAN.lights).map((L) => [L.name, L.chain ? `${L.each_w.toFixed(2)} W a ${L.unit}, ${L.fixed_w} W more` : `${L.each_w.toFixed(1)} W`, L.why])
     .concat(Object.values(PLAN.own).filter((o) => o.w > 0).map((o) => [o.name, `${o.w.toFixed(1)} W`, `${o.why}; own supply`]));
   $('catTable').replaceChildren(...cat.map((c) => { const tr = row(c); tr.children[2].className = ''; return tr; }));
 }

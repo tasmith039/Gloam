@@ -1,0 +1,25 @@
+# Pond light (hardware/pond-light): step boards cast in epoxy on a pond's shelf, chained on the V2 board's J2 in the
+# eave lights' box on a post on the bank. Thread only; it's mains powered, so it joins as a full Thread device and can
+# relay for the lights beyond it. Only 12 V goes in the water: the supply is a safety isolating one, on an RCD (GFCI).
+#
+# Set up for the pond planner's default: four lights. Put the planner's substitutions in for yours, and your latitude
+# and longitude: they say when dusk is. The levels, the lights-off time and the ripple can be changed in Home Assistant
+# afterwards.
+
+substitutions:
+  name: pond-light
+  friendly_name: Pond Light
+  api_key: !secret pond_light_api_key
+  lights: "4"
+  white: "60"
+  amber: "15"
+  lights_off: "23:00:00"
+  ripple_depth: "0.30"
+  latitude: "45.0°"
+  longitude: "0.0°"
+
+packages:
+  base: !include packages/base.yaml
+  network: !include packages/thread.yaml
+  glow: !include packages/glow_chain.yaml
+  ripple: !include packages/glow_ripple.yaml

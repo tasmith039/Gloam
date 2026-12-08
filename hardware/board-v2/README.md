@@ -7,11 +7,12 @@ parts are through-hole, so it can be soldered by hand. Designed in [tscircuit](h
 **One board for every style of light.** It has footprints for the bullet pixels, the WS2812B rings and a switched
 MR16, and you fit only the parts your light needs. See [What to fit](#what-to-fit).
 
-**Status (2026-12-07):** rev A is laid out and routed, with Gerbers ready to order. It includes the switched output
-for an MR16 and a breakout of spare pins, an I²C bus and power rails for adding parts later. It has been through a
-[design review](#design-review) for common PCB flaws. On 2026-12-07 the silkscreen gained each part's value, a pin
-table, the project's name with a QR code to this repository, a date, and a place for JLCPCB's order number (see
-[On the silkscreen](#on-the-silkscreen)); no copper moved. Nothing is ordered or built yet.
+**Status (2026-12-08):** rev A is laid out and routed, and ten boards were ordered from JLCPCB on 2026-12-07. It
+includes the switched output for an MR16 and a breakout of spare pins, an I²C bus and power rails for adding parts
+later. It has been through a [design review](#design-review) for common PCB flaws. On 2026-12-07 the silkscreen
+gained each part's value, a pin table, the project's name with a QR code to this repository, a date, and a place for
+JLCPCB's order number (see [On the silkscreen](#on-the-silkscreen)); no copper moved. The boards on order have that
+silkscreen. None is built yet.
 
 **3D board and build guide:** [Spotlight V2 board](out/board_viewer.html). It shows the board in
 3D, built up one step at a time with the holes for each step ringed, plus the parts list. Pick bullets, rings or MR16
@@ -485,7 +486,8 @@ A last check before ordering (2026-12-04) went over what the scripts don't:
 
 - **J1's height under the board.** The header stands 12 mm and the plug is 15 mm long. How deep the plug sits in the
   header is a guess (7 mm). That puts the plug's wire face 20 mm under the board, 3.3 mm above the gland's locknut,
-  which leaves little room for the wires. Check it with the parts in hand before ordering boards. If it's too tight,
-  try a smaller pluggable block, such as Phoenix's 3.81 mm MC 1,5 range, or raise the PCB a little in the model.
+  which leaves little room for the wires. Check it with the parts in hand before fitting J1. If it's too tight,
+  try a smaller pluggable block, such as Phoenix's 3.81 mm MC 1,5 range, or leave J1 off and solder a short
+  pigtail with an inline connector into its holes.
 - **Power:** rev A is sized for about 7 W of lights. For the rings at full brightness, rev B would need a bigger
   regulator, fuse and bridge, and the head would need to shed more heat.

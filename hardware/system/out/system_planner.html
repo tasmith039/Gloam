@@ -139,7 +139,7 @@ a { color: var(--accent); }
 
     <fieldset>
       <legend>The runs</legend>
-      <p class="note">Each run starts at the supply. Its stops go in order along it: the metres from the stop before (or the supply), the light and how many. A step light counts its steps.</p>
+      <p class="note">Each run starts at the supply. Its stops go in order along it: the metres from the stop before (or the supply), the light and how many. A step light counts its steps, and the paver and pond lights count the lights on their chain.</p>
       <div id="runs" style="display:grid;gap:10px"></div>
       <div class="row-btns"><button id="addRun" type="button" class="small">Add a run</button></div>
     </fieldset>
@@ -219,7 +219,7 @@ a { color: var(--accent); }
 </div>
 
 <script>
-const PLAN = {"supply_v":12.0,"board_w":1.0,"awg":{"16":{"ohm":0.0132,"max_w":150.0,"label":"16/2 landscape cable"},"14":{"ohm":0.0083,"max_w":200.0,"label":"14/2 landscape cable"},"12":{"ohm":0.0052,"max_w":250.0,"label":"12/2 landscape cable"},"10":{"ohm":0.0033,"max_w":300.0,"label":"10/2 landscape cable"}},"supplies":[{"name":"Mean Well LPV-35-12","w":36.0},{"name":"Mean Well LPV-60-12","w":60.0},{"name":"Mean Well LPV-100-12","w":102.0},{"name":"Mean Well LPV-150-12","w":120.0},{"name":"Mean Well HLG-185H-12","w":156.0},{"name":"Mean Well HLG-240H-12","w":192.0}],"fuses":[1.0,2.0,3.0,4.0,5.0,7.5,10.0,15.0,20.0,25.0,30.0],"fuse_margin":1.25,"load_max":0.8,"drop_warn":0.1,"v_min":9.0,"max_routers":32,"lights":{"v1_pixel":{"name":"Spotlight V1, pixels","project":"spotlight-v1","unit":"light","each_w":3.0,"fixed_w":0.0,"routers_each":1,"routers_fixed":0,"spot":true,"why":"five bullets capped at 2 W (pixel.yaml), and the board"},"v1_rgbw":{"name":"Spotlight V1, RGBW ring","project":"spotlight-v1","unit":"light","each_w":3.0,"fixed_w":0.0,"routers_each":1,"routers_fixed":0,"spot":true,"why":"the ring capped at 2 W (rgbw.yaml), and the board"},"v1_ww":{"name":"Spotlight V1, warm-white ring","project":"spotlight-v1","unit":"light","each_w":3.0,"fixed_w":0.0,"routers_each":1,"routers_fixed":0,"spot":true,"why":"a ring set to 2 W (ww.yaml), and the board"},"v1_mr16":{"name":"Spotlight V1, MR16 bulb","project":"spotlight-v1","unit":"light","each_w":5.0,"fixed_w":0.0,"routers_each":0,"routers_fixed":0,"spot":false,"why":"a 5 W bulb, on whenever the run is; no board, so not on the mesh"},"v2_bullets":{"name":"Spotlight V2, bullets","project":"spotlight-v2","unit":"light","each_w":3.0,"fixed_w":0.0,"routers_each":1,"routers_fixed":0,"spot":true,"why":"seven bullets capped at 2 W (spotlight-v2-bullets.yaml), and the board"},"v2_rings":{"name":"Spotlight V2, rings","project":"spotlight-v2","unit":"light","each_w":7.0,"fixed_w":0.0,"routers_each":1,"routers_fixed":0,"spot":true,"why":"five rings capped at 1.2 A at 5 V (the board's README), and the board"},"step":{"name":"Step light","project":"step-light","unit":"step","each_w":0.708,"fixed_w":1.0,"routers_each":0,"routers_fixed":1,"spot":false,"why":"each step board full on, and the V2 board in the box"}},"own":{"eave":{"name":"Eave lights","project":"eave-lights","w":81.0,"why":"81 bullets capped at 80 W on an LPV-100-12 (eave-lights.yaml)"},"numbers":{"name":"Lit house numbers","project":"house-numbers","w":28.0,"why":"capped at 27 W on an LPV-35-12 (house-numbers.yaml)"},"hardscape":{"name":"Hardscape light","project":"hardscape-light","w":33.5,"why":"two zones of strip at full on an LPV-60-12 (its wall planner)"},"grow":{"name":"Grow light shelf","project":"grow-shelf","w":0.0,"indoors":true,"why":"indoors, on its own supply"},"parking":{"name":"Garage parking guide","project":"parking-guide","w":0.0,"indoors":true,"why":"in the garage, on a 12 V plug-in supply"}},"sleepy":{"stake":{"name":"Solar path stake","project":"solar-stake","why":"a panel and one 18650"},"closet":{"name":"Closet light","project":"closet-light","why":"one 18650, indoors"},"workshop":{"name":"Portable workshop light","project":"workshop-light","why":"a 3S pack; it travels"}},"border":{"spotlight":"A spotlight on the run (spotlight-border-router.yaml)","ha":"Home Assistant's own (a ZBT-2 or another Thread radio)"},"yard":{"supply":1,"border":"spotlight","runs":[{"name":"Front beds","awg":"14","stops":[{"m":6.0,"light":"v1_pixel","n":1},{"m":4.0,"light":"v2_bullets","n":2},{"m":7.0,"light":"v2_bullets","n":1},{"m":5.0,"light":"v1_mr16","n":2}]},{"name":"Deck and back","awg":"16","stops":[{"m":12.0,"light":"step","n":5},{"m":9.0,"light":"v1_ww","n":2},{"m":14.0,"light":"v2_rings","n":1}]}],"own":{"eave":1,"numbers":1,"hardscape":0,"grow":1,"parking":1},"sleepy":{"stake":4,"closet":1,"workshop":1}}};
+const PLAN = {"supply_v":12.0,"board_w":1.0,"awg":{"16":{"ohm":0.0132,"max_w":150.0,"label":"16/2 landscape cable"},"14":{"ohm":0.0083,"max_w":200.0,"label":"14/2 landscape cable"},"12":{"ohm":0.0052,"max_w":250.0,"label":"12/2 landscape cable"},"10":{"ohm":0.0033,"max_w":300.0,"label":"10/2 landscape cable"}},"supplies":[{"name":"Mean Well LPV-35-12","w":36.0},{"name":"Mean Well LPV-60-12","w":60.0},{"name":"Mean Well LPV-100-12","w":102.0},{"name":"Mean Well LPV-150-12","w":120.0},{"name":"Mean Well HLG-185H-12","w":156.0},{"name":"Mean Well HLG-240H-12","w":192.0}],"fuses":[1.0,2.0,3.0,4.0,5.0,7.5,10.0,15.0,20.0,25.0,30.0],"fuse_margin":1.25,"load_max":0.8,"drop_warn":0.1,"v_min":9.0,"max_routers":32,"lights":{"v1_pixel":{"name":"Spotlight V1, pixels","project":"spotlight-v1","chain":false,"unit":"light","each_w":3.0,"fixed_w":0.0,"routers_each":1,"routers_fixed":0,"spot":true,"why":"five bullets capped at 2 W (pixel.yaml), and the board"},"v1_rgbw":{"name":"Spotlight V1, RGBW ring","project":"spotlight-v1","chain":false,"unit":"light","each_w":3.0,"fixed_w":0.0,"routers_each":1,"routers_fixed":0,"spot":true,"why":"the ring capped at 2 W (rgbw.yaml), and the board"},"v1_ww":{"name":"Spotlight V1, warm-white ring","project":"spotlight-v1","chain":false,"unit":"light","each_w":3.0,"fixed_w":0.0,"routers_each":1,"routers_fixed":0,"spot":true,"why":"a ring set to 2 W (ww.yaml), and the board"},"v1_mr16":{"name":"Spotlight V1, MR16 bulb","project":"spotlight-v1","chain":false,"unit":"light","each_w":5.0,"fixed_w":0.0,"routers_each":0,"routers_fixed":0,"spot":false,"why":"a 5 W bulb, on whenever the run is; no board, so not on the mesh"},"v2_bullets":{"name":"Spotlight V2, bullets","project":"spotlight-v2","chain":false,"unit":"light","each_w":3.0,"fixed_w":0.0,"routers_each":1,"routers_fixed":0,"spot":true,"why":"seven bullets capped at 2 W (spotlight-v2-bullets.yaml), and the board"},"v2_rings":{"name":"Spotlight V2, rings","project":"spotlight-v2","chain":false,"unit":"light","each_w":7.0,"fixed_w":0.0,"routers_each":1,"routers_fixed":0,"spot":true,"why":"five rings capped at 1.2 A at 5 V (the board's README), and the board"},"step":{"name":"Step light","project":"step-light","chain":true,"unit":"step","each_w":0.708,"fixed_w":1.0,"routers_each":0,"routers_fixed":1,"spot":false,"why":"each step board full on, and the V2 board in the box"},"well":{"name":"Well light","project":"well-light","chain":false,"unit":"light","each_w":6.0,"fixed_w":0.0,"routers_each":1,"routers_fixed":0,"spot":false,"why":"a 5 W MR16 at full, and the board in its can"},"paver":{"name":"Paver lights","project":"paver-light","chain":true,"unit":"light","each_w":0.708,"fixed_w":1.0,"routers_each":0,"routers_fixed":1,"spot":false,"why":"each brick's step board full on, and the V2 board in the box"},"pond":{"name":"Pond lights","project":"pond-light","chain":true,"unit":"light","each_w":0.708,"fixed_w":1.0,"routers_each":0,"routers_fixed":1,"spot":false,"why":"each light's step board full on, and the V2 board in the box"}},"own":{"eave":{"name":"Eave lights","project":"eave-lights","w":81.0,"why":"81 bullets capped at 80 W on an LPV-100-12 (eave-lights.yaml)"},"numbers":{"name":"Lit house numbers","project":"house-numbers","w":28.0,"why":"capped at 27 W on an LPV-35-12 (house-numbers.yaml)"},"hardscape":{"name":"Hardscape light","project":"hardscape-light","w":33.5,"why":"two zones of strip at full on an LPV-60-12 (its wall planner)"},"grow":{"name":"Grow light shelf","project":"grow-shelf","w":0.0,"indoors":true,"why":"indoors, on its own supply"},"parking":{"name":"Garage parking guide","project":"parking-guide","w":0.0,"indoors":true,"why":"in the garage, on a 12 V plug-in supply"}},"sleepy":{"stake":{"name":"Solar path stake","project":"solar-stake","why":"a panel and one 18650"},"closet":{"name":"Closet light","project":"closet-light","why":"one 18650, indoors"},"workshop":{"name":"Portable workshop light","project":"workshop-light","why":"a 3S pack; it travels"}},"border":{"spotlight":"A spotlight on the run (spotlight-border-router.yaml)","ha":"Home Assistant's own (a ZBT-2 or another Thread radio)"},"yard":{"supply":1,"border":"spotlight","runs":[{"name":"Front beds","awg":"14","stops":[{"m":6.0,"light":"v1_pixel","n":1},{"m":4.0,"light":"v2_bullets","n":2},{"m":7.0,"light":"v2_bullets","n":1},{"m":5.0,"light":"v1_mr16","n":2}]},{"name":"Deck and back","awg":"16","stops":[{"m":12.0,"light":"step","n":5},{"m":9.0,"light":"v1_ww","n":2},{"m":14.0,"light":"v2_rings","n":1}]}],"own":{"eave":1,"numbers":1,"hardscape":0,"grow":1,"parking":1},"sleepy":{"stake":4,"closet":1,"workshop":1}}};
 const NS = 'http://www.w3.org/2000/svg';
 const $ = (id) => document.getElementById(id);
 const KEY = 'system-planner-v1';
@@ -241,7 +241,7 @@ function stopRouters(stop) {
 function stopTees(stop) {
   const L = PLAN.lights[stop.light];
   const n = Math.max(0, Math.trunc(stop.n));
-  return L.unit === 'step' ? (n > 0 ? 1 : 0) : n;
+  return L.chain ? (n > 0 ? 1 : 0) : n;
 }
 function pickFuse(amps) {
   for (const f of PLAN.fuses) if (f >= amps * PLAN.fuse_margin) return f;
@@ -405,7 +405,7 @@ function vClass(st, n) {
 }
 function short(L, n) {
   const nm = L.name.replace('Spotlight ', '').replace(', ', ' ');
-  return L.unit === 'step' ? `${nm}, ${n} steps` : `${n} × ${nm}`;
+  return L.chain ? `${nm}, ${n} ${L.unit}${n === 1 ? '' : 's'}` : `${n} × ${nm}`;
 }
 function drawYard(p) {
   const svg = $('yard');
@@ -444,7 +444,7 @@ function drawMesh(p) {
   const nodes = [];
   S.runs.forEach((run) => run.stops.forEach((s) => {
     const L = PLAN.lights[s.light];
-    if (L.unit === 'step') { if (s.n > 0) nodes.push({ kind: 'router', name: 'Step light' }); }
+    if (L.chain) { if (s.n > 0) nodes.push({ kind: 'router', name: L.name }); }
     else if (L.routers_each) for (let i = 0; i < s.n; i++) nodes.push({ kind: 'router', name: L.name.replace('Spotlight ', '') });
   }));
   for (const [k, n] of Object.entries(S.own)) for (let i = 0; i < n; i++) nodes.push({ kind: 'router', name: PLAN.own[k].name });
@@ -493,7 +493,7 @@ function row(cells, classes = []) {
 function update() {
   localStorage.setItem(KEY, JSON.stringify(S));
   const p = yardPlan(S);
-  const lights = S.runs.reduce((a, r) => a + r.stops.reduce((b, s) => b + (PLAN.lights[s.light].unit === 'step' ? (s.n > 0 ? 1 : 0) : s.n), 0), 0);
+  const lights = S.runs.reduce((a, r) => a + r.stops.reduce((b, s) => b + (PLAN.lights[s.light].chain ? (s.n > 0 ? 1 : 0) : s.n), 0), 0);
   const vMin = Math.min(...p.runs.map((r) => r.v_min));
   $('cards').replaceChildren(
     card('On the run, full on', `${p.run_w.toFixed(0)} W`, `${lights} lights on ${S.runs.length} run${S.runs.length > 1 ? 's' : ''}`),
@@ -508,7 +508,7 @@ function update() {
   drawYard(p);
   $('runTable').replaceChildren(...S.runs.map((r, i) => {
     const rp = p.runs[i];
-    const n = r.stops.reduce((b, s) => b + (PLAN.lights[s.light].unit === 'step' ? (s.n > 0 ? 1 : 0) : s.n), 0);
+    const n = r.stops.reduce((b, s) => b + (PLAN.lights[s.light].chain ? (s.n > 0 ? 1 : 0) : s.n), 0);
     const tr = row([r.name, `${r.awg} AWG`, `${rp.length.toFixed(1)} m`, `${n}`, `${rp.watts.toFixed(1)} W, ${rp.amps.toFixed(2)} A`,
       `${rp.v_min.toFixed(2)} V`, `${(rp.drop * 100).toFixed(1)} %`, rp.fuse ? `${rp.fuse} A` : 'none fits'],
     ['', '', '', '', rp.wire_ok ? '' : 'bad', rp.v_ok ? '' : 'bad', rp.drop_ok ? '' : 'warn', rp.fuse_ok ? '' : 'bad']);
@@ -550,7 +550,7 @@ function update() {
   S.runs.forEach((r, i) => buy.push([`Inline blade fuse, ${p.runs[i].fuse ?? '?'} A`, '1', `${r.name}, in a weatherproof holder at the supply`]));
   buy.push(['Tee pod (Spotlight V1)', `${p.tees}`, 'six 1/4 in NPT glands and two WAGO 221-413s each']);
   $('buyTable').replaceChildren(...buy.map((b) => { const tr = row(b); tr.children[2].className = ''; return tr; }));
-  const cat = Object.values(PLAN.lights).map((L) => [L.name, L.unit === 'step' ? `${L.each_w.toFixed(2)} W a step, ${L.fixed_w} W more` : `${L.each_w.toFixed(1)} W`, L.why])
+  const cat = Object.values(PLAN.lights).map((L) => [L.name, L.chain ? `${L.each_w.toFixed(2)} W a ${L.unit}, ${L.fixed_w} W more` : `${L.each_w.toFixed(1)} W`, L.why])
     .concat(Object.values(PLAN.own).filter((o) => o.w > 0).map((o) => [o.name, `${o.w.toFixed(1)} W`, `${o.why}; own supply`]));
   $('catTable').replaceChildren(...cat.map((c) => { const tr = row(c); tr.children[2].className = ''; return tr; }));
 }

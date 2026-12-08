@@ -36,6 +36,9 @@ hardware/solar-stake/   solar_stake.py, build_guide.py, solar planner (outdoors,
 hardware/workshop-light/ workshop_light.py, build_guide.py, run-time planner (PETG, a 3S 18650 pack, a button)
 hardware/hardscape-light/ hardscape_light.py, build_guide.py, wall planner (outdoors, ASA, strip under a wall cap)
 hardware/step-light/    step_light.py, build_guide.py, stair planner, board/ (its own tscircuit step board)
+hardware/well-light/    well_light.py, build_guide.py, aim planner (in the lawn, ASA, an MR16 under walk-over glass)
+hardware/paver-light/   paver_light.py, build_guide.py, path planner (a brick in a path, the step board under glass)
+hardware/pond-light/    pond_light.py, build_guide.py, pond planner (under water, the step board cast in epoxy)
 hardware/system/        system.py (the system planner: the yard's supply, runs and mesh), parts.py (every light's parts)
 firmware/               ESPHome packages/, an example config per light, firmware_page.py (the firmware page)
 tools/                  thread-dataset.mjs, check_parity.py
@@ -55,25 +58,31 @@ index.html              the hub: every project's pages in one window
 Change a shared piece and rerun everything that uses it.
 
 - `spotlight-v1/spotlight.py` is a library as well as a model: V2, the eave lights, the house numbers, the grow shelf, the
-  parking guide, the solar stake, the workshop light, the hardscape light and the step light all `import spotlight as v1` for shapes, the cable gland, the viewer payload, `PX_HOLE_D` (the 12 mm bullet hole) and
-  `write_3mf`.
+  parking guide, the solar stake, the workshop light, the hardscape light, the step light and the well, paver and pond
+  lights all `import spotlight as v1` for shapes, the cable gland, the viewer payload, `PX_HOLE_D` (the 12 mm bullet
+  hole) and `write_3mf`.
 - `spotlight-v2/spotlight_v2.py` is imported by the eave lights, house numbers, grow shelf, parking guide and hardscape light
   for the control board's 3D parts, and by the workshop light for the heat-set insert's hole.
   The parts' positions are copied by hand from `board-v2/out/placement.json` (the constants after "electronics: the
   control board"), so update them when a part moves on the board. The printed dummy board reads its outline and holes
   from `board-v2/out/circuit.json` at run time, so build the board first. `board-v2/lib/outline.ts` must match V2's
   bore and rod positions.
-- `eave-lights/eave_lights.py` is imported by the hardscape light and the step light for its controller box, lid,
-  glands and the board's place in the box, so a change to the eave box moves theirs too.
+- `eave-lights/eave_lights.py` is imported by the hardscape light, the step light and the paver and pond lights for
+  its controller box, lid, glands and the board's place in the box, so a change to the eave box moves theirs too.
+- `step-light/step_light.py` is imported by the paver and pond lights for the step board (its outline, parts and pads)
+  and `chain_plan()`, so build the step board first, and a change to the board or the chain's sums moves them too.
+  `well-light/well_light.py` is imported by the paver light for `plate_stress()` and the glass's allowance. The well
+  light imports V2's model for the board in its can.
 - `step-light/step_light.py` reads its step board's outline, holes and parts from `step-light/board/out/` at run time,
   so build the board first (`npm install && npm run build` in `step-light/board`, which has its own `package.json`).
 - `house-numbers/build_guide.py` loads `eave-lights/build_guide.py` for its CSS, tick-box script and SVG helpers. It
   asserts on the eave script's progress line, so a change there can break the house numbers' guide.
   `grow-shelf/build_guide.py`, `closet-light/build_guide.py`, `parking-guide/build_guide.py`,
-  `solar-stake/build_guide.py`, `workshop-light/build_guide.py`, `hardscape-light/build_guide.py` and
-  `step-light/build_guide.py` load it the same
-  way, for the same helpers. `hardscape_light.py` and `step_light.py` put their own folder first on `sys.path` before `import build_guide`,
-  because the eave lights' folder is on the path too and holds a `build_guide.py` of its own.
+  `solar-stake/build_guide.py`, `workshop-light/build_guide.py`, `hardscape-light/build_guide.py`,
+  `step-light/build_guide.py` and the well, paver and pond lights' guides load it the same way, for the same helpers.
+  `hardscape_light.py`, `step_light.py`, `paver_light.py` and `pond_light.py` put their own folder first on `sys.path`
+  (and drop any `build_guide` already imported) before `import build_guide`, because the eave lights' folder is on the
+  path too and holds a `build_guide.py` of its own.
 - `grow-shelf/shelf_planner_template.html` re-does `grow_shelf.py`'s light sums (`ppfd_grid()`, `bar_ys()`) in
   JavaScript. Keep the two in step: at the defaults both give 156 µmol/m²/s. `closet-light/battery_planner_template.html`
   re-does `battery_plan()` the same way, `solar-stake/solar_planner_template.html` re-does `power_plan()` (145 mAh
@@ -92,6 +101,13 @@ Change a shared piece and rerun everything that uses it.
 - The step light's sweep is in four places: `stair_frame()`, `motion()` and their helpers in `step_light.py`, the
   viewer's and the planner's `stairFrame()` and `motion()`, and `firmware/packages/stairs.h`. The planner also re-does
   `chain_plan()` as `chainPlan()` (11.02 V at the last of five steps at the defaults). Change one, change all four.
+- The well light's heat cap is in two places: `heat_cap()` in `well_light.py` and `well::cap()` in
+  `firmware/packages/well.h`. Its aim planner re-does `well_plan()`, `heat_cap()` and `steady()`.
+- The paver light's path planner re-does `path_plan()` (the step light's `chain_plan()` and the well light's
+  `plate_stress()`) as `pathPlan()`: 10.89 V at the last of six lights at the defaults, and 27 MPa in the glass.
+- The pond light's ripple is in three places: `ripple()` in `pond_light.py`, the viewer's `ripple()` and
+  `glow::ripple()` in `firmware/packages/glow.h`. Its planner re-does `pond_plan()`, `path_m()` and `ballast()` (four
+  washers a light at the defaults). Change one, change all. `glow_chain.yaml` is shared by the paver and pond lights.
 - `system/system_planner_template.html` re-does `system.py`'s `run_plan()` and `yard_plan()`. Its lights' draw is
   the firmware's power caps (`max_watts`) plus the board: change a cap, change `LIGHTS` or `OWN` in `system.py`.
 - `system/parts.py` reads every project's `out/bom.md`, and `firmware/firmware_page.py` reads every YAML file in
@@ -124,6 +140,9 @@ BOMs, Gerbers. Edit the generator or its `*_template.html`, never the output, th
 | workshop-light | `workshop_light.py --quick` | `workshop_light.py` |
 | hardscape-light | `hardscape_light.py --quick` | `hardscape_light.py` |
 | step-light | `step_light.py --quick`; `npm run drc` in `board/` | `npm run build` in `board/`, then `step_light.py` |
+| well-light | `well_light.py --quick` | `well_light.py` |
+| paver-light | `paver_light.py --quick` | `paver_light.py` (after the step board's build) |
+| pond-light | `pond_light.py --quick` | `pond_light.py` (after the step board's build) |
 | system | `system.py --quick` | `system.py`, then `parts.py` (after every project's BOM) |
 | firmware | none | `python3 firmware_page.py` (from `firmware/`) |
 
@@ -167,8 +186,8 @@ BOMs, Gerbers. Edit the generator or its `*_template.html`, never the output, th
 
 - Plain English, short sentences, British spelling as the existing docs use it (colour, centre, aluminium).
 - Millimetres first, inches in brackets where people buy by the inch (6 in (152 mm) digits, 1/4 in NPT glands).
-- Say what is unproven: nothing here has been rain-tested, and the V2 board hasn't been ordered. Status lines carry
-  a date.
+- Say what is unproven: nothing here has been rain-tested, and the V2 board was ordered on 2026-12-07 but hasn't
+  been built. Status lines carry a date.
 - Each project's README has the same parts: what it is, status, pages, parts, options, print files (with sliced
   times and weights), firmware, files, still to decide.
 

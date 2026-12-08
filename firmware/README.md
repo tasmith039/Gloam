@@ -28,6 +28,9 @@ ZBT-2. With one of those, every light is Thread only.
 | `workshop-light.yaml` | The [portable workshop light](../hardware/workshop-light/README.md): a 3S pack, a button on D2 that works with no network, the strip on D3 through a boost module switched by D4, the pack on D0 and the heat sink's NTC on D1, asleep between uses. Take its numbers from the run-time planner. |
 | `hardscape-light.yaml` | The [hardscape light](../hardware/hardscape-light/README.md): two dimmable zones of strip under a wall's cap, on D3 and D8, with an evening schedule from sunset to a set time. Take its numbers from the wall planner, and set the latitude and longitude. |
 | `step-light.yaml` | The [step light](../hardware/step-light/README.md): a step board in each riser, chained from the top step down on D0, a PIR at the foot of the stair on D8 and one at the head on D9. Take its numbers from the stair planner, and set the latitude and longitude. |
+| `well-light.yaml` | The [well light](../hardware/well-light/README.md): an MR16 dimmed on D2 through the V2 board's Q1, an NTC on its back on D1, the FPC antenna switched in, and an evening schedule. Take the evening brightness from the aim planner, and set the latitude and longitude. |
+| `paver-light.yaml` | The [paver light](../hardware/paver-light/README.md): a step board in each paver light, chained on D0, as two lights, White and Amber, on the evening's schedule. Take its numbers from the path planner, and set the latitude and longitude. |
+| `pond-light.yaml` | The [pond light](../hardware/pond-light/README.md): step boards cast in epoxy on a pond's shelf, chained on D0, as White and Amber with a Ripple switch. Take its numbers from the pond planner, and set the latitude and longitude. |
 | `firmware_page.py` | Writes [`out/firmware.html`](out/firmware.html) from the files here: what each package does, which a light picks, and a builder that writes a light's file and its secret. Rerun it after changing a file. |
 | `secrets.example.yaml` | The secrets the files use. Copy it to `secrets.yaml` (git-ignored) and fill it in. |
 | `packages/base.yaml` | Shared: the XIAO, the API, OTA, the antenna switch, diagnostics. |
@@ -43,6 +46,9 @@ ZBT-2. With one of those, every light is Thread only.
 | `packages/workshop.yaml`, `workshop.h` | The workshop light: the button (press, hold to dim, double press for the battery), the strip and its boost module, the pack and heat sink sensors, deep sleep woken by the button, check-ins and a Stay reachable switch. The header holds `cap()`, the brightness limit from the heat sink's temperature and the pack's voltage. |
 | `packages/hardscape.yaml` | The hardscape light: two PWM zones, each capped at its `max_power`, and the evening: on as the sun goes down, off at the Lights off at time, at the Evening brightness, unless Follow the evening is off. Uses Home Assistant's time and the `sun` component. |
 | `packages/stairs.yaml`, `stairs.h` | The step light: the chain as one light whose Stairs effect lights the steps in turn from the end someone came in at and puts them out in the same order, an amber glow after dark, the two PIRs, and Walking brightness, Night glow, Step delay, Stay on, Only after dark and Glow after dark. Uses Home Assistant's time and the `sun` component. The header holds the sweep's sums. |
+| `packages/well.yaml`, `well.h` | The well light: the lamp as a dimmable PWM light at a low frequency for an MR16's driver, the NTC's Lamp temperature, a Heat limit that turns the lamp down from 60 °C on its back and off at 85 °C, and the evening (Evening brightness, Lights off at, Follow the evening). Uses Home Assistant's time and the `sun` component. The header holds `cap()`, the heat limit. |
+| `packages/glow_chain.yaml`, `glow.h` | The paver and pond lights: a chain of step boards painted from two lights, White and Amber, and the evening's schedule: White from dusk to Lights off at, then Amber until dawn, at White brightness and Amber glow, unless Follow the evening is off. Uses Home Assistant's time and the `sun` component. The header holds the ripple, the evening's phase and the byte sums. |
+| `packages/glow_ripple.yaml` | The pond light's Ripple switch for the glow chain: each light's level drifts a little, a moment behind the one before. |
 | `packages/power_cap.h` | Keeps a light inside its power budget (see Power cap). |
 
 ## Setup
@@ -162,6 +168,11 @@ A sealed spotlight head stays near 2 W (`max_watts`); the eave lights and house 
 - The step light's `step-light.yaml` passes `esphome config` on ESPHome 2026.8.2, the same way (2026-12-08). It hasn't
   been compiled, checked on 2026.11 or run on hardware: the sensors, the sweep on real step boards and the dark test
   are untried. `tools/check_parity.py` compiles `stairs.h` on the desktop and checks its sweep against the model's.
+- The well light's `well-light.yaml`, the paver light's `paver-light.yaml` and the pond light's `pond-light.yaml` pass
+  `esphome config` on ESPHome 2026.8.2, the same way (2026-12-08). None has been compiled, checked on 2026.11 or run on
+  hardware: the MR16's dimming, the NTC and the heat limit, the template outputs that paint the chain, the schedule and
+  the ripple are untried. `tools/check_parity.py` compiles `well.h`'s `cap()` and `glow.h`'s `ripple()` on the
+  desktop and checks them against the models'.
 
 WLED doesn't support Thread, so these are ESPHome lights only. Each light runs its effects on its own, so lights don't
 animate in step with each other.

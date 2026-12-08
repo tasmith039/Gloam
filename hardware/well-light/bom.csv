@@ -1,0 +1,21 @@
+key,per,item,qty,spec,where,approx_usd,notes
+glass,top,Toughened glass disc,1,"110 mm round, 6 mm thick, toughened (tempered), edges arrised",A glass shop (cut and toughened to order),15.00,"The one part to get right. It must be toughened, not plain float glass: a heel on plain glass could crack it. Some lamp and well-light spares come in 110 mm; a glazier can toughen a round to order."
+oring,top,O-ring,1,"95 mm ID x 2.5 mm, nitrile (NBR 70) or EPDM",Amazon / McMaster-Carr,1.50,"In the flange's groove under the glass. A drop of silicone grease on it."
+gasket,top,EPDM sheet,1,"1 mm, a piece 120 mm square",Amazon / hardware store,4.00,"Cut a ring 90 mm inside and 109 mm outside, with a craft knife round the bezel and the glass. It goes between the bezel's lip and the glass."
+bezel_screws,top,M4 x 12 button-head screws,6,"Stainless (A2 or A4), ISO 7380",Amazon / McMaster-Carr,0.15,"Into the flange's inserts, tightened in a star until the bezel's skirt stops on the flange."
+m4_inserts,top,M4 heat-set inserts,6,"For a 5.6 mm hole, 8.1 mm long",Amazon / CNC Kitchen,0.20,In the flange.
+lamp,lamp,MR16 LED lamp,1,"12 V AC/DC, GU5.3, 5 W, about 450 lm, 36°, 2700 or 3000 K, sold as dimmable",Amazon / a lighting shop,6.00,"Try it on the bench on Q1's PWM before it goes in the can: some flicker. The planner takes yours."
+socket,lamp,GU5.3 lamp socket,1,"Ceramic, with 150 mm silicone leads",Amazon,1.50,"On the lamp's pins; its leads go to J2."
+clip,lamp,MR16 retaining clip,1,"The spring-wire clip sold for MR16 downlights",Amazon,0.50,In the groove behind the lamp's rim in the cradle.
+ntc,lamp,10k NTC thermistor,1,"B 3950, epoxy bead, on leads, with a JST XH 2-pin plug",Amazon / AliExpress,0.80,"Taped to the lamp's back with aluminium tape; plugs into J3."
+board,control,V2 control board,1,"Built for the MR16: Q1 (IRLZ44N), R3 and R5 fitted, JP1 on 1-2",Made from hardware/board-v2,15.00,"One board's share of an order of the V2 board. See its README for the parts."
+xiao,control,Seeed XIAO ESP32-C6,1,On the board's headers,Seeed / DigiKey / Mouser,5.20,Runs ESPHome over Thread.
+antenna,control,FPC antenna,1,"Molex 146153-0100, 2.4 GHz, U.FL, 100 mm lead",DigiKey / Mouser,2.50,"On the can's wall at the top, toward the tree; its lead to the XIAO's U.FL socket, with the antenna switch set to it in the firmware."
+m3_inserts,control,M3 heat-set inserts,7,"For a 4.0 mm hole, 5.7 mm long",Amazon / CNC Kitchen,0.10,"Four in the posts, three in the ribs."
+m3_screws,control,M3 x 6 and M3 x 8 screws,9,"Stainless: four 6 mm (the board), five 8 mm (the yoke and the cradle's pins), and two M3 washers",Amazon / hardware store,0.10,
+desiccant,control,Silica gel pack,1,"5 g, indicating if you can get it",Amazon,0.30,"On the can's floor. Change it each spring when the glass comes off."
+gland,ground,1/4 in NPT cable gland,1,"Nylon, for 3 to 6.5 mm cable, with its locknut",Amazon / Heyco,0.80,"In the can's floor. For thicker cable, a short thinner tail joined in a gel-filled connector."
+cable,ground,2-core direct-burial cable,6 m,"16 AWG (1.5 mm²), rated for burial, about 6.5 mm round",Hardware store,0.60,"From a tee on the yard's 12 V run to the well: 6 m at the defaults, cut longer. The planner works out the volts."
+connector,ground,Gel-filled wire connectors,2,"For direct burial (for example King Innovation DryConn)",Hardware store,1.00,Where the lead joins the run.
+gravel,ground,Gravel,1 bag,"10 to 20 mm, washed, about 25 kg",Garden centre,6.00,"Under and round the can, 150 mm under it. Drainage is what keeps a well light dry."
+grease,ground,Silicone grease,1,"For O-rings",Hardware store,4.00,"A film on the O-ring and the gland's seal."

@@ -1,0 +1,23 @@
+# Paver light (hardware/paver-light): a step board in each paver light along a path, chained on the V2 board's J2 in
+# the eave lights' box on the house wall. Thread only; it's mains powered, so it joins as a full Thread device and can
+# relay for the lights beyond it.
+#
+# Set up for the path planner's default: six lights. Put the planner's substitutions in for yours, and your latitude
+# and longitude: they say when dusk is. The levels and the lights-off time can be changed in Home Assistant
+# afterwards.
+
+substitutions:
+  name: paver-light
+  friendly_name: Paver Light
+  api_key: !secret paver_light_api_key
+  lights: "6"
+  white: "60"
+  amber: "15"
+  lights_off: "23:00:00"
+  latitude: "45.0°"
+  longitude: "0.0°"
+
+packages:
+  base: !include packages/base.yaml
+  network: !include packages/thread.yaml
+  glow: !include packages/glow_chain.yaml

@@ -6,8 +6,8 @@ The waterproof 12 V garden light, rebuilt round the V1 wish list. V1 (the compac
 **Status (2026-12-03):** first concept model. It has the 3D model, a viewer
 (`out/spotlight_v2_viewer.html`, online as [Landscape Spotlight V2](out/spotlight_v2_viewer.html)), previews and a PLA fit-check print file
 (`out/spotlight_v2_pla_fit_check.3mf`). Nothing is printed yet. The control board (rev A) is designed and its
-Gerbers are ready, in [`hardware/board-v2`](../board-v2/README.md), but it
-isn't ordered yet.
+Gerbers are in [`hardware/board-v2`](../board-v2/README.md). It was ordered on 2026-12-07
+and isn't built yet.
 
 ![Bullets, assembled](out/preview_bullets_assembled.png)
 
@@ -240,8 +240,8 @@ parts before the board comes: about 35 min and 9 g of PLA. It's read from the bo
 
 ## Still to decide
 
-- **The board's input plug**: rev A is ready to order. Before ordering, check J1's height under the board with the
-  parts in hand. Its README has the numbers.
+- **The board's input plug**: check J1's height under the board with the parts in hand before fitting it, or leave
+  J1 off and solder a pigtail into its holes. The board's README has the numbers.
 - **Ring sizes**: check the concentric set's real sizes.
 - **Antenna**: FPC behind the divider, or a true external antenna on an SMA bulkhead in the back.
 - **Vent**: check the M12 vent's locknut (modelled at 17 mm across the flats) against the tray's collar.

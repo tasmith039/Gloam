@@ -6,8 +6,8 @@ light, the power, the supply, a fuse for each run, and how the lights make a Thr
 run_plan() and yard_plan() in JavaScript; tools/check_parity.py checks the two agree.
 
 The lights' draw comes from the firmware's power caps (max_watts in firmware/packages/pixel.yaml, rgbw.yaml and
-firmware/spotlight-v2-bullets.yaml) plus the control board, and from the projects' own planners for the lights with a
-supply of their own. They're the most each light can draw, so the sums are the worst case.
+firmware/spotlight-v2-bullets.yaml) plus the control board, the step board or MR16 at full for the step, paver, pond
+and well lights, and from the projects' own planners for the lights with a supply of their own. They're the most each light can draw, so the sums are the worst case.
 
 Run:   ../../.venv/bin/python system.py       ->  out/system_planner.html
 """
@@ -22,6 +22,7 @@ OUT = os.path.join(HERE, "out")
 SUPPLY_V = 12.0
 BOARD_W = 1.0                     # a control board and its XIAO, on Thread
 STEP_W = SUPPLY_V * (3 * 18.5 + 3.5) / 1000     # one step board full on (hardware/step-light)
+MR16_W = 5.0                      # the well light's lamp (hardware/well-light)
 
 # Landscape cable: each core's resistance, and the usual limit on what one run of it carries.
 AWG = {
@@ -40,29 +41,39 @@ V_MIN = 9.0                       # under this the bullets go dim and a board ma
 MAX_ROUTERS = 32                  # Thread keeps 32 routers at once; the rest wait as end devices
 
 # The lights that go on the yard's run. each_w is a light (or for the step light, a step); fixed_w is once per stop.
-# routers: Thread routers a stop adds, per light or once.
+# routers: Thread routers a stop adds, per light or once. A chain is a box with one board feeding a string of step
+# boards: it branches off the run once, however many it has.
 LIGHTS = {
-    "v1_pixel": {"name": "Spotlight V1, pixels", "project": "spotlight-v1", "unit": "light", "each_w": 2.0 + BOARD_W,
+    "v1_pixel": {"name": "Spotlight V1, pixels", "project": "spotlight-v1", "chain": False, "unit": "light", "each_w": 2.0 + BOARD_W,
                  "fixed_w": 0.0, "routers_each": 1, "routers_fixed": 0, "spot": True,
                  "why": "five bullets capped at 2 W (pixel.yaml), and the board"},
-    "v1_rgbw": {"name": "Spotlight V1, RGBW ring", "project": "spotlight-v1", "unit": "light", "each_w": 2.0 + BOARD_W,
+    "v1_rgbw": {"name": "Spotlight V1, RGBW ring", "project": "spotlight-v1", "chain": False, "unit": "light", "each_w": 2.0 + BOARD_W,
                 "fixed_w": 0.0, "routers_each": 1, "routers_fixed": 0, "spot": True,
                 "why": "the ring capped at 2 W (rgbw.yaml), and the board"},
-    "v1_ww": {"name": "Spotlight V1, warm-white ring", "project": "spotlight-v1", "unit": "light", "each_w": 2.0 + BOARD_W,
+    "v1_ww": {"name": "Spotlight V1, warm-white ring", "project": "spotlight-v1", "chain": False, "unit": "light", "each_w": 2.0 + BOARD_W,
               "fixed_w": 0.0, "routers_each": 1, "routers_fixed": 0, "spot": True,
               "why": "a ring set to 2 W (ww.yaml), and the board"},
-    "v1_mr16": {"name": "Spotlight V1, MR16 bulb", "project": "spotlight-v1", "unit": "light", "each_w": 5.0,
+    "v1_mr16": {"name": "Spotlight V1, MR16 bulb", "project": "spotlight-v1", "chain": False, "unit": "light", "each_w": 5.0,
                 "fixed_w": 0.0, "routers_each": 0, "routers_fixed": 0, "spot": False,
                 "why": "a 5 W bulb, on whenever the run is; no board, so not on the mesh"},
-    "v2_bullets": {"name": "Spotlight V2, bullets", "project": "spotlight-v2", "unit": "light", "each_w": 2.0 + BOARD_W,
+    "v2_bullets": {"name": "Spotlight V2, bullets", "project": "spotlight-v2", "chain": False, "unit": "light", "each_w": 2.0 + BOARD_W,
                    "fixed_w": 0.0, "routers_each": 1, "routers_fixed": 0, "spot": True,
                    "why": "seven bullets capped at 2 W (spotlight-v2-bullets.yaml), and the board"},
-    "v2_rings": {"name": "Spotlight V2, rings", "project": "spotlight-v2", "unit": "light", "each_w": 6.0 + BOARD_W,
+    "v2_rings": {"name": "Spotlight V2, rings", "project": "spotlight-v2", "chain": False, "unit": "light", "each_w": 6.0 + BOARD_W,
                  "fixed_w": 0.0, "routers_each": 1, "routers_fixed": 0, "spot": True,
                  "why": "five rings capped at 1.2 A at 5 V (the board's README), and the board"},
-    "step": {"name": "Step light", "project": "step-light", "unit": "step", "each_w": STEP_W, "fixed_w": BOARD_W,
+    "step": {"name": "Step light", "project": "step-light", "chain": True, "unit": "step", "each_w": STEP_W, "fixed_w": BOARD_W,
              "routers_each": 0, "routers_fixed": 1, "spot": False,
              "why": "each step board full on, and the V2 board in the box"},
+    "well": {"name": "Well light", "project": "well-light", "chain": False, "unit": "light", "each_w": MR16_W + BOARD_W,
+             "fixed_w": 0.0, "routers_each": 1, "routers_fixed": 0, "spot": False,
+             "why": "a 5 W MR16 at full, and the board in its can"},
+    "paver": {"name": "Paver lights", "project": "paver-light", "chain": True, "unit": "light", "each_w": STEP_W,
+              "fixed_w": BOARD_W, "routers_each": 0, "routers_fixed": 1, "spot": False,
+              "why": "each brick's step board full on, and the V2 board in the box"},
+    "pond": {"name": "Pond lights", "project": "pond-light", "chain": True, "unit": "light", "each_w": STEP_W,
+             "fixed_w": BOARD_W, "routers_each": 0, "routers_fixed": 1, "spot": False,
+             "why": "each light's step board full on, and the V2 board in the box"},
 }
 
 # Lights with a supply of their own, on the mesh: their most at full, from their own planners.
@@ -120,10 +131,10 @@ def stop_routers(stop):
 
 
 def stop_tees(stop):
-    """Lights that each branch off the run: a step light is one branch, its chain is its own."""
+    """Lights that each branch off the run: a chain is one branch, however long."""
     L = LIGHTS[stop["light"]]
     n = max(0, int(stop["n"]))
-    return (1 if n > 0 else 0) if L["unit"] == "step" else n
+    return (1 if n > 0 else 0) if L["chain"] else n
 
 
 def pick_fuse(amps):

@@ -31,6 +31,13 @@ What's covered:
   stair_frame() and motion() against the viewer's and the planner's stairFrame() and motion(), and against
   firmware/packages/stairs.h, compiled, over walks up, down and both ways at once with a spread of steps, timings and
   levels; the firmware's default substitutions against the model's.
+- well light: well_plan() against the aim planner's plan() over a spread of trees, lamps, tilts, leads and heat;
+  heat_cap() against well::cap() in firmware/packages/well.h, compiled; the firmware's default substitutions.
+- paver light: path_plan() against the path planner's pathPlan() (the step light's chain and the well light's
+  plate_stress()) over a spread of paths, cables, levels, lenses and loads; glow_chain.yaml's defaults.
+- pond light: pond_plan() against the pond planner's pondPlan() over a spread of ponds, cables, depths, tilts and
+  waters; ripple() against the viewer's ripple() and glow::ripple() in firmware/packages/glow.h, compiled; the
+  firmware's default substitutions.
 - system planner: run_plan() and yard_plan() against the page's runPlan() and yardPlan() over a spread of runs,
   cables, lights, supplies and border routers; the lights' draw against the firmware's power caps.
 
@@ -651,6 +658,185 @@ def workshop():
         problem("firmware cap(): the stand-in didn't answer every case")
 
 
+# ================================================================= the well light
+WELL_CPP = r"""
+#include <cmath>
+#include <cstdio>
+#include "well.h"
+int main() {
+  float t, hot, cut, fl, off;
+  while (scanf("%f %f %f %f %f", &t, &hot, &cut, &fl, &off) == 5) {
+    const well::Settings k{hot, cut, fl, off};
+    printf("%.7f\n", well::cap(t < -999 ? NAN : t, k));
+  }
+}
+"""
+
+
+def well_check():
+    print("well light")
+    wl = load_model("well-light", "well_light")
+
+    # the planner's sums
+    planner = page("well-light", "aim_planner.html")
+    plan_js = js_json(planner, "PLAN")
+    prelude = "\n".join([f"const PLAN = {json.dumps(plan_js)};", js_function(planner, "heatCap"),
+                         js_function(planner, "steady"), js_function(planner, "plan")])
+    lamps = [(5.0, 450.0, 36.0), (7.0, 620.0, 60.0), (3.0, 250.0, 15.0)]
+    cases = [dict(dist=d, hb=2.5, ht=6.0, rc=rc, rt=0.15, tilt=t, beam=beam, lm=lm, lamp_w=w, lead=lead, awg=awg,
+                  ambient=amb, rth=rth, bright=b)
+             for d in (0.5, 0.75, 1.5) for rc in (1.0, 2.0) for t in (0.0, 10.0, 25.0) for w, lm, beam in lamps
+             for lead, awg in ((6.0, "16"), (25.0, "18")) for amb, rth, b in ((10.0, 3.0, 0.5), (35.0, 8.0, 1.0))]
+    progs = [f"{prelude}\nconst __result = plan({json.dumps(c)});" for c in cases]
+    for c, g in zip(cases, run_js(progs)):
+        if g is not None:
+            compare(f"planner plan(), {c}", wl.well_plan(**c), g, rel=1e-6)
+
+    # the firmware's defaults
+    yaml_path = os.path.join(ROOT, "firmware", "packages", "well.yaml")
+    subs = substitutions(yaml_path)
+    subs.update(substitutions(os.path.join(ROOT, "firmware", "well-light.yaml")))
+    want = {"hot_c": wl.HOT_C, "cut_c": wl.CUT_C, "hot_floor": wl.HOT_FLOOR, "off_c": wl.OFF_C, "evening": wl.BRIGHT * 100}
+    for name, py in want.items():
+        if name not in subs:
+            problem(f"well firmware: no {name} substitution")
+        elif not math.isclose(float(subs[name]), py, rel_tol=1e-3):
+            problem(f"well firmware: {name} is {subs[name]}, the model's is {py:g}")
+
+    # the firmware's cap() against heat_cap()
+    cxx = shutil.which("clang++") or shutil.which("g++")
+    if not cxx:
+        problem("no C++ compiler on the PATH: the well light's cap() wasn't checked")
+        return
+    settings = [(wl.HOT_C, wl.CUT_C, wl.HOT_FLOOR, wl.OFF_C), (50.0, 70.0, 0.1, 80.0), (65.0, 80.0, 0.5, 90.0)]
+    temps = [None, -10.0, 25.0, 49.9, 50.0, 59.9, 60.0, 60.1, 67.5, 74.9, 75.0, 79.9, 80.0, 84.9, 85.0, 95.0]
+    rows = [(t, k) for k in settings for t in temps]
+    with tempfile.TemporaryDirectory() as tmp:
+        cpp, exe = os.path.join(tmp, "well.cpp"), os.path.join(tmp, "well")
+        with open(cpp, "w") as fh:
+            fh.write(WELL_CPP)
+        r = subprocess.run([cxx, "-std=c++17", "-O1", "-I", os.path.dirname(yaml_path), "-o", exe, cpp],
+                           capture_output=True, text=True)
+        if r.returncode:
+            problem("firmware: well.h didn't compile in the check's stand-in:\n" + r.stderr[:2000])
+            return
+        lines = [f"{-1000 if t is None else t!r} {k[0]} {k[1]} {k[2]} {k[3]}" for t, k in rows]
+        out = subprocess.run([exe], input="\n".join(lines) + "\n", capture_output=True, text=True, check=True).stdout
+    got = out.split()
+    bad = 0
+    for (t, k), g in zip(rows, got):
+        want_c = wl.heat_cap(t, *k)
+        if not math.isclose(float(g), want_c, abs_tol=2e-5):
+            bad += 1
+            if bad <= 4:
+                problem(f"well firmware cap(): at {t} °C with {k} it gives {g}, the Python {want_c:.6f}")
+    if bad > 4:
+        problem(f"well firmware cap(): and {bad - 4} more of {len(rows)}")
+    if len(got) != len(rows):
+        problem("well firmware cap(): the stand-in didn't answer every case")
+
+
+# ================================================================= the glow chain (the paver and pond lights)
+def glow_defaults(what, device, want):
+    subs = substitutions(os.path.join(ROOT, "firmware", "packages", "glow_chain.yaml"))
+    subs.update(substitutions(os.path.join(ROOT, "firmware", device)))
+    for name, py in want.items():
+        if name not in subs:
+            problem(f"{what} firmware: no {name} substitution")
+        elif not math.isclose(float(subs[name]), py, rel_tol=1e-3):
+            problem(f"{what} firmware: {name} is {subs[name]}, the model's is {py:g}")
+
+
+def paver_check():
+    print("paver light")
+    pv = load_model("paver-light", "paver_light")
+    planner = page("paver-light", "path_planner.html")
+    plan_js = js_json(planner, "PLAN")
+    prelude = "\n".join([f"const PLAN = {json.dumps(plan_js)};", js_function(planner, "plateStress"),
+                         js_function(planner, "chainPlan"), js_function(planner, "pathPlan")])
+    lenses = {lens["key"]: lens for lens in pv.LENSES}
+    cases = [(n, sp, feed, awg, w, a, lk, load) for n in (1, 6, 15) for sp in (0.4, 1.0, 2.2) for feed in (1.0, 6.0)
+             for awg in ("20", "22") for w, a in ((0.6, 0.15), (1.0, 0.0)) for lk in ("glass6", "pc8", "acrylic8")
+             for load in (500.0, 1000.0)]
+    progs = []
+    for n, sp, feed, awg, w, a, lk, load in cases:
+        L = lenses[lk]
+        progs.append(f"{prelude}\nconst __result = pathPlan({n}, {sp}, {feed}, {json.dumps(awg)}, {w}, {a}, {L['t']}, "
+                     f"{L['allow']}, {L['nu']}, {load});")
+    for (n, sp, feed, awg, w, a, lk, load), g in zip(cases, run_js(progs)):
+        if g is None:
+            continue
+        L = lenses[lk]
+        py = pv.path_plan(n=n, spacing=sp, feed=feed, awg=awg, white=w, amber=a, t=L["t"], allow=L["allow"], nu=L["nu"],
+                          load=load)
+        compare(f"planner pathPlan(), {n} lights {sp} m apart, {feed} m feed, {awg} AWG, {lk}, {load:g} N", py, g, rel=1e-9)
+    glow_defaults("paver", "paver-light.yaml", {"lights": pv.LIGHTS, "white": pv.WHITE * 100, "amber": pv.AMBER * 100})
+
+
+GLOW_CPP = r"""
+#include <cstdio>
+#include "glow.h"
+int main() {
+  double t, period, depth;
+  int i;
+  while (scanf("%lf %d %lf %lf", &t, &i, &period, &depth) == 4) printf("%.12f\n", glow::ripple(t, i, period, depth));
+}
+"""
+
+
+def pond_check():
+    print("pond light")
+    pd = load_model("pond-light", "pond_light")
+
+    # the planner's sums
+    planner = page("pond-light", "pond_planner.html")
+    plan_js = js_json(planner, "PLAN")
+    prelude = "\n".join([f"const PLAN = {json.dumps(plan_js)};", js_function(planner, "chainPlan"),
+                         js_function(planner, "pathM"), js_function(planner, "ballast"), js_function(planner, "pondPlan")])
+    cases = [(n, sp, feed, awg, w, a, depth, tilt, k) for n in (1, 4, 12) for sp in (0.3, 0.6, 1.5) for feed in (2.0, 7.0)
+             for awg in ("18", "22") for w, a in ((0.6, 0.15), (1.0, 0.5)) for depth in (120.0, 300.0, 700.0)
+             for tilt in (0.0, 35.0, 60.0) for k in (0.5, 5.0)]
+    progs = [f"{prelude}\nconst __result = pondPlan({n}, {sp}, {feed}, {json.dumps(awg)}, {w}, {a}, {depth}, {tilt}, {k});"
+             for n, sp, feed, awg, w, a, depth, tilt, k in cases]
+    for (n, sp, feed, awg, w, a, depth, tilt, k), g in zip(cases, run_js(progs)):
+        if g is None:
+            continue
+        py = pd.pond_plan(n=n, spacing=sp, feed=feed, awg=awg, white=w, amber=a, depth=depth, tilt_deg=tilt, k=k)
+        compare(f"planner pondPlan(), {n} lights, {depth:g} mm down at {tilt:g}°, k {k}", py, g, rel=1e-9)
+
+    # the ripple: the viewer's, and the firmware's glow.h
+    viewer = page("pond-light", "pond_light_viewer.html")
+    rows = [(t, i, per, dep) for t in (0.0, 123.0, 2500.0, 7000.0, 61234.5, 3.6e6) for i in range(5)
+            for per, dep in ((pd.RIPPLE_MS, pd.RIPPLE_DEPTH), (3000.0, 0.8), (0.0, 0.3), (5000.0, 0.0))]
+    progs = [f"{js_function(viewer, 'ripple')}\nconst __result = ripple({t}, {i}, {per}, {dep});" for t, i, per, dep in rows]
+    for (t, i, per, dep), g in zip(rows, run_js(progs)):
+        if g is not None and not math.isclose(g, pd.ripple(t, i, per, dep), rel_tol=1e-12, abs_tol=1e-12):
+            problem(f"viewer ripple({t}, {i}, {per}, {dep}) is {g}, the Python {pd.ripple(t, i, per, dep)}")
+    cxx = shutil.which("clang++") or shutil.which("g++")
+    if not cxx:
+        problem("no C++ compiler on the PATH: glow.h's ripple() wasn't checked")
+    else:
+        inc = os.path.join(ROOT, "firmware", "packages")
+        with tempfile.TemporaryDirectory() as tmp:
+            cpp, exe = os.path.join(tmp, "glow.cpp"), os.path.join(tmp, "glow")
+            with open(cpp, "w") as fh:
+                fh.write(GLOW_CPP)
+            r = subprocess.run([cxx, "-std=c++17", "-O1", "-I", inc, "-o", exe, cpp], capture_output=True, text=True)
+            if r.returncode:
+                problem("firmware: glow.h didn't compile in the check's stand-in:\n" + r.stderr[:2000])
+            else:
+                lines = [f"{t!r} {i} {per!r} {dep!r}" for t, i, per, dep in rows]
+                got = subprocess.run([exe], input="\n".join(lines) + "\n", capture_output=True, text=True,
+                                     check=True).stdout.split()
+                if len(got) != len(rows):
+                    problem("firmware ripple(): the stand-in didn't answer every case")
+                for (t, i, per, dep), g in zip(rows, got):
+                    if not math.isclose(float(g), pd.ripple(t, i, per, dep), abs_tol=1e-9):
+                        problem(f"firmware ripple({t}, {i}, {per}, {dep}) is {g}, the Python {pd.ripple(t, i, per, dep)}")
+    glow_defaults("pond", "pond-light.yaml", {"lights": pd.LIGHTS, "white": pd.WHITE * 100, "amber": pd.AMBER * 100,
+                                              "ripple_ms": pd.RIPPLE_MS, "ripple_depth": pd.RIPPLE_DEPTH})
+
+
 # ================================================================= the hardscape light
 def hardscape():
     print("hardscape light")
@@ -865,7 +1051,8 @@ def system_check():
 
 
 def main():
-    for check in (parking, grow, closet, solar, workshop, hardscape, steps_check, system_check):
+    for check in (parking, grow, closet, solar, workshop, hardscape, steps_check, well_check, paver_check, pond_check,
+                  system_check):
         try:
             check()
         except Exception as e:                            # a page or a model changed shape: say so, carry on

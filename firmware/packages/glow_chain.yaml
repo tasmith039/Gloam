@@ -1,0 +1,191 @@
+# A glow chain: step boards (hardware/step-light/board) chained on the V2 board's J2, each one pixel with warm white
+# and amber, lit on a schedule of its own. The paver light and the pond light use it.
+#
+# Home Assistant sees two lights for the whole chain, White and Amber. The box keeps its own evening: from dusk (the
+# sun dusk_elevation under the horizon, from the clock and latitude and longitude) White fades up to "White
+# brightness"; at "Lights off at" it fades out and Amber fades up to "Amber glow" until dawn. Turn either light on or
+# off from Home Assistant and it stays so until the next change of phase; "Follow the evening" off leaves them to
+# Home Assistant alone.
+#
+# The chain itself is an internal light painted by the "Paint" effect: each step board's red output drives its amber
+# LEDs and its green and blue outputs the two warm-white strings, so a pixel is (amber, white, white). Gamma
+# correction is off throughout, so a level is the LEDs' current as a share of the WS2811's 18.5 mA, as the planners
+# count it. glow_ripple.yaml adds a ripple over the lights, for water.
+#
+# glow.h holds the sums. Pins: D0 the data line through the board's 74HCT125 to J2. The device file sets name,
+# friendly_name and api_key, and can set any of the substitutions below.
+
+substitutions:
+  signal_pin: D0
+  lights: "6"                       # one pixel a light
+  white: "60"                       # the evening's white, %, until it's changed in Home Assistant
+  amber: "15"                       # the night's amber glow, %; 0 for none
+  lights_off: "23:00:00"            # the white goes out and the amber comes on
+  fade_s: "60"                      # the fades at dusk and lights-off
+  latitude: "45.0°"                 # put in yours, to a degree or so: it sets when dusk is
+  longitude: "0.0°"
+  dusk_elevation: "-2"              # the sun this far under the horizon is dusk
+  ripple_ms: "7000"                 # glow_ripple.yaml's ripple: its period
+  ripple_depth: "0.0"               # and how deep it goes, 0 to 1; 0 is none
+
+esphome:
+  includes:
+    - packages/glow.h
+  on_boot:
+    - priority: -100
+      then:
+        - light.turn_on:
+            id: chain
+            brightness: 100%
+            effect: Paint
+
+globals:
+  - id: white_lvl                   # what the White light gives just now, 0 to 1 (follows its fades)
+    type: float
+    initial_value: "0.0"
+  - id: amber_lvl
+    type: float
+    initial_value: "0.0"
+  - id: ripple_on                   # glow_ripple.yaml's switch sets it
+    type: bool
+    initial_value: "false"
+  - id: glow_phase                  # the phase last acted on: -1 not yet, 0 day, 1 evening, 2 late
+    type: int
+    initial_value: "-1"
+
+time:
+  - platform: homeassistant
+    id: glow_time
+
+sun:
+  id: glow_sun
+  time_id: glow_time
+  latitude: ${latitude}
+  longitude: ${longitude}
+
+datetime:
+  - platform: template
+    id: glow_off
+    name: Lights off at
+    type: time
+    optimistic: true
+    restore_value: true
+    initial_value: ${lights_off}
+    entity_category: config
+
+number:
+  - platform: template
+    id: white_level
+    name: White brightness
+    unit_of_measurement: "%"
+    min_value: 5
+    max_value: 100
+    step: 5
+    mode: slider
+    optimistic: true
+    restore_value: true
+    initial_value: ${white}
+    entity_category: config
+  - platform: template
+    id: amber_level
+    name: Amber glow
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    mode: slider
+    optimistic: true
+    restore_value: true
+    initial_value: ${amber}
+    entity_category: config
+
+switch:
+  - platform: template
+    id: glow_follow
+    name: Follow the evening
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+
+text_sensor:
+  - platform: sun
+    name: Next sunset
+    type: sunset
+    elevation: ${dusk_elevation}°
+    format: "%H:%M"
+
+output:
+  - platform: template
+    id: white_out
+    type: float
+    write_action:
+      - lambda: id(white_lvl) = state;
+  - platform: template
+    id: amber_out
+    type: float
+    write_action:
+      - lambda: id(amber_lvl) = state;
+
+light:
+  - platform: monochromatic
+    id: white_light
+    name: White
+    output: white_out
+    gamma_correct: 1.0
+    default_transition_length: 1s
+    restore_mode: RESTORE_DEFAULT_OFF
+  - platform: monochromatic
+    id: amber_light
+    name: Amber
+    output: amber_out
+    gamma_correct: 1.0
+    default_transition_length: 1s
+    restore_mode: RESTORE_DEFAULT_OFF
+  - platform: esp32_rmt_led_strip
+    id: chain
+    internal: true
+    pin: ${signal_pin}
+    chipset: WS2811
+    channel_colors: RGB
+    num_leds: ${lights}
+    gamma_correct: 1.0
+    restore_mode: ALWAYS_ON
+    default_transition_length: 0s
+    effects:
+      - addressable_lambda:
+          name: Paint
+          update_interval: 30ms
+          lambda: |-
+            const double t = millis();
+            const int n = it.size();
+            for (int i = 0; i < n; i++) {
+              const double f = id(ripple_on) ? glow::ripple(t, i, ${ripple_ms}, ${ripple_depth}) : 1.0;
+              const uint8_t w = glow::to_byte(id(white_lvl) * f);
+              it[i] = Color(glow::to_byte(id(amber_lvl) * f), w, w);
+            }
+
+interval:
+  - interval: 20s
+    then:
+      - lambda: |-
+          auto now = id(glow_time).now();
+          if (!now.is_valid() || !id(glow_follow).state) {
+            if (!id(glow_follow).state) id(glow_phase) = -1;
+            return;
+          }
+          const bool dark = id(glow_sun).elevation() < ${dusk_elevation};
+          const int p = glow::phase(dark, now.hour * 60 + now.minute, id(glow_off).hour * 60 + id(glow_off).minute);
+          if (p == id(glow_phase)) return;
+          const bool booting = id(glow_phase) < 0;
+          id(glow_phase) = p;
+          if (booting && p == 0) return;     // after a restart in the day, leave the lights as they were
+          const uint32_t fade = booting ? 2000 : ${fade_s} * 1000;
+          auto w = p == 1 ? id(white_light).turn_on() : id(white_light).turn_off();
+          if (p == 1) w.set_brightness(id(white_level).state / 100.0f);
+          w.set_transition_length(fade);
+          w.perform();
+          const bool glow = p == 2 && id(amber_level).state > 0;
+          auto a = glow ? id(amber_light).turn_on() : id(amber_light).turn_off();
+          if (glow) a.set_brightness(id(amber_level).state / 100.0f);
+          a.set_transition_length(fade);
+          a.perform();

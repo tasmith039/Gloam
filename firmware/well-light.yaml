@@ -1,0 +1,20 @@
+# Well light (hardware/well-light): an MR16 lamp in a buried can, under walk-over glass, with the V2 board built for the
+# MR16 under it. Thread only; it's mains powered, so it joins as a full Thread device. Its only way out is up through
+# the glass, so the FPC antenna on the can's wall is switched in.
+#
+# Set up for the aim planner's default: a 5 W MR16 at 80 % of an evening. Put in your latitude and longitude: they set
+# the time of sunset.
+
+substitutions:
+  name: well-light
+  friendly_name: Well Light
+  api_key: !secret well_light_api_key
+  antenna: ALWAYS_ON                # the FPC antenna on the can's wall, on the XIAO's U.FL socket
+  evening: "80"
+  latitude: "45.0°"
+  longitude: "0.0°"
+
+packages:
+  base: !include packages/base.yaml
+  network: !include packages/thread.yaml
+  well: !include packages/well.yaml

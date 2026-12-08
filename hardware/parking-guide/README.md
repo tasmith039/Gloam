@@ -10,10 +10,10 @@ It runs on the V2 control board in its rings build: the strip on J2's data line,
 Assistant sees the distance, whether a car is in, and the stop, through ESPHome over Thread. The guide itself runs on
 the board, so it works with Home Assistant down.
 
-**Status:** concept, designed 2026-12-07. Nothing is printed or bought yet, the V2 board hasn't been ordered, and the
-sensor hasn't been tried on a car. The PLA fit check and the PETG set are sliced and ready. The firmware compiles on
-ESPHome 2026.8.2 with the two 2026.11-only lines taken out (`min_version` and OTA `encryption`); it hasn't run on
-hardware.
+**Status:** concept, designed 2026-12-07. Nothing is printed or bought yet, the V2 board (ordered 2026-12-07) hasn't
+been built, and the sensor hasn't been tried on a car. The PLA fit check and the PETG set are sliced and ready. The
+firmware compiles on ESPHome 2026.8.2 with the two 2026.11-only lines taken out (`min_version` and OTA `encryption`);
+it hasn't run on hardware.
 
 ## Pages
 

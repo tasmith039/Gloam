@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paver Light · Path Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root {
+  --bg: #f1eee8; --panel: #faf8f4; --fg: #1f1c18; --muted: #645d54; --line: #dcd6cc; --chip: #e8e3da;
+  --accent: #8a5a1e; --accent-ink: #fff; --ok: #2f7d4f; --warn: #b7791f; --bad: #b3261e; --feed: #2f6fb3;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #e3a95c; --accent-ink: #1f1406; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #e3a95c; --accent-ink: #1f1406; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font-body); }
+.wrap { display: grid; grid-template-columns: 360px minmax(0, 1fr); min-height: 100vh; }
+aside { background: var(--panel); border-right: 1px solid var(--line); padding: 24px 22px 40px; display: grid; gap: 18px; align-content: start; }
+main { padding: 26px 28px 60px; display: grid; gap: 22px; align-content: start; min-width: 0; }
+.eyebrow { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font: 600 28px/1.1 var(--font-display); letter-spacing: -0.01em; }
+h2 { margin: 0 0 10px; font: 600 16px/1.2 var(--font-display); }
+h3 { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { margin: 8px 0 0; color: var(--muted); }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
+legend { padding: 0; margin-bottom: 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+label.f { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 10px; align-items: center; font-size: 13px; }
+label.f small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+input, select { font: 400 13px var(--font-mono); padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 100%; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.runs { display: grid; gap: 6px; }
+.run { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; align-items: center; }
+.run select { grid-column: 1 / 4; }
+.runs .hd { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; font-size: 11px; color: var(--muted); }
+.run + .run { border-top: 1px dashed var(--line); padding-top: 6px; }
+button { font: 500 13px/1 var(--font-body); padding: 8px 11px; border-radius: 7px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); cursor: pointer; }
+button.x { padding: 6px 0; width: 28px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.card .k { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.card .v { font: 600 24px/1.15 var(--font-display); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.card .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+section.ctl { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 14px; min-width: 0; }
+.ctl-h { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.ctl-h h2 { margin: 0; }
+.pill { font: 500 12px/1 var(--font-mono); padding: 5px 8px; border-radius: 999px; background: var(--chip); color: var(--fg); }
+.pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+svg.strip { width: 100%; height: auto; display: block; }
+svg .axis { stroke: var(--line); }
+svg .chain { stroke: var(--fg); stroke-width: 2; }
+svg .run-b { stroke: var(--muted); stroke-dasharray: 3 3; }
+svg .lbl { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg .lbl.f { fill: var(--feed); }
+svg .volt { fill: none; stroke: var(--accent); stroke-width: 2; }
+svg .lim { stroke: var(--bad); stroke-dasharray: 5 4; }
+svg .feed { fill: var(--feed); }
+svg .feedline { stroke: var(--feed); stroke-width: 1.5; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { font: 500 11px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+td.n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.warns { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.warns li.bad::marker { color: var(--bad); } .warns li.warn::marker { color: var(--warn); } .warns li.ok::marker { color: var(--ok); }
+pre { margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--chip); font: 400 12.5px/1.5 var(--font-mono); overflow-x: auto; }
+.copy { float: right; margin: -4px 0 6px 8px; }
+.note { font-size: 12.5px; color: var(--muted); margin: 0; }
+.links a { color: var(--accent); }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); } main { padding: 20px 16px 50px; } }
+</style>
+<style>
+svg.chart { width: 100%; height: auto; display: block; }
+svg.chart .grid { stroke: var(--line); }
+svg.chart .ax { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg.chart .bar { fill: var(--accent); }
+svg.chart .need { stroke: var(--bad); stroke-dasharray: 5 4; }
+svg.chart .cell { stroke: var(--panel); stroke-width: 1; }
+svg.chart .mark { stroke: var(--feed); stroke-width: 1.5; }
+svg.chart .markl { fill: var(--feed); font: 400 11px var(--font-mono); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.scroll { overflow-x: auto; }
+.yaml-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside>
+    <header>
+      <p class="eyebrow">Gloam · paver light</p>
+      <h1>Path planner</h1>
+      <p class="lede">Put in your path, its cable and the glass. It works out the volts that reach each light down the chain and whether the LED strings still get their current, the power through the night, how hard a heel presses on the glass, the cables to cut, and the ESPHome settings. It updates as you type.</p>
+      <p class="note links"><a href="__VIEWER_URL__" target="_blank" rel="noopener">3D model</a> · <a href="__GUIDE_URL__" target="_blank" rel="noopener">Build guide</a></p>
+    </header>
+
+    <fieldset>
+      <legend>The path</legend>
+      <label class="f"><span>Lights<small>each in a paver's place</small></span><input id="n" type="number" step="1" min="1" max="30"></label>
+      <label class="f"><span>Spacing, m<small>centre to centre; whole pavers, so 0.2 m steps</small></span><input id="spacing" type="number" step="0.2" min="0.4" max="5"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The cable</legend>
+      <label class="f"><span>Cable<small>3-core, the same throughout</small></span><select id="awg"></select></label>
+      <label class="f"><span>Feed, m<small>the box to the first light</small></span><input id="feed" type="number" step="0.1" min="0.2" max="30"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The top</legend>
+      <label class="f">Lens<select id="lens"></select></label>
+      <label class="f"><span>Load, N<small>a heel on its middle; 1000 N is a heavy step</small></span><input id="load" type="number" step="100" min="100" max="5000"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Through the night</legend>
+      <label class="f"><span>White, %<small>dusk to lights-off</small></span><input id="white" type="number" step="5" min="5" max="100"></label>
+      <label class="f"><span>Amber, %<small>lights-off to dawn; 0 for none</small></span><input id="amber" type="number" step="5" min="0" max="100"></label>
+    </fieldset>
+    <div style="display:flex;gap:8px"><button id="reset" type="button">Reset</button></div>
+  </aside>
+
+  <main>
+    <div class="cards" id="cards"></div>
+
+    <section class="ctl">
+      <div class="ctl-h"><h2>Down the chain</h2><span class="pill" id="voltPill"></span></div>
+      <svg class="chart" id="voltChart" viewBox="0 0 900 260" role="img" aria-label="The volts at each light, from the box down the chain"></svg>
+      <p class="note">The volts reaching each light with every light full on, from the first on the chain (nearest the house) to the last. Each board loses a little in its diode, and the LED strings need theirs; under the dashed line a WS2811 output can't hold its 18.5 mA, and that light dims.</p>
+    </section>
+
+    <section class="ctl">
+      <div class="ctl-h"><h2>A heel on the glass</h2><span class="pill" id="lensPill"></span></div>
+      <div class="scroll"><table>
+        <thead><tr><th>Lens</th><th class="n">Stress</th><th class="n">Allowed</th><th class="n">Margin</th></tr></thead>
+        <tbody id="lensTable"></tbody>
+      </table></div>
+      <p class="note">The load spread over a 25 mm circle in the lens's middle, the lens resting on its O-ring, a <span id="spanOut"></span> mm span. The allowances are working stresses with a margin: toughened glass 50 MPa, polycarbonate 30, acrylic 14.</p>
+    </section>
+
+    <section class="ctl">
+      <h2>Each light</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Light</th><th class="n">From the box</th><th class="n">Volts in</th><th class="n">White spare</th><th class="n">Amber spare</th></tr></thead>
+        <tbody id="lightTable"></tbody>
+      </table></div>
+    </section>
+
+    <section class="ctl">
+      <h2>Checks</h2>
+      <ul class="warns" id="warns"></ul>
+    </section>
+
+    <section class="ctl">
+      <h2>Cables to cut</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Cable</th><th class="n">Each</th><th class="n">How many</th><th class="n">In all</th></tr></thead>
+        <tbody id="cutTable"></tbody>
+      </table></div>
+    </section>
+
+    <section class="ctl">
+      <div class="yaml-h"><h2>ESPHome</h2><button id="copy" class="copy" type="button">Copy</button></div>
+      <p class="note">Put these in the <code>substitutions:</code> of <code>firmware/paver-light.yaml</code>.</p>
+      <pre id="yaml"></pre>
+    </section>
+
+    <section class="ctl">
+      <h2>How it works it out</h2>
+      <ul class="warns">
+        <li>Each light is the step light's board: a WS2811 drawing 18.5 mA for each of its three strings when they're on, and about 3.5 mA dark. A WS2811 holds its outputs' current steady, so the power is the volts × the amps, whatever the LEDs.</li>
+        <li>The chain starts at the box, which gives 12 V less the V2 board's bridge (about 0.9 V). Each length of cable loses its amps × the cable's resistance there and back; the amps in it are those of every light after it. The figures take every light full on, the worst case.</li>
+        <li>A jumper is the spacing plus the drop down from each light to the conduit and back up, about 0.64 m.</li>
+        <li>On each board, the SS14 diode drops about 0.35 V. A warm-white string needs three LEDs' forward volts and 47 Ω × 18.5 mA; an amber string four LEDs and 68 Ω × 18.5 mA. What's left is across the WS2811's output, and it needs about 0.8 V.</li>
+        <li>The glass is a round plate simply supported on its O-ring with the load on a circle at its middle (Roark's case for it). It's the same sum as the well light's.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script>
+const PLAN = /*PLANNER_JSON*/null;
+const NS = 'http://www.w3.org/2000/svg';
+const $ = (id) => document.getElementById(id);
+const KEY = 'paver-path-planner-v1';
+const D = PLAN.defaults;
+const DEF = { n: D.n, spacing: D.spacing, feed: D.feed, awg: D.awg, lens: D.lens, load: D.load,
+  white: Math.round(D.white * 100), amber: Math.round(D.amber * 100) };
+let S;
+try { S = Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = structuredClone(DEF); }
+
+for (const a of Object.keys(PLAN.awg)) $('awg').add(new Option(`${a} AWG (${({ 18: '0.75', 20: '0.5', 22: '0.33', 24: '0.2' })[a] || '?'} mm²)`, a));
+for (const l of PLAN.lenses) $('lens').add(new Option(l.label, l.key));
+const FIELDS = ['n', 'spacing', 'feed', 'awg', 'lens', 'load', 'white', 'amber'];
+function fill() { for (const f of FIELDS) $(f).value = S[f]; }
+for (const f of FIELDS) $(f).addEventListener('input', () => {
+  const e = $(f);
+  S[f] = e.tagName === 'SELECT' ? e.value : parseFloat(e.value);
+  update();
+});
+$('reset').addEventListener('click', () => { S = structuredClone(DEF); fill(); update(); });
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('yaml').textContent); $('copy').textContent = 'Copied'; }
+  catch { $('copy').textContent = 'Select and copy'; }
+  setTimeout(() => { $('copy').textContent = 'Copy'; }, 1400);
+});
+
+// ---------- the sums: the same as paver_light.py's path_plan(), which uses the step light's chain_plan() and the
+// well light's plate_stress() ----------
+function plateStress(load, a, t, r0, nu) {
+  if (r0 < 1.7 * t) r0 = Math.sqrt(1.6 * r0 * r0 + t * t) - 0.675 * t;
+  return 3 * load / (2 * Math.PI * t * t) * ((1 + nu) * Math.log(a / r0) + 1);
+}
+function chainPlan(n, feed, jump, awg, walk, glow) {
+  const W = PLAN.strings.white, A = PLAN.strings.amber, ch = PLAN.ch_ma;
+  const sw = W.n * W.vf + W.r * ch / 1000;
+  const sa = A.n * A.vf + A.r * ch / 1000;
+  const stepA = (3 * ch + PLAN.idle_ma) / 1000;
+  const ohm = PLAN.awg[awg];
+  let v = PLAN.supply_v - PLAN.bridge_v;
+  const volts = [], heads = [];
+  for (let c = 0; c < n; c++) {
+    const length = c === 0 ? feed : jump;
+    v -= 2 * ohm * length * (n - c) * stepA;
+    volts.push(v);
+    heads.push(Math.min(v - PLAN.d1_v - sw, v - PLAN.d1_v - sa));
+  }
+  const amps = n * stepA;
+  const ledW = { white: W.n * W.vf * ch / 1000, amber: A.n * A.vf * ch / 1000 };
+  const headMin = Math.min(...heads);
+  return {
+    volts, heads, v_last: volts[volts.length - 1], head_min: headMin, ok: headMin >= PLAN.out_min_v, amps,
+    f1_ok: amps + PLAN.board_w / PLAN.supply_v <= PLAN.f1_hold_a,
+    full_w: PLAN.supply_v * amps + PLAN.board_w,
+    walk_w: PLAN.supply_v * n * (2 * ch * walk + ch * glow + PLAN.idle_ma) / 1000 + PLAN.board_w,
+    glow_w: PLAN.supply_v * n * (ch * glow + PLAN.idle_ma) / 1000 + PLAN.board_w,
+    idle_w: PLAN.supply_v * n * PLAN.idle_ma / 1000 + PLAN.board_w,
+    lm_white: W.count * ledW.white * W.lmw, lm_amber: ledW.amber * A.lmw, feed_ok: feed <= PLAN.feed_max_m,
+  };
+}
+function pathPlan(n, spacing, feed, awg, white, amber, t, allow, nu, load) {
+  const jump = spacing + PLAN.drop;
+  const c = chainPlan(n, feed, jump, awg, white, amber);
+  const stress = plateStress(load, PLAN.seat_a, t, PLAN.heel_r, nu);
+  return { volts: c.volts, v_last: c.v_last, head_min: c.head_min, ok: c.ok, amps: c.amps, f1_ok: c.f1_ok,
+    full_w: c.full_w, white_w: c.walk_w, amber_w: c.glow_w, idle_w: c.idle_w, lm_white: c.lm_white, lm_amber: c.lm_amber,
+    jump, feed, length: (n - 1) * spacing, stress, allow, lens_ok: stress <= allow, feed_ok: c.feed_ok };
+}
+
+function el(tag, attrs, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text != null) e.textContent = text;
+  return e;
+}
+function card(k, v, s) {
+  const d = document.createElement('div');
+  d.className = 'card';
+  d.innerHTML = '<div class="k"></div><div class="v"></div><div class="s"></div>';
+  d.querySelector('.k').textContent = k; d.querySelector('.v').textContent = v; d.querySelector('.s').textContent = s;
+  return d;
+}
+function row(cells, bad) {
+  const tr = document.createElement('tr');
+  cells.forEach((t, k) => { const td = document.createElement('td'); if (k) td.className = 'n'; td.textContent = t; if (bad && bad(k, t)) td.style.color = 'var(--bad)'; tr.append(td); });
+  return tr;
+}
+
+function drawVolts(r, need) {
+  const svg = $('voltChart');
+  svg.replaceChildren();
+  const W = 900, H = 260, L = 60, R = 16, T = 14, B = 34;
+  const vLo = 9, vHi = 11.4;
+  const n = r.volts.length;
+  const Y = (v) => T + (vHi - Math.max(vLo, Math.min(vHi, v))) / (vHi - vLo) * (H - T - B);
+  for (let v = 9; v <= 11.4; v += 0.5) {
+    svg.append(el('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: 'grid' }));
+    svg.append(el('text', { x: L - 8, y: Y(v) + 4, 'text-anchor': 'end', class: 'ax' }, `${v.toFixed(1)} V`));
+  }
+  const bw = (W - L - R) / n;
+  r.volts.forEach((v, c) => {
+    const x = L + c * bw + bw * 0.18;
+    svg.append(el('rect', { x, y: Y(v), width: bw * 0.64, height: H - B - Y(v), class: 'bar', rx: 3 }));
+    if (n <= 16 || c % 2 === 0) svg.append(el('text', { x: x + bw * 0.32, y: H - 12, 'text-anchor': 'middle', class: 'ax' }, `${c + 1}`));
+  });
+  svg.append(el('line', { x1: L, x2: W - R, y1: Y(need), y2: Y(need), class: 'need' }));
+  svg.append(el('text', { x: W - R, y: Y(need) - 6, 'text-anchor': 'end', class: 'ax' }, `needed: ${need.toFixed(2)} V`));
+}
+
+function update() {
+  localStorage.setItem(KEY, JSON.stringify(S));
+  const n = Math.max(1, Math.round(S.n));
+  const spacing = Math.max(PLAN.pitch, Math.round(S.spacing / PLAN.pitch) * PLAN.pitch);
+  const lens = PLAN.lenses.find((l) => l.key === S.lens) || PLAN.lenses[0];
+  const white = S.white / 100, amber = S.amber / 100;
+  const r = pathPlan(n, spacing, S.feed, S.awg, white, amber, lens.t, lens.allow, lens.nu, S.load);
+  const W = PLAN.strings.white, A = PLAN.strings.amber, ch = PLAN.ch_ma;
+  const sw = W.n * W.vf + W.r * ch / 1000, sa = A.n * A.vf + A.r * ch / 1000;
+  const need = PLAN.d1_v + PLAN.out_min_v + Math.max(sw, sa);
+  $('cards').replaceChildren(
+    card('Every light full', `${r.full_w.toFixed(1)} W`, `${r.amps.toFixed(2)} A at 12 V, the board included`),
+    card('Of an evening', `${r.white_w.toFixed(1)} W`, `white at ${S.white} %`),
+    card('Late', `${r.amber_w.toFixed(1)} W`, S.amber ? `amber at ${S.amber} %` : 'the glow is off'),
+    card('Each light', `≈${Math.round(r.lm_white)} lm`, `warm white at full; ≈${r.lm_amber.toFixed(1)} lm amber`),
+    card('Spare volts', `${r.head_min.toFixed(2)} V`, `at the worst string; needs ${PLAN.out_min_v} V`),
+    card('A heel', `${r.stress.toFixed(0)} MPa`, `on ${lens.label.toLowerCase()}; ${r.allow} allowed`),
+    card('The path', `${r.length.toFixed(1)} m`, `first light to last, ${spacing.toFixed(1)} m apart`),
+  );
+  $('voltPill').textContent = r.ok ? 'Every string gets its current' : 'The last lights will dim';
+  $('voltPill').className = `pill ${r.ok ? 'ok' : 'bad'}`;
+  drawVolts(r, need);
+  $('spanOut').textContent = (2 * PLAN.seat_a).toFixed(0);
+  $('lensPill').textContent = r.lens_ok ? `${(r.allow / r.stress).toFixed(1)}× margin` : 'Over its allowance';
+  $('lensPill').className = `pill ${r.lens_ok ? 'ok' : 'bad'}`;
+  $('lensTable').replaceChildren(...PLAN.lenses.map((l) => {
+    const s = plateStress(S.load, PLAN.seat_a, l.t, PLAN.heel_r, l.nu);
+    const tr = row([l.label + (l.key === lens.key ? ' (yours)' : ''), `${s.toFixed(1)} MPa`, `${l.allow} MPa`, `${(l.allow / s).toFixed(2)}×`],
+      (k) => k === 3 && s > l.allow);
+    if (l.key === lens.key) tr.style.fontWeight = '600';
+    return tr;
+  }));
+  $('lightTable').replaceChildren(...r.volts.map((v, c) => row(
+    [`Light ${c + 1}`, `${(S.feed + c * r.jump).toFixed(1)} m`, `${v.toFixed(2)} V`, `${(v - PLAN.d1_v - sw).toFixed(2)} V`, `${(v - PLAN.d1_v - sa).toFixed(2)} V`],
+    (k, t) => k >= 3 && parseFloat(t) < PLAN.out_min_v)));
+  const warns = [];
+  if (Math.abs(spacing - S.spacing) > 0.01) warns.push(['warn', `A light takes a whole paver's place, so the spacing is ${spacing.toFixed(1)} m, the nearest whole number of ${PLAN.pitch * 1000} mm pavers.`]);
+  if (!r.ok) warns.push(['bad', `The worst string has ${r.head_min.toFixed(2)} V to spare, under the ${PLAN.out_min_v} V a WS2811 output needs: the last lights will be dim. Use heavier cable, or feed 12 V into the chain's far end too.`]);
+  else if (r.head_min < PLAN.out_min_v + 0.25) warns.push(['warn', `Only ${r.head_min.toFixed(2)} V to spare at the worst string. LEDs at the top of their forward-voltage range could dim the last lights.`]);
+  if (!r.f1_ok) warns.push(['bad', `${r.amps.toFixed(2)} A for the lights, with the board's own, is over the V2 board's ${PLAN.f1_hold_a} A polyfuse. Feed the chain's 12 V from the box's WAGOs on its own fuse, and only the data from J2.`]);
+  if (!r.feed_ok) warns.push(['warn', `The data feed is ${S.feed.toFixed(1)} m. Over ${PLAN.feed_max_m} m the data may need a light nearer the box as a repeater.`]);
+  if (!r.lens_ok) warns.push(['bad', `A ${S.load} N heel stresses the ${lens.label.toLowerCase()} to ${r.stress.toFixed(0)} MPa, over its ${r.allow} MPa. Choose a thicker lens.`]);
+  if (lens.key.startsWith('pc') || lens.key.startsWith('acrylic')) warns.push(['warn', 'A plastic lens scratches under grit and goes dull in a few years outdoors. Toughened glass keeps its finish; polycarbonate with a hard coat is the next best.']);
+  if (!warns.length) warns.push(['ok', 'Every light gets enough volts for its strings, the V2 board\'s polyfuse has room, the data feed is short and the glass has its margin.']);
+  $('warns').replaceChildren(...warns.map(([c, t]) => { const li = document.createElement('li'); li.className = c; li.textContent = t; return li; }));
+  const cut = [['Feed: the box to the first light', S.feed, 1], ['Jumpers: one light to the next', r.jump, n - 1]];
+  const total = cut.reduce((s, [, m, q]) => s + m * q, 0);
+  $('cutTable').replaceChildren(...cut.map(([lbl, m, q]) => row([lbl, `${m.toFixed(2)} m`, `${q}`, `${(m * q).toFixed(1)} m`])),
+    row(['3-core cable in all', '', '', `${total.toFixed(1)} m`]),
+    row(['20 mm conduit', '', '', `${(r.length + 1.2).toFixed(1)} m`]));
+  $('yaml').textContent = [
+    'substitutions:',
+    `  lights: "${n}"`,
+    `  white: "${S.white}"`,
+    `  amber: "${S.amber}"`,
+  ].join('\n');
+}
+fill();
+update();
+</script>
+</body>
+</html>

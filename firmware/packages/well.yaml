@@ -1,0 +1,185 @@
+# The well light (hardware/well-light): an MR16 lamp switched by the V2 board's Q1, dimmed by PWM, with a heat cap from
+# an NTC on the lamp's back and an evening schedule on the board's own clock.
+#
+# The heat cap: over hot_c on the lamp's back the lamp is turned down, in a line to hot_floor at cut_c; at off_c it goes
+# off. packages/well.h has the sums. The light can be turned up again by hand, but the cap brings it back down within
+# 10 s while it's hot.
+#
+# The schedule: a little after sunset (the sun 2° under the horizon, worked out from the clock and latitude and
+# longitude) the lamp fades up to the evening brightness; at "Lights off at" it fades out. It acts only when the evening
+# starts or ends, so a change by hand holds until the next one. With "Follow the evening" off the lamp is left to Home
+# Assistant. The clock comes from Home Assistant; once it's set, the schedule runs without it.
+#
+# Pins: D2 drives Q1 through the 74HCT125's gate 2 (JP1 on 1-2, the lamp across J2's LED+ and SW−); D1 reads the NTC on
+# J3, through R2 (10 kΩ to 3.3 V). The device file sets name, friendly_name and api_key, and can set any of the
+# substitutions below; the aim planner gives the evening brightness.
+
+substitutions:
+  evening: "80"                     # the evening brightness, %, until it's changed in Home Assistant
+  lights_off: "23:00:00"            # and when it goes off, until it's changed
+  latitude: "45.0°"                 # put in yours, to a degree or so: it sets the time of sunset
+  longitude: "0.0°"
+  dusk_elevation: "-2"              # the sun this far under the horizon is dusk
+  fade_s: "60"                      # the evening's fades
+  pwm_hz: "500"                     # low, for the lamp's own driver; some MR16s want lower still, some won't dim at all
+  hot_c: "60"                       # the lamp's back over this, °C: start to turn it down
+  cut_c: "75"                       # down to hot_floor by this
+  hot_floor: "0.3"
+  off_c: "85"                       # and off at this
+  ntc_b: "3950"                     # the NTC's B constant, from its listing
+
+esphome:
+  includes:
+    - packages/well.h
+
+time:
+  - platform: homeassistant
+    id: well_time
+
+sun:
+  id: well_sun
+  time_id: well_time
+  latitude: ${latitude}
+  longitude: ${longitude}
+
+globals:
+  - id: well_phase                  # the evening's phase the lamp last acted on: -1 not yet, 0 off, 1 evening
+    type: int
+    initial_value: "-1"
+  - id: heat_cap                    # the most the heat lets the lamp be just now, 0 to 1
+    type: float
+    initial_value: "1.0"
+
+datetime:
+  - platform: template
+    id: well_off
+    name: Lights off at
+    type: time
+    optimistic: true
+    restore_value: true
+    initial_value: ${lights_off}
+    entity_category: config
+
+number:
+  - platform: template
+    id: well_evening
+    name: Evening brightness
+    unit_of_measurement: "%"
+    min_value: 5
+    max_value: 100
+    step: 5
+    mode: slider
+    optimistic: true
+    restore_value: true
+    initial_value: ${evening}
+    entity_category: config
+
+switch:
+  - platform: template
+    id: well_follow
+    name: Follow the evening
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+
+text_sensor:
+  - platform: sun
+    name: Next sunset
+    type: sunset
+    elevation: ${dusk_elevation}°
+    format: "%H:%M"
+
+sensor:
+  - platform: adc
+    id: ntc_v
+    pin: D1
+    attenuation: 12db
+    update_interval: 10s
+  - platform: resistance
+    id: ntc_r
+    sensor: ntc_v
+    configuration: DOWNSTREAM       # 3.3 V, R2 (10 kΩ), D1, the NTC, GND
+    resistor: 10kOhm
+    reference_voltage: 3.3V
+  - platform: ntc
+    id: lamp_c
+    name: Lamp temperature
+    sensor: ntc_r
+    calibration:
+      b_constant: ${ntc_b}
+      reference_temperature: 25°C
+      reference_resistance: 10kOhm
+    on_value:
+      - lambda: |-
+          const well::Settings k{${hot_c}f, ${cut_c}f, ${hot_floor}f, ${off_c}f};
+          id(heat_cap) = well::cap(x, k);
+      - component.update: heat_limit
+      - script.execute: apply_cap
+  - platform: template
+    id: heat_limit
+    name: Heat limit
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    update_interval: never
+    lambda: return id(heat_cap) * 100.0f;
+
+output:
+  - platform: ledc
+    id: lamp_pwm
+    pin: D2
+    frequency: ${pwm_hz}
+
+light:
+  - platform: monochromatic
+    id: lamp
+    name: Light
+    output: lamp_pwm
+    default_transition_length: 1s
+    restore_mode: RESTORE_DEFAULT_OFF
+
+script:
+  - id: apply_cap
+    mode: single
+    then:
+      - if:
+          condition:
+            lambda: return id(lamp).remote_values.is_on() && id(heat_cap) <= 0.0f;
+          then:
+            - logger.log: "The lamp is too hot: off"
+            - light.turn_off: lamp
+      - if:
+          condition:
+            lambda: |-
+              return id(lamp).remote_values.is_on() && id(heat_cap) > 0.0f &&
+                     id(lamp).remote_values.get_brightness() > id(heat_cap) + 0.005f;
+          then:
+            - light.turn_on:
+                id: lamp
+                brightness: !lambda return id(heat_cap);
+                transition_length: 5s
+
+interval:
+  - interval: 20s
+    then:
+      - lambda: |-
+          auto now = id(well_time).now();
+          if (!now.is_valid() || !id(well_follow).state) {
+            if (!id(well_follow).state) id(well_phase) = -1;
+            return;
+          }
+          // the evening: from dusk until "Lights off at", which may be after midnight
+          const bool dark = id(well_sun).elevation() < ${dusk_elevation};
+          const int t = now.hour * 60 + now.minute;
+          const int off = id(well_off).hour * 60 + id(well_off).minute;
+          const bool before_off = off >= 12 * 60 ? (t >= 12 * 60 && t < off) : (t >= 12 * 60 || t < off);
+          const int phase = (dark && before_off) ? 1 : 0;
+          if (phase == id(well_phase)) return;
+          const bool booting = id(well_phase) < 0;
+          id(well_phase) = phase;
+          if (booting && phase == 0) return;   // after a restart outside the evening, leave the lamp as it was
+          const uint32_t fade = booting ? 2000 : ${fade_s} * 1000;
+          auto call = phase ? id(lamp).turn_on() : id(lamp).turn_off();
+          if (phase) call.set_brightness(std::min(id(well_evening).state / 100.0f, std::max(id(heat_cap), 0.01f)));
+          call.set_transition_length(fade);
+          call.perform();

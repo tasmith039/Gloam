@@ -17,8 +17,10 @@ rain-tested.
 ## The planner's sums
 
 - **Each light's draw** is its most: the firmware's power cap (`max_watts`) plus its control board, about 1 W. Five
-  V1 bullets, an RGBW ring or seven V2 bullets are 3 W each; V2's rings 7 W; an MR16 5 W; a step light 1 W plus
-  0.7 W a step. The eave lights (81 W), house numbers (28 W) and hardscape light (33.5 W) have supplies of their own.
+  V1 bullets, an RGBW ring or seven V2 bullets are 3 W each; V2's rings 7 W; an MR16 5 W; a well light 6 W; a step
+  light 1 W plus 0.7 W a step, and the paver and pond lights the same a light. The step, paver and pond lights each
+  branch off the run once, at their box. The eave lights (81 W), house numbers (28 W) and hardscape light (33.5 W)
+  have supplies of their own.
 - **The volts.** A light draws its watts at 12 V. Each length of cable carries the current of every light past it,
   there and back. Landscape lighting's rule of thumb is to lose no more than 10 % on a run; under 9 V the bullets dim
   and a board's regulator may drop out.

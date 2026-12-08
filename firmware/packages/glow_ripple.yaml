@@ -1,0 +1,18 @@
+# The glow chain's ripple (glow_chain.yaml): a switch that moves each light's level a little, each a moment behind
+# the one before, as light moves through moving water. glow_chain.yaml's ripple_ms and ripple_depth set how fast and
+# how deep; ripple_start sets whether it starts on (RESTORE_DEFAULT_ON or RESTORE_DEFAULT_OFF). The pond light uses it.
+
+substitutions:
+  ripple_start: RESTORE_DEFAULT_ON
+
+switch:
+  - platform: template
+    id: ripple_switch
+    name: Ripple
+    lambda: return id(ripple_on);
+    turn_on_action:
+      - lambda: id(ripple_on) = true;
+    turn_off_action:
+      - lambda: id(ripple_on) = false;
+    restore_mode: ${ripple_start}
+    entity_category: config
