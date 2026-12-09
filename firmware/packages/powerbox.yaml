@@ -1,0 +1,133 @@
+# The power box (hardware/power-box): the yard's 12 V hub, metered, a fuse a run, and the Thread border router.
+#
+# V2's control board reads two I²C parts on its J4 (D4 SDA, D5 SCL):
+#   - an INA226 (0x40) on the supply's + side, through the module's own shunt: the yard's current, voltage and power,
+#     and from those its energy a day
+#   - an ADS1115 (0x48) reading each run's fused side through a 47k / 10k divider. A run under half the supply's
+#     voltage has lost its fuse, and its fuse sensor goes on
+# and the box's temperature on the board's NTC (D1), as the flood light reads its lamp's.
+#
+# The device file adds base.yaml and a network package: border_router.yaml (Wi-Fi and Thread) to be the yard's
+# border router, or thread.yaml if Home Assistant already has one. The box planner gives the substitutions.
+
+substitutions:
+  sda_pin: D4
+  scl_pin: D5
+  ntc_pin: D1
+  ntc_b: "3950"                     # the NTC's B constant, from its listing
+  shunt_ohms: "0.002"               # the INA226 module's shunt: a 20 A one's is R002
+  max_amps: "10.2"                  # the INA226's range: a little over the supply's current (the planner)
+  divider: "5.70"                   # (47k + 10k) / 10k
+  blown_frac: "0.5"                 # a run under this much of the supply's voltage has a blown fuse
+  run1_name: Front bed
+  run2_name: Path
+  run3_name: Back
+  run4_name: Spare
+
+i2c:
+  sda: ${sda_pin}
+  scl: ${scl_pin}
+  frequency: 100kHz
+
+ads1115:
+  - address: 0x48
+
+time:
+  - platform: homeassistant
+    id: box_time
+
+sensor:
+  - platform: ina226
+    address: 0x40
+    shunt_resistance: ${shunt_ohms} ohm
+    max_current: ${max_amps}A
+    adc_averaging: 16
+    update_interval: 10s
+    current:
+      name: Supply current
+      id: supply_a
+    power:
+      name: Supply power
+      id: supply_w
+    bus_voltage:
+      name: Supply voltage
+      id: supply_v
+
+  - platform: total_daily_energy
+    name: Energy today
+    power_id: supply_w
+    unit_of_measurement: kWh
+    accuracy_decimals: 3
+    filters:
+      - multiply: 0.001
+
+  - platform: ads1115
+    multiplexer: A0_GND
+    gain: 4.096
+    name: ${run1_name} voltage
+    id: run1_v
+    update_interval: 10s
+    filters:
+      - multiply: ${divider}
+  - platform: ads1115
+    multiplexer: A1_GND
+    gain: 4.096
+    name: ${run2_name} voltage
+    id: run2_v
+    update_interval: 10s
+    filters:
+      - multiply: ${divider}
+  - platform: ads1115
+    multiplexer: A2_GND
+    gain: 4.096
+    name: ${run3_name} voltage
+    id: run3_v
+    update_interval: 10s
+    filters:
+      - multiply: ${divider}
+  - platform: ads1115
+    multiplexer: A3_GND
+    gain: 4.096
+    name: ${run4_name} voltage
+    id: run4_v
+    update_interval: 10s
+    filters:
+      - multiply: ${divider}
+
+  - platform: adc
+    id: ntc_v
+    pin: ${ntc_pin}
+    attenuation: 12db
+    update_interval: 30s
+  - platform: resistance
+    id: ntc_r
+    sensor: ntc_v
+    configuration: DOWNSTREAM       # 3.3 V, R2 (10 kΩ), D1, the NTC, GND
+    resistor: 10kOhm
+    reference_voltage: 3.3V
+  - platform: ntc
+    name: Box temperature
+    sensor: ntc_r
+    calibration:
+      b_constant: ${ntc_b}
+      reference_temperature: 25°C
+      reference_resistance: 10kOhm
+
+binary_sensor:
+  # a fuse has blown when its run reads under half the supply; nothing is said while the supply itself is off
+  - platform: template
+    name: ${run1_name} fuse
+    device_class: problem
+    lambda: return id(supply_v).state > 9.0f && id(run1_v).state < ${blown_frac} * id(supply_v).state;
+  - platform: template
+    name: ${run2_name} fuse
+    device_class: problem
+    lambda: return id(supply_v).state > 9.0f && id(run2_v).state < ${blown_frac} * id(supply_v).state;
+  - platform: template
+    name: ${run3_name} fuse
+    device_class: problem
+    lambda: return id(supply_v).state > 9.0f && id(run3_v).state < ${blown_frac} * id(supply_v).state;
+  - platform: template
+    name: ${run4_name} fuse
+    device_class: problem
+    lambda: return id(supply_v).state > 9.0f && id(run4_v).state < ${blown_frac} * id(supply_v).state;

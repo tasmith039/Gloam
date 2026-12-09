@@ -10,7 +10,9 @@ the [portable workshop light](../hardware/workshop-light/README.md), the
 [well light](../hardware/well-light/README.md), the [paver light](../hardware/paver-light/README.md), the
 [pond light](../hardware/pond-light/README.md), the [motion flood](../hardware/flood-light/README.md), the
 [under-cabinet light](../hardware/cabinet-light/README.md), the [desk lamp](../hardware/desk-lamp/README.md), the
-[hall light](../hardware/hall-light/README.md) and the [can-less retrofit](../hardware/canless-retrofit/README.md).
+[hall light](../hardware/hall-light/README.md), the [can-less retrofit](../hardware/canless-retrofit/README.md), the
+[tree downlight](../hardware/tree-downlight/README.md), the [power box](../hardware/power-box/README.md) and the
+[flashlight](../hardware/flashlight/README.md) (white, a black light and a resin cure light).
 
 ## Other types worth doing
 
@@ -18,9 +20,7 @@ the [portable workshop light](../hardware/workshop-light/README.md), the
 | --- | --- | --- |
 | **Path / bollard light** | A post 30–60 cm tall with a downward-facing hood. The most common landscape light after spots. | The V2 board, rings, the tee pod's gland pattern |
 | **Wall wash / flood** | A wide, shallow flood on a wall bracket. | The V2 rings, cup and seal; a new body |
-| **Downlight / moonlight** | Hangs in a tree and points down: a spot with a strap mount. | V2 as it is, plus a new mount |
 | **String / festoon controller** | A sealed controller box that drives a bought pixel string on the run. | The V2 board in a tee-pod-style box |
-| **Power / hub box** | Holds the supply, the main fuse and a mains-powered border router, so no light has to be the router. | The tee pod, the V2 board |
 | **Post cap light** | A printed cap for fence, deck-rail or gate posts (4×4 at 3.5 in, 6×6 at 5.5 in) that glows down and out. | The eave puck's bullet mount, the V2 run |
 | **12 V porch sconce** | A wall lantern by the front door on the low-voltage run, so it joins the yard's scenes. | The V2 board and rings; a new diffuser body |
 | **Narrow-beam spot** | A V2 variant with a 10–15° optic for flag poles and tall trees. | V2's body and cup; a new insert |

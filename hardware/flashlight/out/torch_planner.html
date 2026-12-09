@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flashlight · Torch Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root {
+  --bg: #f1eee8; --panel: #faf8f4; --fg: #1f1c18; --muted: #645d54; --line: #dcd6cc; --chip: #e8e3da;
+  --accent: #2f6a8a; --accent-ink: #fff; --ok: #2f7d4f; --warn: #b7791f; --bad: #b3261e; --feed: #2f6fb3;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #8cc8e6; --accent-ink: #06141c; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #8cc8e6; --accent-ink: #06141c; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font-body); }
+.wrap { display: grid; grid-template-columns: 360px minmax(0, 1fr); min-height: 100vh; }
+aside { background: var(--panel); border-right: 1px solid var(--line); padding: 24px 22px 40px; display: grid; gap: 18px; align-content: start; }
+main { padding: 26px 28px 60px; display: grid; gap: 22px; align-content: start; min-width: 0; }
+.eyebrow { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font: 600 28px/1.1 var(--font-display); letter-spacing: -0.01em; }
+h2 { margin: 0 0 10px; font: 600 16px/1.2 var(--font-display); }
+h3 { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { margin: 8px 0 0; color: var(--muted); }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
+legend { padding: 0; margin-bottom: 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+label.f { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 10px; align-items: center; font-size: 13px; }
+label.f small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+input, select { font: 400 13px var(--font-mono); padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 100%; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.runs { display: grid; gap: 6px; }
+.run { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; align-items: center; }
+.run select { grid-column: 1 / 4; }
+.runs .hd { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; font-size: 11px; color: var(--muted); }
+.run + .run { border-top: 1px dashed var(--line); padding-top: 6px; }
+button { font: 500 13px/1 var(--font-body); padding: 8px 11px; border-radius: 7px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); cursor: pointer; }
+button.x { padding: 6px 0; width: 28px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.card .k { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.card .v { font: 600 24px/1.15 var(--font-display); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.card .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+section.ctl { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 14px; min-width: 0; }
+.ctl-h { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.ctl-h h2 { margin: 0; }
+.pill { font: 500 12px/1 var(--font-mono); padding: 5px 8px; border-radius: 999px; background: var(--chip); color: var(--fg); }
+.pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+svg.strip { width: 100%; height: auto; display: block; }
+svg .axis { stroke: var(--line); }
+svg .chain { stroke: var(--fg); stroke-width: 2; }
+svg .run-b { stroke: var(--muted); stroke-dasharray: 3 3; }
+svg .lbl { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg .lbl.f { fill: var(--feed); }
+svg .volt { fill: none; stroke: var(--accent); stroke-width: 2; }
+svg .lim { stroke: var(--bad); stroke-dasharray: 5 4; }
+svg .feed { fill: var(--feed); }
+svg .feedline { stroke: var(--feed); stroke-width: 1.5; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { font: 500 11px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+td.n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.warns { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.warns li.bad::marker { color: var(--bad); } .warns li.warn::marker { color: var(--warn); } .warns li.ok::marker { color: var(--ok); }
+pre { margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--chip); font: 400 12.5px/1.5 var(--font-mono); overflow-x: auto; }
+.copy { float: right; margin: -4px 0 6px 8px; }
+.note { font-size: 12.5px; color: var(--muted); margin: 0; }
+.links a { color: var(--accent); }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); } main { padding: 20px 16px 50px; } }
+</style>
+<style>
+svg.chart { width: 100%; height: auto; display: block; }
+svg.chart .grid { stroke: var(--line); }
+svg.chart .ax { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg.chart .ln { fill: none; stroke: var(--accent); stroke-width: 2.2; }
+svg.chart .pt { fill: var(--accent); }
+svg.chart .seg-light { fill: var(--accent); }
+svg.chart .seg-awake { fill: var(--feed); }
+svg.chart .seg-checks { fill: var(--warn); }
+svg.chart .seg-sleep { fill: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.yaml-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.sleep-row { display: grid; grid-template-columns: minmax(0, 1fr) 80px; gap: 8px; align-items: center; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<style>
+svg.chart { width: 100%; height: auto; display: block; }
+svg.chart .ax { stroke: var(--line); }
+svg.chart .lbl { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg.chart .t { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+svg.chart .b { fill: none; stroke: var(--fg); stroke-width: 1.5; stroke-dasharray: 5 4; }
+svg.chart .hot { stroke: var(--bad); stroke-dasharray: 3 3; }
+.yaml-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; border: 1px solid var(--line); }
+.seg button { border: 0; border-radius: 999px; padding: 6px 12px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside>
+    <header>
+      <p class="eyebrow">Gloam · flashlight</p>
+      <h1>Torch planner</h1>
+      <p class="lede">Pick the build and put in the cell and the driver. It works out how long the light stays in regulation, how quickly the head gets hot and where it settles, the light at a distance, and for the UV builds the dose, the cure time and how far away eyes are safe. It updates as you type.</p>
+      <p class="note links"><a href="flashlight_viewer.html" target="_blank" rel="noopener">3D model</a> · <a href="flashlight_build_guide.html" target="_blank" rel="noopener">Build guide</a></p>
+    </header>
+
+    <fieldset>
+      <legend>The build</legend>
+      <div class="seg" id="builds" role="group" aria-label="Build"></div>
+      <label class="f"><span>AMC7135s<small>350 mA each</small></span><input id="chips" type="number" step="1" min="1" max="4"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The cell and the room</legend>
+      <label class="f"><span>Cell, mAh<small>an 18650</small></span><input id="mah" type="number" step="100" min="1500" max="3600"></label>
+      <label class="f"><span>Room, °C</span><input id="ambient" type="number" step="1" min="-10" max="40"></label>
+      <label class="f"><span>Distance, m<small>the spot on the wall</small></span><input id="dist" type="number" step="0.1" min="0.1" max="20"></label>
+    </fieldset>
+
+    <fieldset id="cureSet">
+      <legend>Curing</legend>
+      <label class="f"><span>To the resin, mm</span><input id="cureMm" type="number" step="5" min="10" max="300"></label>
+      <label class="f"><span>Dose, mJ/cm²<small>the resin's, to cure through</small></span><input id="dose" type="number" step="50" min="50" max="20000"></label>
+    </fieldset>
+    <div style="display:flex;gap:8px"><button id="reset" type="button">Reset</button></div>
+  </aside>
+
+  <main>
+    <div class="cards" id="cards"></div>
+
+    <section class="ctl">
+      <div class="ctl-h"><h2>Heat and brightness, at full</h2><span class="pill" id="heatPill"></span></div>
+      <svg class="chart" id="chart" viewBox="0 0 900 300" role="img" aria-label="The head's temperature and the brightness over time"></svg>
+      <p class="note">Solid: the LED's slug, °C. Dashed: the brightness the firmware lets it have. Red: where it starts to dim (<span id="hotC"></span> °C).</p>
+    </section>
+
+    <section class="ctl">
+      <h2>Checks</h2>
+      <ul class="warns" id="warns"></ul>
+    </section>
+
+    <section class="ctl">
+      <div class="yaml-h"><h2>ESPHome</h2><button id="copy" class="copy" type="button">Copy</button></div>
+      <p class="note">Put these in the <code>substitutions:</code> of the build's file in <code>firmware/</code>.</p>
+      <pre id="yaml"></pre>
+    </section>
+
+    <section class="ctl">
+      <h2>How it works it out</h2>
+      <ul class="warns">
+        <li>The AMC7135s hold the current at 350 mA each while the cell is above the LED's forward voltage, their 0.12 V dropout and the path's own drop. Under that the light falls out of regulation and dims with the cell. The cell's voltage against its charge is the firmware's battery table.</li>
+        <li>The heat is the LED's electrical power less the light it gives out, and what the AMC7135s drop, all in the head. It warms as a first-order system to the room plus the heat × <span id="rth"></span> K/W, with a time constant of <span id="tau"></span> s. The firmware's cap dims it from <span id="hot2"></span> °C to <span id="floor"></span> % at <span id="cut"></span> °C, so it settles where the two agree.</li>
+        <li>White: lumens out of the optic, spread evenly over its beam's cone. That gives the intensity (cd), the lux at a distance, and the ANSI throw (to 0.25 lux).</li>
+        <li>UV: the radiant power out of the front over the beam's cone, in mW/cm² at a distance. The cure time is the dose over that. The eye's distance is where the beam's centre falls under 1 mW/cm².</li>
+        <li>The figures for each LED are typical, rounded from makers' sheets: measure yours.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script>
+const PLAN = {"emitters":{"white":{"label":"White","led":"Luminus SST-20, 4000 K, CRI 95","vf0":2.75,"r_led":0.25,"chips":3,"lm_per_w":96.0,"wpe":0.3,"half_deg":15.0,"out_t":0.88,"optic":"tir","optic_label":"20 mm TIR optic, 30°","window":null,"colour":"#fff4e0","uv":false},"uv365":{"label":"Black light","led":"Nichia 365 nm UV, 3535","vf0":3.3,"r_led":0.4,"chips":2,"lm_per_w":0.0,"wpe":0.3,"half_deg":18.0,"out_t":0.68,"optic":"reflector","optic_label":"20 mm smooth aluminium reflector","window":"ZWB2 filter, 20 × 2 mm","colour":"#7a3cff","uv":true},"uv405":{"label":"Cure light","led":"405 nm UV, 3535","vf0":3.0,"r_led":0.3,"chips":3,"lm_per_w":0.0,"wpe":0.35,"half_deg":18.0,"out_t":0.782,"optic":"reflector","optic_label":"20 mm smooth aluminium reflector","window":"Glass window, 20 × 2 mm","colour":"#6a4dff","uv":true}},"emitter":"white","chip_a":0.35,"dropout":0.12,"r_path":0.1,"cell_mah":3000.0,"ocv":[[3.05,0],[3.3,5],[3.5,12],[3.6,22],[3.7,40],[3.8,58],[3.9,72],[4.0,84],[4.1,95],[4.15,100]],"empty_v":3.05,"sleep_ua":22.0,"self_dis":0.03,"rth":18.0,"tau":240.0,"hot_c":50.0,"cut_c":60.0,"hot_floor":0.3,"low_v":3.3,"low_cap":0.3,"ambient":22.0,"dist_m":1.0,"cure_mm":50.0,"dose":1000.0,"eye_limit":1.0,"v_nom":3.7};
+const $ = (id) => document.getElementById(id);
+const KEY = 'torch-planner-v1';
+const DEF = { build: PLAN.emitter, chips: PLAN.emitters[PLAN.emitter].chips, mah: PLAN.cell_mah, ambient: PLAN.ambient,
+  dist: PLAN.dist_m, cureMm: PLAN.cure_mm, dose: PLAN.dose };
+let S;
+try { S = Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = structuredClone(DEF); }
+const FIELDS = ['chips', 'mah', 'ambient', 'dist', 'cureMm', 'dose'];
+const buildBtns = Object.entries(PLAN.emitters).map(([k, e]) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = e.label;
+  b.addEventListener('click', () => { S.build = k; S.chips = PLAN.emitters[k].chips; fill(); update(); });
+  $('builds').append(b);
+  return [k, b];
+});
+function fill() {
+  for (const f of FIELDS) $(f).value = S[f];
+  buildBtns.forEach(([k, b]) => b.setAttribute('aria-pressed', String(k === S.build)));
+  $('cureSet').hidden = S.build !== 'uv405';
+}
+for (const f of FIELDS) $(f).addEventListener('input', () => { const v = parseFloat($(f).value); if (Number.isFinite(v)) S[f] = v; update(); });
+$('reset').addEventListener('click', () => { S = structuredClone(DEF); fill(); update(); });
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('yaml').textContent); $('copy').textContent = 'Copied'; }
+  catch { $('copy').textContent = 'Select and copy'; }
+  setTimeout(() => { $('copy').textContent = 'Copy'; }, 1400);
+});
+
+// ---------- the sums: the same as flashlight.py's torch_plan() ----------
+function ocvSoc(v) {
+  const T = PLAN.ocv;
+  if (v <= T[0][0]) return 0;
+  for (let k = 1; k < T.length; k++) if (v < T[k][0]) return T[k - 1][1] + (v - T[k - 1][0]) / (T[k][0] - T[k - 1][0]) * (T[k][1] - T[k - 1][1]);
+  return 100;
+}
+function steadyCap(pHeat, ambient) {
+  if (ambient + pHeat * PLAN.rth <= PLAN.hot_c) return 1;
+  const k = (1 - PLAN.hot_floor) / (PLAN.cut_c - PLAN.hot_c);
+  const b = (1 + k * (PLAN.hot_c - ambient)) / (1 + k * pHeat * PLAN.rth);
+  return Math.max(PLAN.hot_floor, Math.min(1, b));
+}
+function torchPlan(emitter, chips, cellMah, ambient, distM, cureMm, dose) {
+  const e = PLAN.emitters[emitter];
+  const n = chips;
+  const i = n * PLAN.chip_a;
+  const vf = e.vf0 + e.r_led * i;
+  const vNeed = vf + PLAN.dropout + i * PLAN.r_path;
+  const socReg = ocvSoc(vNeed);
+  const pLed = vf * i;
+  const pOut = e.wpe * pLed;
+  const pDrv = Math.max(0, PLAN.v_nom - vf - i * PLAN.r_path) * i;
+  const pHeat = pLed - pOut + pDrv;
+  const regH = cellMah * Math.max(0, 100 - socReg) / 100 / (i * 1000);
+  const totalH = cellMah * (100 - ocvSoc(PLAN.empty_v + i * PLAN.r_path)) / 100 / (i * 1000);
+  const steady = ambient + pHeat * PLAN.rth;
+  const tHot = steady > PLAN.hot_c ? -PLAN.tau * Math.log(1 - (PLAN.hot_c - ambient) / (pHeat * PLAN.rth)) : null;
+  const cap = steadyCap(pHeat, ambient);
+  const half = e.half_deg * Math.PI / 180;
+  const omega = 2 * Math.PI * (1 - Math.cos(half));
+  const out = { emitter, chips: n, i, vf, v_need: vNeed, soc_reg: socReg, p_led: pLed, p_out: pOut, p_drv: pDrv,
+    p_heat: pHeat, reg_h: regH, total_h: totalH, steady_c: steady, t_hot: tHot, cap, omega,
+    sleep_days: cellMah * 0.85 / (PLAN.sleep_ua / 1000 * 24 + cellMah * PLAN.self_dis / 30) };
+  if (e.uv) {
+    const w = pOut * e.out_t;
+    const iRad = w / omega;
+    const mw = (d) => iRad / (d * d) * 0.1;
+    Object.assign(out, { w_out: w, i_rad: iRad, e_dist: mw(distM), e_cure: mw(cureMm / 1000),
+      cure_s: dose / mw(cureMm / 1000), eye_m: Math.sqrt(iRad / (PLAN.eye_limit * 10)),
+      cure_s_held: dose / (mw(cureMm / 1000) * cap), lm: 0, cd: 0, lux: 0, throw_m: 0 });
+  } else {
+    const lm = e.lm_per_w * pLed * e.out_t;
+    const cd = lm / omega;
+    Object.assign(out, { lm, cd, lux: cd / (distM * distM), throw_m: 2 * Math.sqrt(cd), w_out: 0, i_rad: 0, e_dist: 0,
+      e_cure: 0, cure_s: 0, eye_m: 0, cure_s_held: 0 });
+  }
+  return out;
+}
+
+function drawChart(p) {
+  const W = 900, H = 300, m = { l: 46, r: 46, t: 14, b: 30 };
+  const tMax = 20 * 60;
+  const X = (t) => m.l + (t / tMax) * (W - m.l - m.r);
+  const tTop = Math.max(PLAN.cut_c + 10, S.ambient + 10);
+  const Yt = (c) => H - m.b - ((c - Math.min(S.ambient, 0)) / (tTop - Math.min(S.ambient, 0))) * (H - m.t - m.b);
+  const Yb = (b) => H - m.b - b * (H - m.t - m.b);
+  // step it as the firmware does: every 5 s, the cap from the slug's temperature, the heat with the brightness
+  let T = S.ambient, b = 1;
+  const tp = [], bp = [];
+  for (let t = 0; t <= tMax; t += 5) {
+    tp.push(`${X(t)},${Yt(T)}`); bp.push(`${X(t)},${Yb(b)}`);
+    let c = 1;
+    if (T > PLAN.hot_c) { const u = (T - PLAN.hot_c) / (PLAN.cut_c - PLAN.hot_c); c = u >= 1 ? PLAN.hot_floor : 1 - u * (1 - PLAN.hot_floor); }
+    b = Math.min(1, c);
+    const target = S.ambient + b * p.p_heat * PLAN.rth;
+    T += (target - T) * (1 - Math.exp(-5 / PLAN.tau));
+  }
+  const out = [];
+  out.push(`<line class="ax" x1="${m.l}" y1="${H - m.b}" x2="${W - m.r}" y2="${H - m.b}"/>`);
+  for (let mnt = 0; mnt <= 20; mnt += 5) out.push(`<text class="lbl" x="${X(mnt * 60)}" y="${H - 10}" text-anchor="middle">${mnt} min</text>`);
+  out.push(`<line class="hot" x1="${m.l}" y1="${Yt(PLAN.hot_c)}" x2="${W - m.r}" y2="${Yt(PLAN.hot_c)}"/>`);
+  out.push(`<text class="lbl" x="${m.l - 6}" y="${Yt(PLAN.hot_c) + 4}" text-anchor="end">${PLAN.hot_c}°</text>`);
+  out.push(`<text class="lbl" x="${W - m.r + 6}" y="${Yb(1) + 4}">100%</text><text class="lbl" x="${W - m.r + 6}" y="${Yb(PLAN.hot_floor) + 4}">${Math.round(PLAN.hot_floor * 100)}%</text>`);
+  out.push(`<polyline class="t" points="${tp.join(' ')}"/>`);
+  out.push(`<polyline class="b" points="${bp.join(' ')}"/>`);
+  $('chart').innerHTML = out.join('');
+}
+
+function update() {
+  localStorage.setItem(KEY, JSON.stringify(S));
+  const e = PLAN.emitters[S.build];
+  const p = torchPlan(S.build, S.chips, S.mah, S.ambient, S.dist, S.cureMm, S.dose);
+  const f0 = (v) => v.toFixed(0), f1 = (v) => v.toFixed(1), f2 = (v) => v.toFixed(2);
+  const mins = (h) => `${f0(h * 60)} min`;
+  const cards = [
+    ['Current', `${f2(p.i)} A`, `${p.chips} × AMC7135 · the LED at ${f2(p.vf)} V`],
+    ['In regulation', mins(p.reg_h), `down to ${f2(p.v_need)} V; ${mins(p.total_h)} to empty`],
+    ['Heat', `${f1(p.p_heat)} W`, p.t_hot ? `dims after ${f1(p.t_hot / 60)} min, settles at ${f0(100 * p.cap)} %` : 'never hot enough to dim'],
+  ];
+  if (e.uv) {
+    cards.push(['UV out', `≈${f0(p.w_out * 1000)} mW`, `${f2(p.e_dist)} mW/cm² at ${S.dist} m`]);
+    cards.push(['Eyes', `${f1(p.eye_m)} m`, `under ${PLAN.eye_limit} mW/cm² past this, in the beam`]);
+    if (S.build === 'uv405') cards.push(['Cure time', `${f0(p.cure_s)} s`, `${f0(p.e_cure)} mW/cm² at ${S.cureMm} mm`]);
+  } else {
+    cards.push(['Light', `≈${f0(p.lm)} lm`, `${f0(p.cd)} cd · ${f0(p.lux)} lux at ${S.dist} m`]);
+    cards.push(['Throw', `${f0(p.throw_m)} m`, 'to 0.25 lux, a full moon']);
+  }
+  cards.push(['Asleep', `≈${f0(p.sleep_days / 30)} months`, `${PLAN.sleep_ua} µA asleep, and the cell's own ${Math.round(PLAN.self_dis * 100)} % a month`]);
+  $('cards').innerHTML = cards.map(([k, v, s]) => `<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+  $('heatPill').textContent = p.t_hot ? `${f0(100 * p.cap)} % in the end` : 'full all the way';
+  drawChart(p);
+
+  const W = [];
+  const add = (cls, t) => W.push(`<li class="${cls}">${t}</li>`);
+  if (p.reg_h < 0.5 * p.total_h) add('warn', `It falls out of regulation with ${f0(p.soc_reg)} % of the cell left: the LED needs more than a part-charged cell gives. The rest of the charge gives a dimmer light.`);
+  else add('ok', `In regulation down to ${f2(p.v_need)} V: ${f0(100 - p.soc_reg)} % of the cell at full current.`);
+  if (S.chips * PLAN.chip_a > 1.06) add('warn', 'Over 1.05 A, check the LED and the cell are rated for it, and that the head can lose the heat.');
+  if (p.t_hot && p.t_hot < 120) add('warn', `Hot in ${f0(p.t_hot)} s: it will dim to ${f0(100 * p.cap)} % in the hand.`);
+  if (e.uv) add('warn', `UV: don't look into it or point it at faces. Within ${f1(p.eye_m)} m of the front the beam is over ${PLAN.eye_limit} mW/cm².`);
+  if (S.build === 'uv405' && p.cap < 1 && p.t_hot && p.cure_s > p.t_hot) add('warn', `A ${f0(p.cure_s)} s cure runs past the step-down: about ${f0(p.cure_s_held)} s once it's dimmed.`);
+  $('warns').innerHTML = W.join('');
+
+  const y = ['substitutions:', `  hot_c: "${PLAN.hot_c}"`, `  cut_c: "${PLAN.cut_c}"`, `  hot_floor: "${PLAN.hot_floor}"`];
+  if (S.build === 'uv405') y.push(`  cure_s: "${Math.ceil(p.t_hot && p.cure_s > p.t_hot ? p.cure_s_held : p.cure_s)}"`);
+  $('yaml').textContent = y.join('\n');
+  $('rth').textContent = PLAN.rth; $('tau').textContent = PLAN.tau; $('hot2').textContent = PLAN.hot_c;
+  $('hotC').textContent = PLAN.hot_c; $('cut').textContent = PLAN.cut_c; $('floor').textContent = Math.round(PLAN.hot_floor * 100);
+}
+
+fill();
+update();
+</script>
+</body>
+</html>

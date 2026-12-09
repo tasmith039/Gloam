@@ -1,0 +1,606 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tree Downlight</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one-screen split - the 3D stage fills the left, a spec panel scrolls on the right; stacks on phones */
+:root {
+  --bg: #f1eee8;
+  --panel: #faf8f4;
+  --fg: #1f1c18;
+  --muted: #645d54;
+  --line: #dcd6cc;
+  --chip: #e8e3da;
+  --accent: #35598c;
+  --accent-ink: #ffffff;
+  --scene: #e8e3da;
+  --hud: rgba(250, 248, 244, 0.86);
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #9fbbe8; --accent-ink: #0b1424; --scene: #1b1815; --hud: rgba(24, 21, 18, 0.86); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+  --accent: #9fbbe8; --accent-ink: #0b1424; --scene: #1b1815; --hud: rgba(24, 21, 18, 0.86); color-scheme: dark;
+}
+
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 14px; line-height: 1.5; overflow: hidden; }
+.app { display: grid; grid-template-columns: minmax(0, 1fr) 390px; height: 100%; }
+
+/* ---------- stage ---------- */
+.stage { position: relative; min-width: 0; background: var(--scene); overflow: hidden; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+.stage-top {
+  position: absolute; top: 14px; left: max(16px, env(safe-area-inset-left, 0px)); right: 16px;
+  display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; pointer-events: none;
+}
+.badge {
+  font: 500 12px/1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase;
+  padding: 6px 9px; border-radius: 999px; background: var(--hud); color: var(--fg); border: 1px solid var(--line);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.hint { margin: 0; font-size: 12px; color: var(--muted); }
+.engine {
+  pointer-events: auto; display: inline-flex; align-items: center; gap: 2px; padding: 3px 3px 3px 10px;
+  border-radius: 999px; background: var(--hud); border: 1px solid var(--line);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.engine-k { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+.engine button {
+  font: 500 12.5px/1 var(--font-body); padding: 6px 10px; border-radius: 999px; border: 0;
+  background: none; color: var(--fg); cursor: pointer;
+}
+.engine button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.engine button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+.swatches button {
+  width: 24px; height: 24px; padding: 0; border-radius: 50%; cursor: pointer;
+  background: var(--c); border: 1px solid var(--line); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+.swatches button[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+.swatches button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.tip {
+  position: absolute; pointer-events: none; z-index: 3; padding: 6px 9px; border-radius: 6px;
+  background: var(--fg); color: var(--bg); font-size: 12px; font-weight: 500; white-space: nowrap;
+  transform: translate(14px, 14px);
+}
+.tip small { display: block; font: 400 11px/1.3 var(--font-mono); opacity: 0.75; }
+.hud {
+  position: absolute; bottom: 16px; left: max(16px, env(safe-area-inset-left, 0px)); right: 16px;
+  display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center;
+  padding: 10px 12px; border-radius: 10px; background: var(--hud); border: 1px solid var(--line);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); max-width: 760px;
+}
+.ctl { display: grid; gap: 2px; min-width: 150px; flex: 1 1 150px; }
+.ctl span { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.ctl output { font-family: var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+.ctl input { width: 100%; accent-color: var(--accent); margin: 0; }
+.toggles { display: flex; flex-wrap: wrap; gap: 6px; }
+.toggles button {
+  font: 500 13px/1 var(--font-body); padding: 8px 11px; border-radius: 7px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--chip); color: var(--fg);
+}
+.toggles button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.toggles button:focus-visible, .part:focus-visible, .ctl input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.loading {
+  position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted);
+  font: 500 13px var(--font-mono); letter-spacing: 0.04em;
+}
+
+/* ---------- panel ---------- */
+.panel {
+  min-width: 0; overflow-y: auto; background: var(--panel); border-left: 1px solid var(--line);
+  padding-block: 26px 40px; padding-left: 24px; padding-right: max(24px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 28px;
+}
+.eyebrow { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font: 600 30px/1.1 var(--font-display); letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 10px 0 0; color: var(--muted); max-width: 62ch; }
+h2 { margin: 0 0 10px; font: 600 15px/1.2 var(--font-display); letter-spacing: 0.01em; text-wrap: balance; }
+h3 { margin: 14px 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+section > :last-child { margin-bottom: 0; }
+
+.specs { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 7px 14px; }
+.specs dt { color: var(--muted); font-size: 13px; }
+.specs dd { margin: 0; font: 400 13px/1.45 var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.path { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 10px; }
+.path li { counter-increment: step; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; }
+.path li::before {
+  content: counter(step); font: 500 12px/24px var(--font-mono); text-align: center;
+  width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line); color: var(--accent);
+}
+.path b { font-weight: 600; }
+.note { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--chip); font-size: 13px; color: var(--fg); }
+
+.parts { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.part {
+  width: 100%; text-align: left; cursor: pointer; border: 1px solid transparent; background: none; color: inherit;
+  display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline;
+  padding: 7px 8px; border-radius: 7px; font: inherit;
+}
+.part:hover { background: var(--chip); }
+.part.is-on { border-color: var(--accent); background: var(--chip); }
+.sw { width: 12px; height: 12px; border-radius: 3px; background: var(--sw); border: 1px solid var(--line); align-self: center; }
+.pl { font-weight: 500; }
+.pg { font: 400 12px var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.pn { grid-column: 2 / 4; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+
+.fig { margin: 0 0 16px; }
+.fig svg { display: block; width: 100%; max-width: 380px; height: auto; }
+.fig .bx { fill: var(--chip); stroke: var(--line); stroke-width: 1; }
+.fig .bx.hot { stroke: var(--accent); stroke-width: 1.5; }
+.fig .t { fill: var(--fg); font: 600 13px var(--font-body); }
+.fig .s { fill: var(--muted); font: 400 11.5px var(--font-body); }
+.fig .l { fill: var(--muted); font: 400 11px var(--font-mono); }
+.fig .pw { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+.fig .sg { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 3; fill: none; }
+.fig .ahp { fill: var(--muted); }
+.fig .ahs { fill: var(--accent); }
+.fig figcaption { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.todo { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
+.prose { margin: 0; max-width: 62ch; }
+.todo li::marker { color: var(--accent); }
+.foot { margin: 0; font-size: 12px; color: var(--muted); }
+.foot code { font-family: var(--font-mono); font-size: 11.5px; }
+
+@media (max-width: 860px) {
+  body { overflow: auto; }
+  .app { display: block; height: auto; }
+  .stage { height: 66svh; min-height: 380px; }
+  .panel { border-left: 0; border-top: 1px solid var(--line); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .hint { display: none; }
+  .hud { gap: 8px 12px; padding: 8px 10px; bottom: 10px; }
+  .ctl { min-width: 0; flex: 1 1 130px; }
+  .toggles button { padding: 7px 9px; font-size: 12.5px; }
+}
+</style>
+<style>
+.views { pointer-events: auto; display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--hud); border: 1px solid var(--line); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.views button { font: 500 12.5px/1 var(--font-body); padding: 6px 10px; border-radius: 999px; border: 0; background: none; color: var(--fg); cursor: pointer; }
+.views button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.views button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.links a { font: 500 13px/1 var(--font-body); padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); text-decoration: none; }
+.links a:hover { border-color: var(--accent); }
+.links a.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.later { font: 500 10.5px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin-left: 6px; }
+.status { pointer-events: auto; display: grid; gap: 2px; min-width: 210px; flex: 2 1 210px; font-size: 12px; color: var(--muted); }
+.status output { font: 500 13px/1.3 var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+.status .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.status .bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+</style>
+
+<div class="app">
+  <section class="stage" id="stage" aria-label="Interactive 3D model of the tree downlight">
+    <canvas id="view" tabindex="0"></canvas>
+    <div class="stage-top">
+      <span class="badge">Concept · not built yet</span>
+      <div class="views" id="views" role="group" aria-label="Camera"></div>
+      <p class="hint">Drag to orbit · scroll to zoom · right-drag to pan · click a part</p>
+    </div>
+    <div class="tip" id="tip" hidden></div>
+    <div class="hud">
+      <label class="ctl" for="explode"><span>Explode <output id="exOut">0 %</output></span>
+        <input id="explode" type="range" min="0" max="100" value="0"></label>
+      <label class="ctl" for="tilt"><span>Tilt <output id="tiltOut"></output></span>
+        <input id="tilt" type="range" step="1"></label>
+      <label class="ctl" for="bright"><span>Brightness <output id="brightOut"></output></span>
+        <input id="bright" type="range" min="5" max="100" step="5" value="60"></label>
+      <div class="toggles">
+        <button id="tDark" type="button" aria-pressed="true">Night</button>
+        <button id="tBreeze" type="button" aria-pressed="true">Breeze</button>
+        <button id="tSnoot" type="button" aria-pressed="true">Snoot</button>
+        <button id="tTree" type="button" aria-pressed="true">Tree</button>
+        <button id="tReset" type="button">Reset view</button>
+      </div>
+    </div>
+    <div class="loading" id="loading">Building the model…</div>
+  </section>
+
+  <aside class="panel">
+    <header>
+      <p class="eyebrow">Gloam · open lighting · tree downlight</p>
+      <h1>Tree Downlight</h1>
+      <p class="lede">Spotlight V2, hung high in a tree and pointed down through the branches, so the lawn under it gets a soft pool of light with the leaves' shadows in it, as moonlight would. A printed bracket holds it out from the trunk on two webbing straps: nothing goes into the bark, and the straps let out as the tree grows. A snoot hides the glass, and the board keeps a dusk schedule of its own.</p>
+      <div class="links">
+        <a class="primary" href="__PLANNER_URL__" target="_blank" rel="noopener">Moon planner</a>
+        <a href="__GUIDE_URL__" target="_blank" rel="noopener">Build guide</a>
+        <a href="__V2_URL__" target="_blank" rel="noopener">The V2 head</a>
+      </div>
+    </header>
+
+    <section>
+      <h2>At a glance</h2>
+      <dl class="specs" id="specs"></dl>
+    </section>
+
+    <section>
+      <h2>How it hangs</h2>
+      <ol class="path">
+        <li><span><b>The saddle</b> sits against the trunk on a rubber pad. Two 25 mm straps go through tunnels in it and round the tree, pulled tight on cam buckles. Friction holds the weight; the top strap holds the moment.</span></li>
+        <li><span><b>The arm</b> stands it 200 mm off the trunk, with a gusset under it to the saddle's foot, so the light clears the bark and the shadows fall out on the lawn.</span></li>
+        <li><span><b>V1's fork</b>, upside down at the arm's end, takes V2's toothed tab on an M6 bolt and V1's knob. It sets a tooth at a time, 15° apart: straight down, or 15° out from the trunk.</span></li>
+        <li><span><b>The snoot</b>, on V2's bezel, hides the glass from the side, so people under the tree see the pool, not the lamp.</span></li>
+        <li><span><b>The cable</b> leaves the gland, now at the top, in a drip loop: rain runs to the loop's bottom and drips off. Then along the arm, held by ties, and down the trunk to a tee pod on the run.</span></li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Moonlight</h2>
+      <ul class="todo">
+        <li><b>Little light, from high up.</b> A full moon gives about 0.25 lux. A lux or two on the lawn reads as bright moonlight; much more looks like a floodlight. The rings are dimmed and mixed to a cool white.</li>
+        <li><b>The shadows make it.</b> The higher the light and the more leaves between it and the lawn, the more it looks like the moon. Hang it above a few leafy branches, not under them.</li>
+        <li><b>Breeze.</b> An effect in the firmware dims the rings a little on one side then the other as gusts come and go, so the pool stirs as light through moving leaves does.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>In Home Assistant</h2>
+      <ul class="todo">
+        <li><b>Light:</b> the rings, with the Breeze and Candle effects. A cool white is set as it comes on in the evening.</li>
+        <li><b>Evening brightness</b>, <b>Lights off at</b> and <b>Follow the evening</b>: on a little after sunset, off at a set time, on the board's own clock.</li>
+        <li><b>Breeze in the evening:</b> starts the Breeze effect with the evening.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Printing</h2>
+      <ul class="todo">
+        <li><b>PLA first.</b> <code>tree_downlight_pla_fit_check.3mf</code> holds the fork end, a slice of the saddle with one strap tunnel, and the knob. Try V2's tab in the fork and a strap through the tunnel.</li>
+        <li><b>Then ASA.</b> <code>tree_downlight_asa_set.3mf</code> is the bracket, the snoot (in black) and the knob. The bracket prints arm-top down and takes no supports.</li>
+        <li><b>The head</b> is V2's own: print and build it from <code>hardware/spotlight-v2</code>.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Parts</h2>
+      <h3>Printed</h3>
+      <ul class="parts" id="printed"></ul>
+      <h3>Bought or made</h3>
+      <ul class="parts" id="bought"></ul>
+    </section>
+
+    <section>
+      <h2>Still to decide</h2>
+      <ul class="todo">
+        <li><b>The rings' white.</b> WS2812B rings mix white from red, green and blue: about 25 lm/W, and not a lovely white. An RGBW ring with a cool white chip would be twice as bright on the same 6 W, and better. V2's ring holder takes either.</li>
+        <li><b>The weight in wind.</b> The head is about half a kilo, 300 mm out from the trunk. The straps hold it many times over still, but a tree moves: watch it through the first windy season.</li>
+        <li><b>Water in V2 upside down.</b> Its vent and gland now face up. The drip loop takes the cable's water away, and the vent is made to face any way, but V2 hasn't been rain-tested either way up.</li>
+      </ul>
+    </section>
+
+    <p class="foot">Generated by <code>hardware/tree-downlight/tree_downlight.py</code>. Dimensions in mm.</p>
+  </aside>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const MODEL = /*MODEL_JSON*/null;
+
+const MATS = {
+  printed_dark:   { color: '#3a3d38', roughness: 0.6 },
+  printed_black:  { color: '#1b1b1b', roughness: 0.7 },
+  printed_accent: { color: '#b8742d', roughness: 0.55 },
+  rubber:         { color: '#151515', roughness: 0.9 },
+  webbing:        { color: '#4a5a3c', roughness: 0.9 },
+  steel:          { color: '#a1a5ab', roughness: 0.35, metalness: 1 },
+  nylon:          { color: '#202020', roughness: 0.6 },
+  cable:          { color: '#26282a', roughness: 0.6 },
+  glass_frost:    { color: '#e8eeee', roughness: 0.35, opacity: 0.75 },
+  led:            { color: '#eef4ff', roughness: 0.3 },
+  lawn:           { color: '#4f6b3a', roughness: 0.95 },
+  stone:          { color: '#a8a397', roughness: 0.85 },
+  wood:           { color: '#9b7a52', roughness: 0.7 },
+  bark:           { color: '#5e4a3a', roughness: 0.95 },
+  leaf_a:         { color: '#3f5f34', roughness: 0.9 },
+  leaf_b:         { color: '#56733f', roughness: 0.9 },
+};
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (id) => document.getElementById(id);
+
+// ---------- panel ----------
+const state = { explode: 0, dark: true, breeze: true, snoot: true, tree: true, view: 'garden', tilt: MODEL.tilt, bright: 0.6 };
+const VIEW_LABELS = { garden: 'Garden', light: 'The light', bracket: 'Bracket', lawn: 'On the lawn' };
+const viewBtns = Object.keys(MODEL.views).map((k) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = VIEW_LABELS[k] || k; b.setAttribute('aria-pressed', String(k === state.view));
+  b.addEventListener('click', () => goView(k));
+  $('views').append(b);
+  return [k, b];
+});
+const rows = new Map();
+for (const p of MODEL.parts) {
+  if (p.kind === 'context' || !p.note) continue;
+  const li = document.createElement('li');
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'part'; b.dataset.key = p.group;
+  b.innerHTML = `<span class="sw"></span><span class="pl"></span><span class="pg"></span><span class="pn"></span>`;
+  b.querySelector('.sw').style.setProperty('--sw', MATS[p.mat].color);
+  b.querySelector('.pl').textContent = p.label;
+  b.querySelector('.pg').textContent = p.grams != null ? `${p.grams} g` : '';
+  b.querySelector('.pn').textContent = p.note;
+  b.addEventListener('click', () => select(selected === p.group ? null : p.group, true));
+  li.append(b);
+  $(p.kind === 'printed' ? 'printed' : 'bought').append(li);
+  rows.set(p.key, { btn: b, li, part: p });
+}
+for (const [k, val] of MODEL.specs) {
+  const dt = document.createElement('dt'); dt.textContent = k;
+  const dd = document.createElement('dd'); dd.textContent = val;
+  $('specs').append(dt, dd);
+}
+const tiltIn = $('tilt');
+tiltIn.min = Math.min(...MODEL.tilts); tiltIn.max = Math.max(...MODEL.tilts); tiltIn.step = 15; tiltIn.value = MODEL.tilt;
+
+// ---------- scene ----------
+const canvas = $('view');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); }
+catch (e) { $('loading').textContent = 'This browser could not start WebGL, so the 3D model can’t be shown.'; throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envTex = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(34, 1, 20, 90000);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = !reduceMotion;
+controls.dampingFactor = 0.09;
+controls.minDistance = 150;
+controls.maxDistance = 40000;
+
+const hemi = new THREE.HemisphereLight(0xeef4ff, 0x3a4a2a, 0.9);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff3e2, 1.6);
+sun.position.set(-6000, 9000, 7000);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -9000, right: 9000, top: 9000, bottom: -9000, near: 100, far: 30000 });
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+
+// model frame: Z up, inside a Y-up three.js scene. model (x, y, z) -> three (x, z, -y)
+const root = new THREE.Group();
+root.rotation.x = -Math.PI / 2;
+scene.add(root);
+const toThree = (p) => new THREE.Vector3(p[0], p[2], -p[1]);
+
+function decode(m) {
+  const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const q = new Uint16Array(bytes(m.pos).buffer);
+  const pos = new Float32Array(q.length);
+  for (let i = 0; i < q.length; i++) { const k = i % 3; pos[i] = m.lo[k] + (q[i] / 65535) * m.span[k]; }
+  const ib = bytes(m.idx).buffer;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setIndex(new THREE.BufferAttribute(m.wide ? new Uint32Array(ib) : new Uint16Array(ib), 1));
+  const out = toCreasedNormals(g, THREE.MathUtils.degToRad(34));
+  out.computeBoundingSphere();
+  return out;
+}
+
+// the head and its snoot turn about the pivot: a group at the pivot, its children offset back
+const P = MODEL.pivot;
+const swing = new THREE.Group();
+swing.position.set(P[0], P[1], P[2]);
+root.add(swing);
+const swingIn = new THREE.Group();
+swingIn.position.set(-P[0], -P[1], -P[2]);
+swing.add(swingIn);
+
+const TREE = ['trunk', 'branches', 'leaves_a', 'leaves_b'];
+const items = [];
+for (const p of MODEL.parts) {
+  const geo = decode(p.mesh);
+  const d = MATS[p.mat];
+  const mat = new THREE.MeshStandardMaterial({ color: d.color, roughness: d.roughness, metalness: d.metalness || 0,
+    transparent: d.opacity != null, opacity: d.opacity ?? 1, depthWrite: d.opacity == null });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = !['lawn', 'stones'].includes(p.key) && d.opacity == null;
+  mesh.receiveShadow = !p.key.startsWith('leaves');
+  mesh.userData = { key: p.group, label: p.label, kind: p.kind };
+  (p.swing ? swingIn : root).add(mesh);
+  items.push({ p, mesh, mat, group: p.group, ex: new THREE.Vector3(...p.explode), base: mat.color.clone() });
+}
+
+// the light: a spot from the bezel's aperture down its axis, casting the leaves' shadows
+const L = MODEL.light;
+const spot = new THREE.SpotLight(0xdce8ff, 0, 0, 1, 0.5, 2);
+spot.castShadow = true;
+spot.shadow.mapSize.set(2048, 2048);
+spot.shadow.camera.near = 200;
+spot.shadow.camera.far = 20000;
+spot.shadow.bias = -0.0002;
+spot.position.set(...L.o);
+const spotTarget = new THREE.Object3D();
+spotTarget.position.set(L.o[0] + L.axis[0] * 1000, L.o[1] + L.axis[1] * 1000, L.o[2] + L.axis[2] * 1000);
+swingIn.add(spot, spotTarget);
+spot.target = spotTarget;
+
+// ---------- the firmware's Breeze effect: the same sums as breeze() in tree_downlight.py ----------
+function breeze(t, period, depth) {
+  const w = 2 * Math.PI / period;
+  const gust = 0.5 + 0.3 * Math.sin(w * t) + 0.2 * Math.sin(2.7 * w * t + 1.3);
+  const phi = 0.6 * Math.sin(0.43 * w * t);
+  const rmax = MODEL.breeze.rings[MODEL.breeze.rings.length - 1][1];
+  const out = [];
+  for (const [n, r] of MODEL.breeze.rings) {
+    const rho = r / rmax;
+    for (let k = 0; k < n; k++) {
+      const a = 2 * Math.PI * k / n + Math.PI / 2;
+      out.push(1 - depth * gust * 0.5 * (1 + rho * Math.cos(a - phi)));
+    }
+  }
+  return out;
+}
+// a head-frame direction in the model frame at the exported tilt (as head_dir() in the Python)
+function headDir(d) {
+  const t = THREE.MathUtils.degToRad(MODEL.tilt);
+  const X = -d[0], Y = d[2], Z = d[1];
+  return [X, Y * Math.cos(t) - Z * Math.sin(t), Y * Math.sin(t) + Z * Math.cos(t)];
+}
+const HX = headDir([1, 0, 0]), HY = headDir([0, 1, 0]);
+
+// ---------- picking, selection ----------
+const ray = new THREE.Raycaster();
+const ptr = new THREE.Vector2();
+let selected = null;
+function pick(ev) {
+  const r = canvas.getBoundingClientRect();
+  ptr.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hits = ray.intersectObjects(items.filter((i) => i.mesh.visible).map((i) => i.mesh), false);
+  return hits.length ? hits[0].object : null;
+}
+function select(group, fromList) {
+  selected = group;
+  for (const it of items) {
+    const on = !group || it.group === group;
+    it.mat.color.copy(it.base);
+    if (group && !on) it.mat.color.lerp(new THREE.Color(state.dark ? 0x111111 : 0xffffff), 0.55);
+    if (!it.p.glow) it.mat.emissive.setHex(group && on ? 0x1a2a44 : 0x000000);
+  }
+  for (const r of rows.values()) r.btn.classList.toggle('is-on', r.part.group === group);
+  if (group && !fromList) [...rows.values()].find((r) => r.part.group === group)?.btn.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+}
+let downAt = null;
+canvas.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerup', (e) => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) return;
+  const o = pick(e);
+  select(o && o.userData.kind !== 'context' ? (selected === o.userData.key ? null : o.userData.key) : null, false);
+});
+canvas.addEventListener('pointermove', (e) => {
+  const o = pick(e);
+  const tip = $('tip');
+  if (!o || o.userData.kind === 'context') { tip.hidden = true; return; }
+  const r = $('stage').getBoundingClientRect();
+  tip.hidden = false;
+  tip.style.left = `${e.clientX - r.left}px`; tip.style.top = `${e.clientY - r.top}px`;
+  tip.innerHTML = '';
+  tip.append(o.userData.label);
+  const s = document.createElement('small'); s.textContent = o.userData.kind; tip.append(s);
+});
+canvas.addEventListener('pointerleave', () => { $('tip').hidden = true; });
+
+// ---------- state ----------
+function cone() {
+  // with the snoot: full up to where the snoot starts to cover the glass, gone by its cut-off. Without: V2's bezel
+  const outer = state.snoot ? L.cut_deg : 80;
+  const inner = state.snoot ? L.half_deg : 40;
+  spot.angle = THREE.MathUtils.degToRad(outer);
+  spot.penumbra = 1 - inner / outer;
+}
+function applyLight(t) {
+  let level = 1, cx = 0, cy = 0;
+  if (state.breeze && !reduceMotion) {
+    const b = breeze(t, MODEL.breeze.period, MODEL.breeze.depth);
+    let sum = 0;
+    b.forEach((v, i) => { sum += v; cx += v * MODEL.breeze.leds[i][0]; cy += v * MODEL.breeze.leds[i][1]; });
+    level = sum / b.length; cx /= sum; cy /= sum;
+  }
+  // the light shifts with the rings' centroid, which a breeze moves a few millimetres
+  spot.position.set(L.o[0] + cx * HX[0] + cy * HY[0], L.o[1] + cx * HX[1] + cy * HY[1], L.o[2] + cx * HX[2] + cy * HY[2]);
+  const cd = L.lumens / Math.PI * (state.bright / 0.6) * level;     // the planner's peak intensity, at this brightness
+  spot.intensity = cd * 1e6 * (state.dark ? 14 : 3);                // scene units are mm; lifted so a lux reads on screen
+  for (const it of items) {
+    if (!it.p.glow) continue;
+    it.mat.emissive.setHex(0xdce8ff);
+    it.mat.emissiveIntensity = (0.2 + 1.4 * state.bright) * level;
+  }
+}
+function applyScene() {
+  const dark = state.dark;
+  scene.background = new THREE.Color(dark ? 0x05070c : 0xbcd0e0);
+  hemi.intensity = dark ? 0.035 : 0.9;
+  hemi.color.setHex(dark ? 0x6680b0 : 0xeef4ff);
+  sun.intensity = dark ? 0 : 1.6;
+  scene.environment = dark ? null : envTex;
+  for (const it of items) {
+    let on = state.tree || !TREE.includes(it.p.key);
+    if (!state.snoot && it.group === 'snoot') on = false;
+    it.mesh.visible = on;
+    it.mesh.position.copy(it.ex).multiplyScalar(state.explode);
+  }
+  swing.rotation.x = THREE.MathUtils.degToRad(state.tilt - MODEL.tilt);
+  cone();
+  $('tiltOut').textContent = state.tilt === -90 ? 'straight down' : `${state.tilt + 90}° from down`;
+  $('brightOut').textContent = `${Math.round(state.bright * 100)} %`;
+}
+
+// ---------- camera ----------
+function goView(k, instant = false) {
+  state.view = k;
+  viewBtns.forEach(([key, b]) => b.setAttribute('aria-pressed', String(key === k)));
+  const [pos, tgt] = MODEL.views[k];
+  const to = { p: toThree(pos), t: toThree(tgt) };
+  if (instant || reduceMotion) { camera.position.copy(to.p); controls.target.copy(to.t); controls.update(); return; }
+  const from = { p: camera.position.clone(), t: controls.target.clone() };
+  const t0 = performance.now();
+  const go = (now) => {
+    const u = Math.min(1, (now - t0) / 700);
+    const e = u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
+    camera.position.lerpVectors(from.p, to.p, e);
+    controls.target.lerpVectors(from.t, to.t, e);
+    controls.update();
+    if (u < 1) requestAnimationFrame(go);
+  };
+  requestAnimationFrame(go);
+}
+
+$('explode').addEventListener('input', (e) => { state.explode = e.target.value / 100; $('exOut').textContent = `${e.target.value} %`; applyScene(); });
+tiltIn.addEventListener('input', () => { state.tilt = parseFloat(tiltIn.value); applyScene(); });
+$('bright').addEventListener('input', (e) => { state.bright = e.target.value / 100; applyScene(); });
+const toggle = (id, key) => $(id).addEventListener('click', (e) => {
+  state[key] = !state[key]; e.currentTarget.setAttribute('aria-pressed', String(state[key])); applyScene();
+  if (selected) select(selected, true);
+});
+toggle('tDark', 'dark');
+toggle('tBreeze', 'breeze');
+toggle('tSnoot', 'snoot');
+toggle('tTree', 'tree');
+$('tReset').addEventListener('click', () => { select(null, true); goView('garden'); });
+
+function resize() {
+  const r = $('stage').getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width / Math.max(r.height, 1);
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe($('stage'));
+resize();
+applyScene();
+goView('garden', true);
+$('loading').remove();
+
+renderer.setAnimationLoop((now) => {
+  applyLight(now / 1000);
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>

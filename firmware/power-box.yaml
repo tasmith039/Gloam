@@ -1,0 +1,24 @@
+# Power box (hardware/power-box): the yard's 12 V hub on the house wall. It meters the supply, watches each run's
+# fuse, reads the box's temperature, and is the yard's Thread border router: on your Wi-Fi and on Thread, so Home
+# Assistant can reach every light. Its FPC antenna on the box's top wall is switched in.
+#
+# If Home Assistant already has a Thread border router (a ZBT-2, a HomePod mini), use packages/thread.yaml in place of
+# border_router.yaml: the box then joins Thread as a router like any light on the run.
+#
+# Set up for the box planner's default: an LPV-100-12 and four runs. Paste the planner's lines over these.
+
+substitutions:
+  name: power-box
+  friendly_name: Power Box
+  api_key: !secret power_box_api_key
+  antenna: ALWAYS_ON                # the FPC antenna on the top wall, on the XIAO's U.FL socket
+  max_amps: "10.2"
+  run1_name: Front bed
+  run2_name: Path
+  run3_name: Back
+  run4_name: Spare
+
+packages:
+  base: !include packages/base.yaml
+  network: !include packages/border_router.yaml
+  powerbox: !include packages/powerbox.yaml

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Power Box · Box Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root {
+  --bg: #f1eee8; --panel: #faf8f4; --fg: #1f1c18; --muted: #645d54; --line: #dcd6cc; --chip: #e8e3da;
+  --accent: #8a5a14; --accent-ink: #fff; --ok: #2f7d4f; --warn: #b7791f; --bad: #b3261e; --feed: #2f6fb3;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #e2b263; --accent-ink: #1e1405; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #e2b263; --accent-ink: #1e1405; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font-body); }
+.wrap { display: grid; grid-template-columns: 360px minmax(0, 1fr); min-height: 100vh; }
+aside { background: var(--panel); border-right: 1px solid var(--line); padding: 24px 22px 40px; display: grid; gap: 18px; align-content: start; }
+main { padding: 26px 28px 60px; display: grid; gap: 22px; align-content: start; min-width: 0; }
+.eyebrow { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font: 600 28px/1.1 var(--font-display); letter-spacing: -0.01em; }
+h2 { margin: 0 0 10px; font: 600 16px/1.2 var(--font-display); }
+h3 { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { margin: 8px 0 0; color: var(--muted); }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
+legend { padding: 0; margin-bottom: 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+label.f { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 10px; align-items: center; font-size: 13px; }
+label.f small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+input, select { font: 400 13px var(--font-mono); padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 100%; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.runs { display: grid; gap: 6px; }
+.run { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; align-items: center; }
+.run select { grid-column: 1 / 4; }
+.runs .hd { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; font-size: 11px; color: var(--muted); }
+.run + .run { border-top: 1px dashed var(--line); padding-top: 6px; }
+button { font: 500 13px/1 var(--font-body); padding: 8px 11px; border-radius: 7px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); cursor: pointer; }
+button.x { padding: 6px 0; width: 28px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.card .k { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.card .v { font: 600 24px/1.15 var(--font-display); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.card .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+section.ctl { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 14px; min-width: 0; }
+.ctl-h { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.ctl-h h2 { margin: 0; }
+.pill { font: 500 12px/1 var(--font-mono); padding: 5px 8px; border-radius: 999px; background: var(--chip); color: var(--fg); }
+.pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+svg.strip { width: 100%; height: auto; display: block; }
+svg .axis { stroke: var(--line); }
+svg .chain { stroke: var(--fg); stroke-width: 2; }
+svg .run-b { stroke: var(--muted); stroke-dasharray: 3 3; }
+svg .lbl { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg .lbl.f { fill: var(--feed); }
+svg .volt { fill: none; stroke: var(--accent); stroke-width: 2; }
+svg .lim { stroke: var(--bad); stroke-dasharray: 5 4; }
+svg .feed { fill: var(--feed); }
+svg .feedline { stroke: var(--feed); stroke-width: 1.5; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { font: 500 11px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+td.n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.warns { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.warns li.bad::marker { color: var(--bad); } .warns li.warn::marker { color: var(--warn); } .warns li.ok::marker { color: var(--ok); }
+pre { margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--chip); font: 400 12.5px/1.5 var(--font-mono); overflow-x: auto; }
+.copy { float: right; margin: -4px 0 6px 8px; }
+.note { font-size: 12.5px; color: var(--muted); margin: 0; }
+.links a { color: var(--accent); }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); } main { padding: 20px 16px 50px; } }
+</style>
+<style>
+svg.chart { width: 100%; height: auto; display: block; }
+svg.chart .grid { stroke: var(--line); }
+svg.chart .ax { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg.chart .ln { fill: none; stroke: var(--accent); stroke-width: 2.2; }
+svg.chart .pt { fill: var(--accent); }
+svg.chart .seg-light { fill: var(--accent); }
+svg.chart .seg-awake { fill: var(--feed); }
+svg.chart .seg-checks { fill: var(--warn); }
+svg.chart .seg-sleep { fill: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.yaml-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.sleep-row { display: grid; grid-template-columns: minmax(0, 1fr) 80px; gap: 8px; align-items: center; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<style>
+.runs { display: grid; gap: 8px; }
+.run { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 8px; align-items: center; }
+.run input[type=text] { width: 100%; }
+table.fz { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.fz th, table.fz td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+table.fz td.n, table.fz th.n { text-align: right; font-variant-numeric: tabular-nums; }
+.bar { height: 12px; border-radius: 6px; background: var(--line); overflow: hidden; display: flex; }
+.bar i { display: block; height: 100%; }
+.yaml-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside>
+    <header>
+      <p class="eyebrow">Gloam · power box</p>
+      <h1>Box planner</h1>
+      <p class="lede">Put in the supply and what each run's lights draw. It sizes each run's fuse to the lights and to the cable, says how hard the supply works and how warm the box gets, and gives the ESPHome settings for the meter and the fuse sensors. It updates as you type.</p>
+      <p class="note links"><a href="power_box_viewer.html" target="_blank" rel="noopener">3D model</a> · <a href="power_box_build_guide.html" target="_blank" rel="noopener">Build guide</a> · <a href="../../system/out/system_planner.html" target="_blank" rel="noopener">System planner</a></p>
+    </header>
+
+    <fieldset>
+      <legend>The supply</legend>
+      <label class="f"><span>Supply<small>a sealed Mean Well LPV</small></span><select id="supply"></select></label>
+      <label class="f"><span>Cable<small>the runs' landscape cable</small></span><select id="awg"></select></label>
+      <label class="f"><span>A hot day, °C<small>in the shade by the box</small></span><input id="ambient" type="number" step="1" min="-10" max="50"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The runs<small> · watts of lights on each (the system planner gives them)</small></legend>
+      <div class="runs" id="runs"></div>
+    </fieldset>
+    <div style="display:flex;gap:8px"><button id="reset" type="button">Reset</button></div>
+  </aside>
+
+  <main>
+    <div class="cards" id="cards"></div>
+
+    <section class="ctl">
+      <div class="ctl-h"><h2>The supply's load</h2><span class="pill" id="loadPill"></span></div>
+      <div class="bar" id="bar"></div>
+      <p class="note" id="barNote"></p>
+    </section>
+
+    <section class="ctl">
+      <h2>The runs</h2>
+      <table class="fz"><thead><tr><th>Run</th><th class="n">Lights</th><th class="n">Current</th><th class="n">Fuse</th><th class="n">Fuse heat</th><th>Notes</th></tr></thead><tbody id="fz"></tbody></table>
+    </section>
+
+    <section class="ctl">
+      <h2>Checks</h2>
+      <ul class="warns" id="warns"></ul>
+    </section>
+
+    <section class="ctl">
+      <div class="yaml-h"><h2>ESPHome</h2><button id="copy" class="copy" type="button">Copy</button></div>
+      <p class="note">Put these in the <code>substitutions:</code> of <code>firmware/power-box.yaml</code>.</p>
+      <pre id="yaml"></pre>
+    </section>
+
+    <section class="ctl">
+      <h2>How it works it out</h2>
+      <ul class="warns">
+        <li>Each run's current is its watts over 12 V. Its fuse is the next ATM size at least <span id="fm"></span>× that, and never under <span id="fmin"></span> A: a cold lamp's inrush blows a smaller one. The fuse is there for the cable, so it must not be bigger than the cable carries.</li>
+        <li>The load is the runs plus the box itself: V2's board, on Wi-Fi and Thread all the time as the border router, and the sense parts. Keep it under 80 % of the supply.</li>
+        <li>The INA226's range is a little over the supply's current; ESPHome works out its calibration from the shunt and that range. The step it reads in is the range over 32768.</li>
+        <li>The box warms by what it holds: the board, the shunt, each fuse (a blade fuse is about <span id="rfk"></span> Ω over its rating) and the wiring, at about <span id="rth"></span> K a watt for an ASA box this size in still air. Sun on it adds more: put it on a shaded wall.</li>
+        <li>The dividers bring each run's 12 V down to what the ADS1115 reads: a run under half the bus has lost its fuse.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script>
+const PLAN = {"supplies":[[60,"Mean Well LPV-60-12",60.0,5.0],[100,"Mean Well LPV-100-12",102.0,8.5],[150,"Mean Well LPV-150-12",120.0,10.0]],"supply":100,"v_out":12.0,"runs":[["Front bed",30.0],["Path",18.0],["Back",24.0],["Spare",0.0]],"awg":14,"ampacity":{"18":7.0,"16":10.0,"14":15.0,"12":20.0},"atm":[1.0,2.0,3.0,4.0,5.0,7.5,10.0,15.0,20.0],"fuse_margin":1.25,"fuse_min":2.0,"r_fuse_k":0.09,"r_shunt":0.002,"ina_fs":0.08192,"r_wiring":0.01,"board_w":1.3,"sense_w":0.02,"r_top":47000.0,"r_bot":10000.0,"ads_fs":4.096,"blown_frac":0.5,"rth":1.3,"ambient":30.0,"hot":55.0,"check":{"load_w":73.32,"inside_c":32.769}};
+const $ = (id) => document.getElementById(id);
+const KEY = 'box-planner-v1';
+const DEF = { supply: PLAN.supply, awg: PLAN.awg, ambient: PLAN.ambient,
+  runs: PLAN.runs.map(([n, w]) => ({ name: n, w })) };
+let S;
+try { S = Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = structuredClone(DEF); }
+for (const [k, name, w] of PLAN.supplies) $('supply').add(new Option(`${name} · ${w} W`, k));
+for (const a of Object.keys(PLAN.ampacity).sort((x, y) => y - x)) $('awg').add(new Option(`${a} AWG · up to ${PLAN.ampacity[a]} A`, a));
+function fill() {
+  $('supply').value = S.supply; $('awg').value = S.awg; $('ambient').value = S.ambient;
+  $('runs').innerHTML = '';
+  S.runs.forEach((r, k) => {
+    const row = document.createElement('div'); row.className = 'run';
+    row.innerHTML = `<input type="text" aria-label="Run ${k + 1}'s name"><input type="number" min="0" max="200" step="1" aria-label="Run ${k + 1}'s watts">`;
+    const [n, w] = row.querySelectorAll('input');
+    n.value = r.name; w.value = r.w;
+    n.addEventListener('input', () => { r.name = n.value; update(); });
+    w.addEventListener('input', () => { const v = parseFloat(w.value); if (Number.isFinite(v)) { r.w = v; update(); } });
+    $('runs').append(row);
+  });
+}
+for (const f of ['supply', 'awg', 'ambient']) $(f).addEventListener('input', () => { const v = parseFloat($(f).value); if (Number.isFinite(v)) S[f] = v; update(); });
+$('reset').addEventListener('click', () => { S = structuredClone(DEF); fill(); update(); });
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('yaml').textContent); $('copy').textContent = 'Copied'; }
+  catch { $('copy').textContent = 'Select and copy'; }
+  setTimeout(() => { $('copy').textContent = 'Copy'; }, 1400);
+});
+
+// ---------- the sums: the same as power_box.py's box_plan() ----------
+function fuseFor(i) {
+  const need = Math.max(PLAN.fuse_min, PLAN.fuse_margin * i);
+  for (const f of PLAN.atm) if (f >= need - 1e-9) return f;
+  return PLAN.atm[PLAN.atm.length - 1];
+}
+function boxPlan(supplyW, supplyA, runsW, awg, ambient) {
+  const amp = PLAN.ampacity[awg];
+  const runs = runsW.map((w) => {
+    const i = w / PLAN.v_out;
+    const f = w > 0 ? fuseFor(i) : PLAN.fuse_min;
+    return { w, i, fuse: f, fuse_w: i * i * PLAN.r_fuse_k / f, over_cable: f > amp, near_fuse: i > 0.8 * f };
+  });
+  const load = runsW.reduce((a, b) => a + b, 0) + PLAN.board_w + PLAN.sense_w;
+  const iTot = load / PLAN.v_out;
+  const maxA = Math.ceil(supplyA * 1.2 * 10) / 10;
+  const lsb = maxA / 32768;
+  const cal = Math.floor(0.00512 / (lsb * PLAN.r_shunt));
+  const shuntW = iTot * iTot * PLAN.r_shunt;
+  const heat = shuntW + runs.reduce((a, r) => a + r.fuse_w, 0) + iTot * iTot * PLAN.r_wiring + PLAN.board_w + PLAN.sense_w;
+  const rise = heat * PLAN.rth;
+  const ratio = (PLAN.r_top + PLAN.r_bot) / PLAN.r_bot;
+  return { supply_w: supplyW, supply_a: supplyA, load_w: load, i_total: iTot, frac: load / supplyW, runs,
+           max_a: maxA, lsb_ma: lsb * 1000, cal, shunt_fs_a: PLAN.ina_fs / PLAN.r_shunt, shunt_mv: iTot * PLAN.r_shunt * 1000,
+           shunt_w: shuntW, heat_w: heat, rise, inside_c: ambient + rise, ratio, adc_v: PLAN.v_out / ratio,
+           max_run_v: PLAN.ads_fs * ratio, divider_ma: PLAN.v_out / (PLAN.r_top + PLAN.r_bot) * 1000,
+           blown_v: PLAN.blown_frac * PLAN.v_out, kwh_day: load * 6 / 1000, awg, ampacity: amp };
+}
+
+const COLS = ['var(--accent)', '#4f7fbf', '#5a9a62', '#b0646a'];
+function update() {
+  localStorage.setItem(KEY, JSON.stringify(S));
+  const sup = PLAN.supplies.find((s) => s[0] === +S.supply) || PLAN.supplies[1];
+  const p = boxPlan(sup[2], sup[3], S.runs.map((r) => r.w), +S.awg, S.ambient);
+  const f1 = (v) => v.toFixed(1), f2 = (v) => v.toFixed(2);
+  const cards = [
+    ['Load', `${f1(p.load_w)} W`, `${Math.round(100 * p.frac)} % of the ${sup[2]} W supply`],
+    ['Current', `${f2(p.i_total)} A`, `${f1(p.shunt_mv)} mV across the shunt`],
+    ['Fuses', p.runs.map((r) => `${r.fuse}`).join(' · ') + ' A', 'ATM blade fuses, run 1 to 4'],
+    ['Inside the box', `${f1(p.inside_c)} °C`, `+${f1(p.rise)} K from ${f2(p.heat_w)} W`],
+    ['A night', `≈${f2(p.kwh_day)} kWh`, 'six hours at this load'],
+    ['INA226', `${f2(p.lsb_ma)} mA`, `a step, up to ${p.max_a} A`],
+  ];
+  $('cards').innerHTML = cards.map(([k, v, s]) => `<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+
+  const parts = S.runs.map((r, k) => [r.name || `Run ${k + 1}`, r.w, COLS[k % COLS.length]]);
+  parts.push(['The box', PLAN.board_w + PLAN.sense_w, 'var(--muted)']);
+  $('bar').innerHTML = parts.map(([n, w, c]) => `<i style="width:${Math.min(100, 100 * w / sup[2])}%;background:${c}" title="${n}: ${f1(w)} W"></i>`).join('');
+  $('barNote').innerHTML = parts.map(([n, w, c]) => `<span style="color:${c}">■</span> ${n} ${f1(w)} W`).join(' · ') + ` · of ${sup[2]} W`;
+  $('loadPill').textContent = `${Math.round(100 * p.frac)} %`;
+
+  $('fz').innerHTML = p.runs.map((r, k) => {
+    const notes = [];
+    if (r.w <= 0) notes.push('spare: a fuse in, nothing on it');
+    if (r.over_cable) notes.push(`over the cable's ${p.ampacity} A`);
+    if (r.near_fuse) notes.push('close to the fuse');
+    return `<tr><td>${S.runs[k].name || `Run ${k + 1}`}</td><td class="n">${f1(r.w)} W</td><td class="n">${f2(r.i)} A</td><td class="n">${r.fuse} A</td><td class="n">${(r.fuse_w * 1000).toFixed(0)} mW</td><td>${notes.join('; ')}</td></tr>`;
+  }).join('');
+
+  const W = [];
+  const add = (cls, t) => W.push(`<li class="${cls}">${t}</li>`);
+  if (p.frac > 0.8) add('bad', `The yard is ${Math.round(100 * p.frac)} % of the supply: a bigger LPV, or split the runs over two.`);
+  else add('ok', `${Math.round(100 * p.frac)} % of the supply: room to add lights.`);
+  p.runs.forEach((r, k) => {
+    if (r.over_cable) add('bad', `${S.runs[k].name}: its ${r.fuse} A fuse is over what ${S.awg} AWG cable carries (${p.ampacity} A). Use thicker cable, or split the run.`);
+  });
+  if (p.max_a > p.shunt_fs_a) add('bad', `The INA226 reads up to ${f1(p.shunt_fs_a)} A on this shunt; the supply gives more.`);
+  if (p.inside_c > PLAN.hot) add('warn', `${f1(p.inside_c)} °C inside: shade the box, or move the supply's heat away from it.`);
+  else add('ok', `${f1(p.inside_c)} °C inside on a ${S.ambient} °C day, in the shade.`);
+  add('ok', `Each divider reads ${f2(p.adc_v)} V at 12 V, and the ADS1115 reads runs up to ${f1(p.max_run_v)} V. A run under ${f1(p.blown_v)} V has lost its fuse.`);
+  $('warns').innerHTML = W.join('');
+
+  $('yaml').textContent = ['substitutions:', `  shunt_ohms: "${PLAN.r_shunt}"`, `  max_amps: "${p.max_a}"`,
+    `  divider: "${f2(p.ratio)}"`, `  blown_frac: "${PLAN.blown_frac}"`,
+    ...S.runs.map((r, k) => `  run${k + 1}_name: "${(r.name || `Run ${k + 1}`).replace(/"/g, '')}"`)].join('\n');
+  $('fm').textContent = PLAN.fuse_margin; $('fmin').textContent = PLAN.fuse_min;
+  $('rfk').textContent = PLAN.r_fuse_k; $('rth').textContent = PLAN.rth;
+}
+
+fill();
+update();
+</script>
+</body>
+</html>

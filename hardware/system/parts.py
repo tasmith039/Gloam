@@ -36,9 +36,12 @@ PROJECTS = [
     ("paver-light", "Paver light", True),
     ("pond-light", "Pond light", True),
     ("flood-light", "Motion flood", True),
+    ("tree-downlight", "Tree downlight", True),
+    ("power-box", "Power box", True),
     ("cabinet-light", "Under-cabinet light", True),
     ("desk-lamp", "Desk lamp", False),
     ("hall-light", "Hall light", True),
+    ("flashlight", "Flashlight", False),
     ("canless-retrofit", "Can-less retrofit", False),
 ]
 

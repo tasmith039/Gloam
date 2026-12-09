@@ -279,23 +279,25 @@ function yardPlan(yard) {
   const runs = yard.runs.map(runPlan);
   let runW = 0;
   for (const r of runs) runW += r.watts;
+  const boxW = yard.border === 'powerbox' ? PLAN.box_w : 0;
   const sup = PLAN.supplies[yard.supply];
-  const load = runW / sup.w;
+  const load = (runW + boxW) / sup.w;
   let suggest = null;
-  for (let i = 0; i < PLAN.supplies.length; i++) if (runW <= PLAN.supplies[i].w * PLAN.load_max) { suggest = i; break; }
+  for (let i = 0; i < PLAN.supplies.length; i++) if (runW + boxW <= PLAN.supplies[i].w * PLAN.load_max) { suggest = i; break; }
   let ownW = 0, ownN = 0, sleepy = 0, runRouters = 0, spots = 0, tees = 0;
   for (const [k, n] of Object.entries(yard.own)) { ownW += PLAN.own[k].w * n; ownN += n; }
   for (const n of Object.values(yard.sleepy)) sleepy += n;
   for (const r of runs) { runRouters += r.routers; tees += r.tees; }
   for (const r of yard.runs) for (const s of r.stops) if (PLAN.lights[s.light].spot) spots += s.n;
   const routers = runRouters + ownN;
-  const borderOk = yard.border === 'ha' || spots > 0;
+  const ownBr = yard.border === 'ha' || yard.border === 'powerbox';
+  const borderOk = ownBr || spots > 0;
   const cable = {};
   yard.runs.forEach((r, i) => { cable[r.awg] = (cable[r.awg] || 0) + runs[i].length; });
   return {
     runs, run_w: runW, supply: sup.name, supply_w: sup.w, load, supply_ok: load <= PLAN.load_max, suggest,
-    own_w: ownW, all_w: runW + ownW, routers, run_routers: runRouters, sleepy, routers_ok: routers <= PLAN.max_routers,
-    border_ok: borderOk, parents_ok: sleepy === 0 || routers > 0 || yard.border === 'ha', tees, cable,
+    box_w: boxW, own_w: ownW, all_w: runW + boxW + ownW, routers, run_routers: runRouters, sleepy, routers_ok: routers <= PLAN.max_routers,
+    border_ok: borderOk, parents_ok: sleepy === 0 || routers > 0 || ownBr, tees, cable,
     ok: runs.every((p) => p.v_ok && p.wire_ok && p.fuse_ok) && load <= PLAN.load_max && borderOk,
   };
 }
@@ -453,7 +455,7 @@ function drawMesh(p) {
   if (S.border === 'spotlight') {
     const i = nodes.findIndex((d) => d.kind === 'router' && /^V[12],/.test(d.name));
     if (i >= 0) br = nodes.splice(i, 1)[0];
-  } else br = { name: 'Home Assistant' };
+  } else br = { name: S.border === 'powerbox' ? 'Power box' : 'Home Assistant' };
   const routers = nodes.filter((d) => d.kind === 'router'), sleepy = nodes.filter((d) => d.kind === 'sleepy');
   const R1 = 92, R2 = 132;
   const pos = (i, n, r, off) => { const a = -Math.PI / 2 + (i + off) / Math.max(1, n) * 2 * Math.PI; return [cx + r * 2.6 * Math.cos(a), cy + r * Math.sin(a)]; };
@@ -542,6 +544,7 @@ function update() {
   if (!p.parents_ok) warns.push(['bad', 'The battery lights need a router, or the border router, in reach. With no lights on the mains, use Home Assistant\'s own border router near them.']);
   if (!p.routers_ok) warns.push(['warn', `${p.routers} routers: Thread keeps ${PLAN.max_routers} at once, and the rest wait as end devices until one's needed. That's fine; it just won't be ${p.routers} relays.`]);
   if (S.border === 'spotlight') warns.push(['ok', 'The border router spotlight needs Wi-Fi as well as Thread: put it where your Wi-Fi reaches, the nearest light to the house.']);
+  if (S.border === 'powerbox') warns.push(['ok', `The power box is the border router, on Wi-Fi and Thread by the supply: its ${PLAN.box_w} W is in the supply's load.`]);
   if (!warns.some(([c]) => c !== 'ok')) warns.unshift(['ok', 'Every light gets its volts, each run has a fuse that fits, and the supply has room.']);
   $('warns').replaceChildren(...warns.map(([c, t]) => { const li = document.createElement('li'); li.className = c; li.textContent = t; return li; }));
 

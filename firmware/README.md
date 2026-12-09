@@ -32,9 +32,12 @@ ZBT-2. With one of those, every light is Thread only.
 | `paver-light.yaml` | The [paver light](../hardware/paver-light/README.md): a step board in each paver light, chained on D0, as two lights, White and Amber, on the evening's schedule. Take its numbers from the path planner, and set the latitude and longitude. |
 | `pond-light.yaml` | The [pond light](../hardware/pond-light/README.md): step boards cast in epoxy on a pond's shelf, chained on D0, as White and Amber with a Ripple switch. Take its numbers from the pond planner, and set the latitude and longitude. |
 | `flood-light.yaml` | The [motion flood](../hardware/flood-light/README.md): two MR16s dimmed together on D2 through the V2 board's Q1, an NTC on one lamp's back on D1, a PIR on D10 and an LD2410C radar on D8 and D9, with the light's logic on the board. Take its numbers from the coverage planner, and set the latitude and longitude. |
+| `tree-downlight.yaml` | The [tree downlight](../hardware/tree-downlight/README.md): Spotlight V2's five rings (61 pixels) on D0, hung in a tree and pointing down, with the evening's schedule (on at dusk, off at a time) and a Breeze effect. Thread, as a router. Take its numbers from the moon planner. |
+| `power-box.yaml` | The [power box](../hardware/power-box/README.md): the yard's 12 V hub. The INA226 and the ADS1115 on I²C (D4, D5), the box's NTC on D1, and the border router (Wi-Fi and Thread). Take its numbers from the box planner. |
 | `cabinet-light.yaml` | The [under-cabinet light](../hardware/cabinet-light/README.md): a 12 V CCT strip's warm and cool whites on D3 and D8 through two MOSFET modules, a push button on D9. Take its numbers from the worktop planner. |
 | `desk-lamp.yaml` | The [desk lamp](../hardware/desk-lamp/README.md): a 24 V CCT strip's warm and cool whites on D8 and D9 through two MOSFETs at 20 kHz, a rotary encoder on D0 and D1 with its push on D2. Take its numbers from the desk planner. |
 | `hall-light.yaml` | The [hall light](../hardware/hall-light/README.md): the step light's sweep (`packages/stairs.yaml`) on a chain of step boards low along a hall's wall, an LD2410C radar's OUT pin at each end on D8 and D9, with the hall's names. Take its numbers from the hall planner, and set the latitude and longitude. |
+| `flashlight.yaml`, `blacklight.yaml`, `cure-light.yaml` | The [flashlight](../hardware/flashlight/README.md)'s three builds: one 18650, a button on D2 that works with no network, the AMC7135s switched on D3 at 15 kHz, the cell on D0 and the LED's NTC on D1, asleep between uses. The cure light's press runs its cure timer. Take their numbers from the torch planner. |
 | `canless-tuya.yaml` | The [can-less retrofit](../hardware/canless-retrofit/README.md), reflashed: a Tuya downlight's BK7231N on Wi-Fi, standalone (no `base.yaml`), its two whites on `libretiny_pwm` pins read from its own Tuya config. |
 | `canless-c6.yaml` | The can-less retrofit, swapped: a XIAO ESP32-C6 in place of a Bluetooth-only downlight's module, on Thread, its two whites on D8 and D9 to the driver's PWM inputs. |
 | `firmware_page.py` | Writes [`out/firmware.html`](out/firmware.html) from the files here: what each package does, which a light picks, and a builder that writes a light's file and its secret. Rerun it after changing a file. |
@@ -56,6 +59,9 @@ ZBT-2. With one of those, every light is Thread only.
 | `packages/glow_chain.yaml`, `glow.h` | The paver and pond lights: a chain of step boards painted from two lights, White and Amber, and the evening's schedule: White from dusk to Lights off at, then Amber until dawn, at White brightness and Amber glow, unless Follow the evening is off. Uses Home Assistant's time and the `sun` component. The header holds the ripple, the evening's phase and the byte sums. |
 | `packages/glow_ripple.yaml` | The pond light's Ripple switch for the glow chain: each light's level drifts a little, a moment behind the one before. |
 | `packages/flood.yaml`, `flood.h` | The motion flood: the lamps as one dimmable PWM light, the PIR (Motion), the radar (Presence and Distance), and the logic every 200 ms: on when the PIR and the radar both see someone after dark, held while either does, back to the Evening glow or off after Stays on for. Need both, Reach, Lights off at, Follow motion and Someone there, and the well light's heat limit. Uses Home Assistant's time and the `sun` component. The header holds `step()`, the logic. |
+| `packages/moonlight.yaml`, `moonlight.h` | The tree downlight: the rings as one power-capped light, the evening's schedule from the sun, and the Breeze effect, each ring's pixels dimmed by a slow gust that sweeps across them (`moon::breeze()`). |
+| `packages/powerbox.yaml` | The power box: the INA226's current, voltage and power, energy today, the four runs' voltages from the ADS1115, a fuse problem sensor for each run, and the box's temperature. |
+| `packages/torch.yaml` | The flashlight: the workshop light's button and caps (`workshop.h`) for one cell, the AMC7135s' PWM, and the cure timer, hidden unless the build sets `cure_s`. |
 | `packages/cabinet.yaml` | The under-cabinet light: a tunable-white `cwww` light on two PWM outputs at 2 kHz with constant brightness, and the button (press for on and off, hold to dim, press twice to step the colour). |
 | `packages/desk.yaml` | The desk lamp: a tunable-white `cwww` light at 20 kHz with constant brightness, capped at `strip_max`, and the knob: turn to dim, push for on and off, push and turn for the colour. |
 | `packages/canless.yaml` | The can-less retrofit's light: a `cwww` light with constant brightness on the two outputs its device file makes, back on with the wall switch. |
@@ -157,6 +163,13 @@ A sealed spotlight head stays near 2 W (`max_watts`); the eave lights and house 
   internal pull-ups.
 - Hall light, on the V2 board: **D0** the chain through J2, as the step light; on J4, **D8** the far end's LD2410C OUT
   and **D9** the near end's, both radars on J4's V5 and GND.
+- Tree downlight, on the V2 board in its head: **D0** the rings through the level shifter, as Spotlight V2.
+- Power box, on the V2 board: on J4, **D4** (SDA) and **D5** (SCL) to the INA226 (0x40) and the ADS1115 (0x48), each
+  run's 47k / 10k divider into the ADS1115's A0 to A3; **D1** the box's 10 k NTC from the board.
+- Flashlight, on its own stripboard: **D0** the cell's divider (two 1 MΩ), **D1** the LED's 10 k NTC, fed through
+  10 kΩ from **D5** only while it's read, **D2** the button to GND with a 1 MΩ pull-up (it wakes the XIAO), **D3** the
+  IRLB8721's gate through 100 Ω with 100 kΩ to GND, on the AMC7135s' ground, at 15 kHz. The cell is on the XIAO's BAT
+  pads, after the charger's protection.
 - Can-less retrofit, swapped: **D8** and **D9** to the pads the old module's warm and cool PWM pins were on, the
   XIAO's 3V3 or 5V pin to the module's supply.
 - `base.yaml` sets the XIAO's antenna switch (GPIO3 and GPIO14). Leave those pins free.
@@ -203,6 +216,13 @@ A sealed spotlight head stays near 2 W (`max_watts`); the eave lights and house 
   pins against the models'.
 - The can-less retrofit's `canless-tuya.yaml` and `canless-c6.yaml` pass `esphome config` on ESPHome 2026.8.2, the
   same way (2026-12-08). Neither has been compiled or flashed onto a downlight.
+- The tree downlight's `tree-downlight.yaml` and the flashlight's `flashlight.yaml`, `blacklight.yaml` and
+  `cure-light.yaml` pass `esphome config` on ESPHome 2026.8.2, the same way (2026-12-08). The power box's
+  `power-box.yaml` needs 2026.11 for the border router, so on 2026.8.2 it passed with `thread.yaml` in its place. None
+  has been compiled, checked on 2026.11 or run on hardware: the Breeze effect on real rings, the INA226, the ADS1115
+  and the fuse sensors, the flashlight's button, AMC7135s and cure timer are untried. `tools/check_parity.py` compiles
+  `moonlight.h`'s `breeze()` on the desktop and checks it against the model's; the flashlight's cap is `workshop.h`'s,
+  which it already checks.
 
 WLED doesn't support Thread, so these are ESPHome lights only. Each light runs its effects on its own, so lights don't
 animate in step with each other.

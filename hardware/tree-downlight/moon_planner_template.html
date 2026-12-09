@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tree Downlight · Moon Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root {
+  --bg: #f1eee8; --panel: #faf8f4; --fg: #1f1c18; --muted: #645d54; --line: #dcd6cc; --chip: #e8e3da;
+  --accent: #35598c; --accent-ink: #fff; --ok: #2f7d4f; --warn: #b7791f; --bad: #b3261e; --feed: #2f6fb3;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #9fbbe8; --accent-ink: #0b1424; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #9fbbe8; --accent-ink: #0b1424; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font-body); }
+.wrap { display: grid; grid-template-columns: 360px minmax(0, 1fr); min-height: 100vh; }
+aside { background: var(--panel); border-right: 1px solid var(--line); padding: 24px 22px 40px; display: grid; gap: 18px; align-content: start; }
+main { padding: 26px 28px 60px; display: grid; gap: 22px; align-content: start; min-width: 0; }
+.eyebrow { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font: 600 28px/1.1 var(--font-display); letter-spacing: -0.01em; }
+h2 { margin: 0 0 10px; font: 600 16px/1.2 var(--font-display); }
+h3 { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { margin: 8px 0 0; color: var(--muted); }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
+legend { padding: 0; margin-bottom: 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+label.f { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 10px; align-items: center; font-size: 13px; }
+label.f small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+input, select { font: 400 13px var(--font-mono); padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 100%; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.runs { display: grid; gap: 6px; }
+.run { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; align-items: center; }
+.run select { grid-column: 1 / 4; }
+.runs .hd { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; font-size: 11px; color: var(--muted); }
+.run + .run { border-top: 1px dashed var(--line); padding-top: 6px; }
+button { font: 500 13px/1 var(--font-body); padding: 8px 11px; border-radius: 7px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); cursor: pointer; }
+button.x { padding: 6px 0; width: 28px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.card .k { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.card .v { font: 600 24px/1.15 var(--font-display); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.card .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+section.ctl { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 14px; min-width: 0; }
+.ctl-h { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.ctl-h h2 { margin: 0; }
+.pill { font: 500 12px/1 var(--font-mono); padding: 5px 8px; border-radius: 999px; background: var(--chip); color: var(--fg); }
+.pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+svg.strip { width: 100%; height: auto; display: block; }
+svg .axis { stroke: var(--line); }
+svg .chain { stroke: var(--fg); stroke-width: 2; }
+svg .run-b { stroke: var(--muted); stroke-dasharray: 3 3; }
+svg .lbl { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg .lbl.f { fill: var(--feed); }
+svg .volt { fill: none; stroke: var(--accent); stroke-width: 2; }
+svg .lim { stroke: var(--bad); stroke-dasharray: 5 4; }
+svg .feed { fill: var(--feed); }
+svg .feedline { stroke: var(--feed); stroke-width: 1.5; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { font: 500 11px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+td.n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.warns { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.warns li.bad::marker { color: var(--bad); } .warns li.warn::marker { color: var(--warn); } .warns li.ok::marker { color: var(--ok); }
+pre { margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--chip); font: 400 12.5px/1.5 var(--font-mono); overflow-x: auto; }
+.copy { float: right; margin: -4px 0 6px 8px; }
+.note { font-size: 12.5px; color: var(--muted); margin: 0; }
+.links a { color: var(--accent); }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); } main { padding: 20px 16px 50px; } }
+</style>
+<style>
+svg.chart { width: 100%; height: auto; display: block; }
+svg.chart .grid { stroke: var(--line); }
+svg.chart .ax { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg.chart .ln { fill: none; stroke: var(--accent); stroke-width: 2.2; }
+svg.chart .pt { fill: var(--accent); }
+svg.chart .seg-light { fill: var(--accent); }
+svg.chart .seg-awake { fill: var(--feed); }
+svg.chart .seg-checks { fill: var(--warn); }
+svg.chart .seg-sleep { fill: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.yaml-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.sleep-row { display: grid; grid-template-columns: minmax(0, 1fr) 80px; gap: 8px; align-items: center; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<style>
+svg.side { width: 100%; height: auto; display: block; }
+svg.side .ground { fill: #4f6b3a; opacity: 0.35; }
+svg.side .trunk { fill: #5e4a3a; }
+svg.side .arm { fill: var(--fg); }
+svg.side .head { fill: var(--muted); }
+svg.side .beam { fill: var(--accent); opacity: 0.16; }
+svg.side .edge { stroke: var(--accent); stroke-dasharray: 4 4; }
+svg.side .eye { stroke: var(--bad); stroke-dasharray: 3 3; }
+svg.side .lbl { fill: var(--muted); font: 400 11px var(--font-mono); }
+.heat { display: grid; grid-template-columns: minmax(0, 1fr) 60px; gap: 10px; align-items: stretch; }
+.heat canvas { width: 100%; height: auto; aspect-ratio: 1; border-radius: 8px; border: 1px solid var(--line); image-rendering: pixelated; }
+.scale { display: grid; grid-template-rows: auto 1fr auto; font: 400 11px var(--font-mono); color: var(--muted); gap: 4px; }
+.scale i { display: block; border-radius: 4px; background: linear-gradient(to top, #05070c, #1b2a4a, #4f6fa8, #b9cdf0, #ffffff); }
+.yaml-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside>
+    <header>
+      <p class="eyebrow">Gloam · tree downlight</p>
+      <h1>Moon planner</h1>
+      <p class="lede">Put in your tree, how high the light goes and how it's aimed. It works out the pool of light on the lawn, how far out the snoot hides the glass, what the straps carry, and the ESPHome settings. It updates as you type.</p>
+      <p class="note links"><a href="__VIEWER_URL__" target="_blank" rel="noopener">3D model</a> · <a href="__GUIDE_URL__" target="_blank" rel="noopener">Build guide</a></p>
+    </header>
+
+    <fieldset>
+      <legend>Where it hangs</legend>
+      <label class="f"><span>Pivot height, m<small>the fork's bolt, above the lawn</small></span><input id="height" type="number" step="0.1" min="2" max="12"></label>
+      <label class="f"><span>Aim<small>the fork's teeth: 15° steps</small></span><select id="tilt"></select></label>
+      <label class="f"><span>Arm, mm<small>the bolt to the saddle</small></span><input id="armL" type="number" step="10" min="120" max="230"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The light</legend>
+      <label class="f"><span>Brightness, %<small>of the rings' 6 W cap</small></span><input id="bright" type="number" step="5" min="5" max="100"></label>
+      <label class="f"><span>Lumens per watt<small>the rings' white: RGB about 25, RGBW about 50</small></span><input id="lmw" type="number" step="1" min="5" max="150"></label>
+      <label class="f"><span>Snoot, mm<small>0 for none</small></span><input id="snootL" type="number" step="5" min="0" max="120"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The tree and the straps</legend>
+      <label class="f"><span>Trunk, mm<small>across, at the saddle</small></span><input id="trunkD" type="number" step="10" min="160" max="900"></label>
+      <label class="f"><span>Grip<small>rubber on bark, μ</small></span><input id="mu" type="number" step="0.05" min="0.1" max="1.2"></label>
+      <label class="f"><span>A firm pull, N<small>on a cam buckle's strap</small></span><input id="handN" type="number" step="10" min="20" max="600"></label>
+      <label class="f"><span>Growth, mm a year<small>on the trunk's diameter</small></span><input id="growth" type="number" step="1" min="0" max="30"></label>
+    </fieldset>
+    <div style="display:flex;gap:8px"><button id="reset" type="button">Reset</button></div>
+  </aside>
+
+  <main>
+    <div class="cards" id="cards"></div>
+
+    <section class="ctl">
+      <div class="ctl-h"><h2>The lawn, from above</h2><span class="pill" id="heatPill"></span></div>
+      <div class="heat"><canvas id="heat" width="65" height="65" role="img" aria-label="Lux on the lawn round the tree"></canvas>
+        <div class="scale"><span id="scaleTop"></span><i></i><span>0 lux</span></div></div>
+      <p class="note">16 m square, the trunk in the middle (the dot), the light tilting toward the top. The line is <span id="poolLux"></span> lux.</p>
+    </section>
+
+    <section class="ctl">
+      <div class="ctl-h"><h2>From the side</h2><span class="pill" id="sidePill"></span></div>
+      <svg class="side" id="side" viewBox="0 0 900 420" role="img" aria-label="The tree, the light and its beam from the side"></svg>
+      <p class="note">The shaded wedge is where the whole glass shows; the dashed lines are where the snoot hides it. Red: a standing eye's sight line where the glass goes out of view.</p>
+    </section>
+
+    <section class="ctl">
+      <h2>Checks</h2>
+      <ul class="warns" id="warns"></ul>
+    </section>
+
+    <section class="ctl">
+      <div class="yaml-h"><h2>ESPHome</h2><button id="copy" class="copy" type="button">Copy</button></div>
+      <p class="note">Put these in the <code>substitutions:</code> of <code>firmware/tree-downlight.yaml</code>, with your latitude and longitude.</p>
+      <pre id="yaml"></pre>
+    </section>
+
+    <section class="ctl">
+      <h2>How it works it out</h2>
+      <ul class="warns">
+        <li>The rings make the watts × the brightness × the lumens per watt, and V2's frosted glass lets 85 % through. Frosted glass spreads light as a flat glowing disc does (Lambertian): the most straight out, falling with the cosine of the angle off the axis.</li>
+        <li>The snoot is a tube round the bezel's aperture. From an angle off the axis, only the part of the glass that the tube's mouth still uncovers shines that way: the overlap of two circles, the glass and the mouth, the mouth shifted by the snoot's length × the angle's tangent.</li>
+        <li>The lux at each point on the lawn is that intensity over the distance squared, times the cosine of how steeply it lands. The lawn is a 0.25 m grid, 16 m across; the pool is where it gets <span class="poolLux"></span> lux or more.</li>
+        <li>The straps: friction all round both straps carries the weight (the strap presses the bark with its tension all the way round), and the top strap holds the moment, about the saddle's foot. Each with a safety factor of 3.</li>
+        <li>The trunk grows: its girth goes up by π × the growth a year, and the straps get that much tighter. Let them out a notch each spring.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script>
+const PLAN = /*PLANNER_JSON*/null;
+const $ = (id) => document.getElementById(id);
+const KEY = 'moon-planner-v1';
+const DEG = Math.PI / 180;
+const DEF = {
+  height: PLAN.height / 1000, tilt: PLAN.tilt, armL: PLAN.arm_l, bright: Math.round(PLAN.bright * 100), lmw: PLAN.lm_per_w,
+  snootL: PLAN.snoot_l, trunkD: PLAN.trunk_d, mu: PLAN.mu, handN: PLAN.hand_n, growth: PLAN.growth,
+};
+let S;
+try { S = Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = structuredClone(DEF); }
+for (const t of PLAN.tilts) $('tilt').add(new Option(t === -90 ? 'Straight down' : `${t + 90 > 0 ? t + 90 + '° out' : -(t + 90) + '° in'} from down`, t));
+const FIELDS = Object.keys(DEF);
+function fill() { for (const f of FIELDS) $(f).value = S[f]; }
+for (const f of FIELDS) $(f).addEventListener('input', () => { const v = parseFloat($(f).value); if (Number.isFinite(v)) S[f] = v; update(); });
+$('reset').addEventListener('click', () => { S = structuredClone(DEF); fill(); update(); });
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('yaml').textContent); $('copy').textContent = 'Copied'; }
+  catch { $('copy').textContent = 'Select and copy'; }
+  setTimeout(() => { $('copy').textContent = 'Copy'; }, 1400);
+});
+
+// ---------- the sums: the same as tree_downlight.py's moon_plan() ----------
+function headPt(p, tilt) {
+  const t = tilt * DEG;
+  const X = -p[0], Y = p[2] - PLAN.piv_z, Z = p[1] - PLAN.piv_y;
+  return [X, Y * Math.cos(t) - Z * Math.sin(t), Y * Math.sin(t) + Z * Math.cos(t)];
+}
+function headDir(d, tilt) {
+  const t = tilt * DEG;
+  const X = -d[0], Y = d[2], Z = d[1];
+  return [X, Y * Math.cos(t) - Z * Math.sin(t), Y * Math.sin(t) + Z * Math.cos(t)];
+}
+function lightOrigin(height, tilt, armL, trunkD) {
+  const d = armL + PLAN.saddle_t + PLAN.pad_t + trunkD / 2;
+  const p = headPt([0, 0, PLAN.bez_z1], tilt);
+  return [[p[0], p[1] + d, p[2] + height], headDir([0, 0, 1], tilt)];
+}
+function overlap(a, b, s) {
+  if (s >= a + b) return 0;
+  if (s <= Math.abs(a - b)) return Math.PI * Math.min(a, b) ** 2;
+  let ca = (s * s + a * a - b * b) / (2 * s * a);
+  let cb = (s * s + b * b - a * a) / (2 * s * b);
+  ca = Math.max(-1, Math.min(1, ca)); cb = Math.max(-1, Math.min(1, cb));
+  return a * a * Math.acos(ca) + b * b * Math.acos(cb)
+    - 0.5 * Math.sqrt(Math.max(0, (-s + a + b) * (s + a - b) * (s - a + b) * (s + a + b)));
+}
+function seen(c, snootL) {
+  if (c <= 0) return 0;
+  if (snootL <= 0) return 1;
+  const tanT = Math.sqrt(Math.max(0, 1 - c * c)) / c;
+  return overlap(PLAN.source_r, PLAN.snoot_ri, snootL * tanT) / (Math.PI * PLAN.source_r ** 2);
+}
+function luxAt(px, py, o, ax, i0, snootL) {
+  const vx = px - o[0] / 1000, vy = py - o[1] / 1000, vz = -o[2] / 1000;
+  const d = Math.sqrt(vx * vx + vy * vy + vz * vz);
+  const c = (vx * ax[0] + vy * ax[1] + vz * ax[2]) / d;
+  if (c <= 0) return 0;
+  return i0 * c * seen(c, snootL) * (-vz / d) / (d * d);
+}
+function eyeHidden(o, ax, snootL, side) {
+  if (snootL <= 0) return null;
+  let lo = 0, hi = 30;
+  for (let k = 0; k < 60; k++) {
+    const mid = (lo + hi) / 2;
+    const vx = 0, vy = side * mid, vz = (PLAN.eye_z - o[2]) / 1000;
+    const d = Math.sqrt(vx * vx + vy * vy + vz * vz);
+    const c = (vx * ax[0] + vy * ax[1] + vz * ax[2]) / d;
+    if (seen(c, snootL) > 0) lo = mid; else hi = mid;
+  }
+  return hi;
+}
+function moonPlan(height, tilt, bright, lmw, snootL, trunkD, armL, mu, handN, growth) {
+  const [o, ax] = lightOrigin(height, tilt, armL, trunkD);
+  const lumens = PLAN.led_w_cap * bright * lmw * PLAN.glass_t;
+  const i0 = lumens / Math.PI;
+  const step = PLAN.grid_step, half = PLAN.grid_half;
+  const n = Math.round(2 * half / step) + 1;
+  let eMax = 0, area = 0, yNear = null, yFar = null, total = 0;
+  const grid = [];
+  for (let i = 0; i < n; i++) {
+    const px = -half + i * step;
+    for (let j = 0; j < n; j++) {
+      const py = -half + j * step;
+      const e = luxAt(px, py, o, ax, i0, snootL);
+      grid.push(e);
+      total += e;
+      if (e > eMax) eMax = e;
+      if (e >= PLAN.pool_lux) {
+        area += step * step;
+        if (Math.abs(px - o[0] / 1000) < step / 2 + 1e-9) {
+          yNear = yNear === null ? py : Math.min(yNear, py);
+          yFar = yFar === null ? py : Math.max(yFar, py);
+        }
+      }
+    }
+  }
+  const under = luxAt(o[0] / 1000, o[1] / 1000, o, ax, i0, snootL);
+  let aim = null, eAim = 0;
+  if (ax[2] < 0) {
+    const k = -o[2] / ax[2];
+    aim = [o[0] + k * ax[0], o[1] + k * ax[1]];
+    eAim = luxAt(aim[0] / 1000, aim[1] / 1000, o, ax, i0, snootL);
+  }
+  const wN = PLAN.head_g / 1000 * 9.81;
+  const cg = headPt([0, 0, PLAN.head_cg_z], tilt);
+  const lever = (cg[1] + armL + PLAN.saddle_t + PLAN.pad_t) / 1000;
+  const moment = wN * lever;
+  const tSlip = PLAN.safety * wN / (mu * 2 * Math.PI * 2);
+  const tMoment = PLAN.safety * moment / ((PLAN.straps_z[0] - (PLAN.arm_z1 - PLAN.saddle_h)) / 1000);
+  const need = Math.max(tSlip, tMoment);
+  const girth = Math.PI * (trunkD + 2 * PLAN.strap_t);
+  return { origin: o, axis: ax, lumens, i0, e_max: eMax, e_under: under, e_aim: eAim, aim, area, y_near: yNear, y_far: yFar,
+           flux_ground: total * step * step, moons: eMax / PLAN.moon_lux,
+           hide_out: eyeHidden(o, ax, snootL, 1), hide_in: eyeHidden(o, ax, snootL, -1),
+           weight_n: wN, lever_m: lever, moment, t_slip: tSlip, t_moment: tMoment, t_need: need, margin: handN / need,
+           strap_mm: girth + 2 * PLAN.saddle_w + 250, tighter_mm_year: Math.PI * growth,
+           cable_m: (height + armL + 600) / 1000 + 0.5, grid, n };
+}
+
+function plan() {
+  return moonPlan(S.height * 1000, S.tilt, S.bright / 100, S.lmw, S.snootL, S.trunkD, S.armL, S.mu, S.handN, S.growth);
+}
+
+// ---------- drawing ----------
+const RAMP = [[5, 7, 12], [27, 42, 74], [79, 111, 168], [185, 205, 240], [255, 255, 255]];
+function colour(u) {
+  u = Math.max(0, Math.min(1, u)) * (RAMP.length - 1);
+  const i = Math.min(RAMP.length - 2, Math.floor(u)), f = u - i;
+  return RAMP[i].map((c, k) => Math.round(c + f * (RAMP[i + 1][k] - c)));
+}
+function drawHeat(p) {
+  const cv = $('heat'), n = p.n;
+  cv.width = n; cv.height = n;
+  const ctx = cv.getContext('2d');
+  const img = ctx.createImageData(n, n);
+  const top = Math.max(p.e_max, 0.01);
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const e = p.grid[i * n + j];
+    const [r, g, b] = colour(Math.sqrt(e / top));
+    const row = n - 1 - j, k = (row * n + i) * 4;               // +Y (the way it tilts) up
+    const edge = e >= PLAN.pool_lux && ((i > 0 && p.grid[(i - 1) * n + j] < PLAN.pool_lux) || (i < n - 1 && p.grid[(i + 1) * n + j] < PLAN.pool_lux)
+      || (j > 0 && p.grid[i * n + j - 1] < PLAN.pool_lux) || (j < n - 1 && p.grid[i * n + j + 1] < PLAN.pool_lux));
+    img.data.set(edge ? [230, 160, 90, 255] : [r, g, b, 255], k);
+  }
+  const c = Math.round((n - 1) / 2);                              // the trunk
+  for (const [di, dj] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) img.data.set([140, 105, 80, 255], ((n - 1 - (c + dj)) * n + c + di) * 4);
+  ctx.putImageData(img, 0, 0);
+  $('scaleTop').textContent = `${top.toFixed(2)} lux`;
+  $('heatPill').textContent = `${p.area.toFixed(1)} m² over ${PLAN.pool_lux} lux`;
+}
+function drawSide(p) {
+  const W = 900, H = 420, m = 40;
+  const hz = S.height * 1000 + 1200, span = 16000;
+  const sc = Math.min((W - 2 * m) / span, (H - 2 * m) / hz);
+  const X = (y) => W / 2 + y * sc, Y = (z) => H - m - z * sc;
+  const o = p.origin, ax = p.axis, out = [];
+  out.push(`<rect class="ground" x="0" y="${Y(0)}" width="${W}" height="${m}"/>`);
+  const r = S.trunkD / 2;
+  out.push(`<rect class="trunk" x="${X(-r)}" y="${Y(S.height * 1000 + 1500)}" width="${2 * r * sc}" height="${(S.height * 1000 + 1500) * sc}"/>`);
+  const d = S.armL + PLAN.saddle_t + PLAN.pad_t + r;
+  out.push(`<line class="arm" x1="${X(r)}" y1="${Y(S.height * 1000 + 54)}" x2="${X(d)}" y2="${Y(S.height * 1000 + 54)}" stroke="currentColor" stroke-width="3" style="stroke:var(--fg)"/>`);
+  out.push(`<circle class="head" cx="${X(o[1] - ax[1] * 60)}" cy="${Y(o[2] - ax[2] * 60)}" r="${Math.max(4, 50 * sc)}"/>`);
+  // the beam: full to the half angle, gone by the cut-off
+  const ang = Math.atan2(ax[2], ax[1]);
+  const full = S.snootL > 0 ? Math.atan(Math.max(0, PLAN.snoot_ri - PLAN.source_r) / S.snootL) : Math.PI / 2 * 0.98;
+  const cut = S.snootL > 0 ? Math.atan((PLAN.snoot_ri + PLAN.source_r) / S.snootL) : Math.PI / 2 * 0.98;
+  const hit = (a) => { const dy = Math.cos(a), dz = Math.sin(a); if (dz >= -1e-6) return [o[1] + dy * 20000, o[2] + dz * 20000]; const k = -o[2] / dz; return [o[1] + k * dy, 0]; };
+  const a1 = hit(ang - full), a2 = hit(ang + full);
+  out.push(`<polygon class="beam" points="${X(o[1])},${Y(o[2])} ${X(a1[0])},${Y(a1[1])} ${X(a2[0])},${Y(a2[1])}"/>`);
+  for (const a of [ang - cut, ang + cut]) { const h = hit(a); out.push(`<line class="edge" x1="${X(o[1])}" y1="${Y(o[2])}" x2="${X(h[0])}" y2="${Y(h[1])}"/>`); }
+  for (const [side, dist] of [[1, p.hide_out], [-1, p.hide_in]]) {
+    if (dist == null) continue;
+    const ey = o[1] + side * dist * 1000;
+    out.push(`<line class="eye" x1="${X(ey)}" y1="${Y(PLAN.eye_z)}" x2="${X(o[1])}" y2="${Y(o[2])}"/>`);
+    out.push(`<text class="lbl" x="${X(ey)}" y="${Y(PLAN.eye_z) + 14}" text-anchor="middle">${dist.toFixed(1)} m</text>`);
+  }
+  out.push(`<text class="lbl" x="${X(o[1]) + 8}" y="${Y(o[2]) - 8}">${(o[2] / 1000).toFixed(2)} m</text>`);
+  $('side').innerHTML = out.join('');
+  $('sidePill').textContent = S.tilt === -90 ? 'straight down' : `${S.tilt + 90}° from down`;
+}
+
+function update() {
+  localStorage.setItem(KEY, JSON.stringify(S));
+  const p = plan();
+  const f1 = (v) => v.toFixed(1), f2 = (v) => v.toFixed(2);
+  const cards = [
+    ['Under the light', `${f2(p.e_under)} lux`, `${f2(p.e_max)} at the brightest`],
+    ['Like the moon', `${f1(p.moons)} ×`, `a full moon is about ${PLAN.moon_lux} lux`],
+    ['The pool', `${f1(p.area)} m²`, p.y_near == null ? `nowhere over ${PLAN.pool_lux} lux` : `${f1(p.y_near)} to ${f1(p.y_far)} m from the trunk`],
+    ['The light', `≈${Math.round(p.lumens)} lm`, `${f1(PLAN.led_w_cap * S.bright / 100)} W of the rings' ${PLAN.led_w_cap} W`],
+    ['Glass hidden', p.hide_out == null ? 'no snoot' : `${f1(p.hide_out)} m out`, p.hide_in == null ? 'the glass shows from everywhere' : `and ${f1(p.hide_in)} m toward the trunk`],
+    ['Each strap', `${Math.round(p.t_need)} N`, `a firm pull is ${f1(p.margin)}× that`],
+    ['Straps', `${f1(p.strap_mm / 1000)} m`, `each · ${Math.round(p.tighter_mm_year)} mm tighter a year`],
+    ['Cable', `≈${f1(p.cable_m)} m`, 'the gland to a tee pod at the foot'],
+  ];
+  $('cards').innerHTML = cards.map(([k, v, s]) => `<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+  $('poolLux').textContent = PLAN.pool_lux;
+  for (const el of document.querySelectorAll('.poolLux')) el.textContent = PLAN.pool_lux;
+  drawHeat(p);
+  drawSide(p);
+
+  const W = [];
+  const add = (cls, t) => W.push(`<li class="${cls}">${t}</li>`);
+  if (p.e_max < 0.3) add('warn', `${f2(p.e_max)} lux at best is dimmer than most moonlight people notice. Go brighter, lower, or use RGBW rings.`);
+  else if (p.e_max > 5) add('warn', `${f1(p.e_max)} lux at best is more floodlight than moon. Turn it down, or hang it higher.`);
+  else add('ok', `${f2(p.e_max)} lux at best: bright moonlight, ${f1(p.moons)} times a full moon.`);
+  if (S.snootL <= 0) add('warn', 'With no snoot the glass is in view from anywhere under the tree, and it glares. 40–60 mm is a good start.');
+  else if (p.hide_in != null && p.hide_in > 6) add('warn', `Toward the trunk the glass stays in view out to ${f1(p.hide_in)} m: a longer snoot, or aim it straight down.`);
+  if (p.margin < 2) add('bad', `A firm pull is only ${f1(p.margin)}× what each strap needs. Use a ratchet strap, or a rougher pad.`);
+  else add('ok', `Each strap needs ${Math.round(p.t_need)} N to hold it with a margin of 3: a firm pull on the buckle is ${f1(p.margin)}× that.`);
+  if (S.height < 3) add('warn', 'Under 3 m the light is in people\'s eyes and the shadows are short. Moonlighting works best from 5 m up.');
+  if (S.trunkD < 200) add('warn', 'Under 200 mm the saddle bridges the trunk: it rocks. A thicker branch or a bigger tree.');
+  if (S.growth >= 10) add('warn', `A fast tree: the straps get ${Math.round(p.tighter_mm_year)} mm tighter a year. Check them every season.`);
+  $('warns').innerHTML = W.join('');
+
+  $('yaml').textContent = ['substitutions:', `  evening: "${Math.round(S.bright)}"`, '  latitude: "45.0°"            # yours',
+    '  longitude: "0.0°"', '  lights_off: "23:30:00"'].join('\n');
+}
+
+fill();
+update();
+</script>
+</body>
+</html>

@@ -43,6 +43,9 @@ hardware/flood-light/   flood_light.py, build_guide.py, coverage planner (over a
 hardware/cabinet-light/ cabinet_light.py, build_guide.py, worktop planner (indoors, PETG, a CCT strip under wall cabinets)
 hardware/desk-lamp/     desk_lamp.py, build_guide.py, desk planner (indoors, PETG, a CCT bar head on a friction arm)
 hardware/hall-light/    hall_light.py, build_guide.py, hall planner (indoors, PETG, the step light's lamp in a stud wall)
+hardware/tree-downlight/ tree_downlight.py, build_guide.py, moon planner (V2 hung in a tree, pointing down, with a snoot)
+hardware/power-box/     power_box.py, build_guide.py, box planner (ASA, by the supply: fuses, a meter, the border router)
+hardware/flashlight/    flashlight.py, build_guide.py, torch planner (PETG, one 18650: white, black light, cure light)
 hardware/canless-retrofit/ build_guide.py only (shop-bought downlights on ESPHome: firmware and a guide, nothing printed)
 hardware/system/        system.py (the system planner: the yard's supply, runs and mesh), parts.py (every light's parts)
 firmware/               ESPHome packages/, an example config per light, firmware_page.py (the firmware page)
@@ -64,10 +67,11 @@ Change a shared piece and rerun everything that uses it.
 
 - `spotlight-v1/spotlight.py` is a library as well as a model: V2, the eave lights, the house numbers, the grow shelf, the
   parking guide, the solar stake, the workshop light, the hardscape light, the step light, the well, paver and pond
-  lights, the motion flood, the under-cabinet light, the desk lamp and the hall light all `import spotlight as v1` for
+  lights, the motion flood, the under-cabinet light, the desk lamp, the hall light, the tree downlight, the power box
+  and the flashlight all `import spotlight as v1` for
   shapes, the cable gland, the viewer payload, `PX_HOLE_D` (the 12 mm bullet hole) and `write_3mf`.
-- `spotlight-v2/spotlight_v2.py` is imported by the eave lights, house numbers, grow shelf, parking guide, hardscape light
-  and under-cabinet light for the control board's 3D parts, and by the workshop light and the desk lamp for the
+- `spotlight-v2/spotlight_v2.py` is imported by the eave lights, house numbers, grow shelf, parking guide, hardscape light,
+  under-cabinet light and power box for the control board's 3D parts, by the tree downlight for the whole head, and by the workshop light and the desk lamp for the
   heat-set insert's hole.
   The parts' positions are copied by hand from `board-v2/out/placement.json` (the constants after "electronics: the
   control board"), so update them when a part moves on the board. The printed dummy board reads its outline and holes
@@ -88,7 +92,8 @@ Change a shared piece and rerun everything that uses it.
   `grow-shelf/build_guide.py`, `closet-light/build_guide.py`, `parking-guide/build_guide.py`,
   `solar-stake/build_guide.py`, `workshop-light/build_guide.py`, `hardscape-light/build_guide.py`,
   `step-light/build_guide.py` and the well, paver and pond lights', the motion flood's, the under-cabinet light's, the
-  desk lamp's, the hall light's and the can-less retrofit's guides load it the same way, for the same helpers.
+  desk lamp's, the hall light's, the can-less retrofit's, the tree downlight's, the power box's and the
+  flashlight's guides load it the same way, for the same helpers.
   `hardscape_light.py`, `step_light.py`, `paver_light.py`, `pond_light.py`, `flood_light.py` and `hall_light.py` put
   their own folder first on `sys.path` (and drop any `build_guide` already imported) before `import build_guide`, because the eave
   lights' or the well light's folder is on the path too and holds a `build_guide.py` of its own.
@@ -132,6 +137,18 @@ Change a shared piece and rerun everything that uses it.
   the names set in `hall-light.yaml`. Its viewer and planner copy the step light's sweep too (`stairFrame()`,
   `motion()`), so the sweep is in six places; the planner also re-does `hall_plan()` and `floor_lux()` (2.5 to 6.2 lux
   down the hall's middle at the defaults).
+- `tree-downlight/moon_planner_template.html` re-does `moon_plan()` and its helpers (`lightOrigin()`, `luxAt()`,
+  `eyeHidden()`; 1.01 lux under the light and 15.2 m² over 0.5 lux at the defaults). The Breeze effect is in three
+  places: `breeze()` in `tree_downlight.py`, the viewer's `breeze()` and `moon::breeze()` in
+  `firmware/packages/moonlight.h`. Change one, change all three. The model imports V2's for the head; a change to V2's
+  rings or its tilting fork moves the downlight too.
+- `power-box/box_planner_template.html` re-does `box_plan()` and `fuse_for()` (73.3 W, fuses of 4, 2, 3 and 2 A at the
+  defaults). `packages/powerbox.yaml`'s `shunt_ohms`, `max_amps`, `divider` and `blown_frac` are checked against the
+  model. The box's own draw is `BOX_W` in `system.py`.
+- `flashlight/torch_planner_template.html` re-does `torch_plan()`, `ocv_soc()` and `steady_cap()` (267 lm, 2.75 h in
+  regulation, settling at 65 % at the defaults). The flashlight's firmware, `packages/torch.yaml`, uses the workshop
+  light's `workshop.h` for its heat and battery cap, so a change to `workshop::cap()` changes the flashlight too; its
+  defaults and the cure light's `cure_s` are checked against the model.
 - `system/system_planner_template.html` re-does `system.py`'s `run_plan()` and `yard_plan()`. Its lights' draw is
   the firmware's power caps (`max_watts`) plus the board: change a cap, change `LIGHTS` or `OWN` in `system.py`.
 - `system/parts.py` reads every project's `out/bom.md`, and `firmware/firmware_page.py` reads every YAML file in
@@ -171,6 +188,9 @@ BOMs, Gerbers. Edit the generator or its `*_template.html`, never the output, th
 | cabinet-light | `cabinet_light.py --quick` | `cabinet_light.py` |
 | desk-lamp | `desk_lamp.py --quick` | `desk_lamp.py` |
 | hall-light | `hall_light.py --quick` | `hall_light.py` (after the step board's build) |
+| tree-downlight | `tree_downlight.py --quick` | `tree_downlight.py` |
+| power-box | `power_box.py --quick` | `power_box.py` |
+| flashlight | `flashlight.py --quick` | `flashlight.py` (each `--emitter` writes the same print files) |
 | canless-retrofit | none | `build_guide.py` (after a change to `firmware/canless-tuya.yaml`) |
 | system | `system.py --quick` | `system.py`, then `parts.py` (after every project's BOM) |
 | firmware | none | `python3 firmware_page.py` (from `firmware/`) |

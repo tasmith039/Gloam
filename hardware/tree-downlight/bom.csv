@@ -1,0 +1,10 @@
+key,per,item,qty,spec,where,approx_usd,notes
+v2_head,head,"Spotlight V2, rings build",1,"Its printed parts, glass, seals, cup, five WS2812B rings and the V2 board with its XIAO and FPC antenna: see hardware/spotlight-v2 and hardware/board-v2",Several,60.00,"Build it as V2's README says, rings in. Frosted glass: the rings read as one glow."
+snoot_screws,head,M3 x 20 stainless socket head screw,6,ISO 4762,Amazon / hardware store,0.10,"In place of V2's six M3 x 16 bezel screws: they go through the snoot's flange too."
+strap,mount,"25 mm webbing strap with a cam buckle",2,"Polyester (not nylon: it stretches when wet), UV-stable, about 1.6 m for a 300 mm trunk; the planner gives yours",Amazon / outdoor shop,6.00,"Cam buckles, not ratchets: a ratchet is easy to over-tighten into the bark. Black or green disappears in the tree."
+pad,mount,EPDM rubber sheet,1,"3 mm, about 100 x 180 mm",Amazon / hardware store,4.00,"Between the saddle and the bark: it grips, and keeps the plastic off the bark. Cut it 10 mm bigger than the saddle all round."
+bolt,mount,M6 x 35 hex bolt and nut,1,Stainless,Hardware store,0.50,"Through the fork and V2's tab, as on V1's stake. The nut goes in the knob."
+ties,cable,UV-stable cable tie,4,"Black, 200 x 3.6 mm",Hardware store,0.10,"Two through the arm's tunnels, and spares."
+cable,cable,2-core landscape cable,7 m,"16/2 or 14/2, or the same as the run's",Hardware store,6.00,"From V2's gland in a drip loop, along the arm and down the trunk: the planner gives the length."
+cable_ties_tree,cable,Soft tree tie or wide velcro strap,4,"25 mm, UV-stable",Garden centre,1.50,"Holds the cable to the trunk loosely, every metre or so. Not cable ties round the trunk: they'd cut in as it grows."
+tee,cable,Tee pod (Spotlight V1),1,"V1's sealed six-gland tee pod, or a sealed landscape connector",Print it / hardware store,3.00,At the trunk's foot: the downlight's cable meets the run here.

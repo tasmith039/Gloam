@@ -1,0 +1,21 @@
+# Cure Light (hardware/flashlight): the uv405 build, 405 nm behind glass, three AMC7135s (1.05 A), with a cure timer. One 18650, one button, asleep while it's off.
+# Thread only, as an end device. The button works with no network; Home Assistant needs a Thread border router in
+# reach: the power box, a spotlight set up as one, or one you have.
+#
+# The first time, flash it over USB (esphome run cure-light.yaml) with the body twisted off: the XIAO's USB-C faces the
+# joint. After a power-up it stays awake for 5 minutes, so Home Assistant can find it. After that, turn on Stay
+# reachable in Home Assistant before an update over the air. The torch planner gives the substitutions.
+
+substitutions:
+  name: cure-light
+  friendly_name: Cure Light
+  api_key: !secret cure_light_api_key
+  hot_c: "50"
+  cut_c: "60"
+  cure_s: "9"
+  cure_hidden: "false"
+
+packages:
+  base: !include packages/base.yaml
+  network: !include packages/thread.yaml
+  torch: !include packages/torch.yaml

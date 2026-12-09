@@ -1,0 +1,24 @@
+key,per,item,qty,spec,where,approx_usd,notes
+psu,power,Mean Well LPV-100-12,1,"12 V, 102 W, IP67, with flying leads; or an LPV-60-12 or LPV-150-12 (the planner)",Mouser / Digi-Key / Amazon,30.00,"Sealed, so it lives outside. On the wall beside the box, on two screws through its tabs, its DC end up."
+plug,power,Outdoor plug and cord,1,"A moulded outdoor plug, 3-core, to the LPV's mains leads, joined in a sealed in-line connector; or an LPV sold with a plug",Hardware store,8.00,"Mains work: if you're not sure, get an electrician to make this lead. The LPV's mains end points down."
+gfci,power,Outdoor GFCI outlet with an in-use cover,1,"Weatherproof while in use (an in-use or 'bubble' cover)",Hardware store / electrician,25.00,"If there isn't one on the wall already, it's an electrician's job."
+board,inside,Spotlight V2 control board,1,"With its XIAO ESP32-C6 and FPC antenna (Molex 146153-0100): see hardware/board-v2",JLCPCB / Seeed,18.00,The Thread border router. J4's holes give the I²C and the 3.3 V; its NTC reads the box's temperature.
+ina226,inside,"INA226 module, 20 A",1,"With a 2 mΩ (R002) shunt and screw terminals, I²C address 0x40",Amazon / AliExpress,5.00,"Not the common 0.1 Ω one: that reads only 0.8 A. Check the shunt's marking: R002."
+ads1115,inside,ADS1115 module,1,"16-bit, 4 channels, I²C, address 0x48 (ADDR to GND)",Amazon / Adafruit,4.00,On a 0.1 in header on the sense board.
+stripboard,inside,Stripboard,1,"64 x 44 mm, 0.1 in pitch",Amazon,1.00,"The sense board: the ADS1115, four dividers and a 5-way terminal."
+r47k,inside,47 kΩ resistor,4,"1 %, 1/4 W",Amazon,0.05,Each run's divider: the top.
+r10k,inside,10 kΩ resistor,4,"1 %, 1/4 W",Amazon,0.05,"Each run's divider: the bottom, to GND."
+term,inside,5-way 5 mm screw terminal,1,PCB mount,Amazon,0.30,"On the sense board: the four taps and GND."
+wago,inside,WAGO 221-415,4,"5-way lever connector, 24-12 AWG",Hardware store,1.20,"Two for the + bus, two for the - bus, each pair linked by a short wire."
+fuseholder,inside,Inline ATM fuse holder,4,"Mini blade (ATM), 14 AWG leads, with a cap",Auto parts store / Amazon,1.00,"One a run, zip-tied to the rack's ribs."
+fuses,inside,ATM mini blade fuses,1 set,"2, 3, 4, 5, 7.5 and 10 A",Auto parts store,6.00,"The planner gives each run's; keep spares in the box."
+wire,inside,Hook-up wire,1 set,"18 AWG red and black, 24 AWG for the I²C and taps",Amazon,6.00,
+glands,box,"1/4 in NPT nylon cable gland, 3-6.5 mm",9,With its locknut,Amazon / Heyco,0.60,"Two a run, one conductor each; one for the LPV's DC lead (its round cable)."
+vent,box,M12 breathable vent,1,"IP67 ePTFE, M12 x 1.5, with nut",Amazon,2.00,"In the floor, so it can't fill with water."
+cord,box,2 mm silicone cord,1,"About 800 mm",Amazon,3.00,"In the rim's groove, its ends butted at the bottom."
+inserts,box,M3 heat-set insert,22,"M3 x 5.7 mm, 4.6 mm OD",Amazon,0.05,"Ten in the rim, four on the board's standoffs, two for the INA226, four for the sense board, two spares."
+screws_lid,box,M3 x 10 stainless screw,10,ISO 7380 button head,Amazon,0.08,The lid.
+screws_in,box,M3 x 6 screw,10,Stainless,Amazon,0.06,"The board, the INA226 and the sense board."
+wall_screws,box,#10 x 1-1/2 in stainless screw,6,"With plugs for masonry",Hardware store,0.20,Four for the box's ears and two for the LPV.
+ties,box,Zip ties,6,"100 x 2.5 mm",Hardware store,0.05,The fuse holders to the rack.
+conduit,box,Conduit sleeve,1,"About 50 mm PVC, 400 mm",Hardware store,4.00,"Where the runs go into the ground: against strimmers."

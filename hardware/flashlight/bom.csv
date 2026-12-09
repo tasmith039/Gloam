@@ -1,0 +1,28 @@
+key,per,item,qty,spec,where,approx_usd,notes
+cell,all,18650 cell with welded tabs,1,"3000 mAh, 10 A or more: Samsung 30Q, Molicel P30B, LG HG2. Unprotected, flat top, with tabs",Battery shop (18650batterystore and the like),6.00,"Buy from a shop that sells genuine cells. Solder to the tabs, never to the cell."
+charger,all,TP4056 USB-C charger with protection,1,"28 x 17 mm, with DW01 and FS8205A (6 pads: IN, B+, B-, OUT+, OUT-)",Amazon / AliExpress,0.80,"Set for 1 A (R_PROG 1.2 kΩ, as most come). The protection cuts the cell off at about 2.5 V; the firmware stops at 3.05 V first."
+plug,all,Silicone USB-C dust plug,1,For a USB-C port,Amazon,0.30,Keeps the tail's port dry.
+xiao,all,Seeed XIAO ESP32-C6,1,,Seeed / Digi-Key,5.50,"On the stripboard, its USB-C to the rear: twist the body off to flash it."
+board,all,Stripboard,1,"38 x 20 mm, 0.1 in pitch",Amazon,0.50,
+fet,all,IRLB8721 MOSFET,1,"TO-220, logic level",Digi-Key / Amazon,0.60,"Switches the AMC7135s' ground: PWM on D3, through 100 Ω, with 100 kΩ to GND."
+amc,all,AMC7135 on a SOT-89 adapter,3,"350 mA linear regulator; a SOT-89 to 3-pin 0.1 in adapter board each",AliExpress / Amazon,0.40,"In parallel: 1.05 A. Two for the black light (0.7 A)."
+switch,all,Sealed 6 x 6 mm tact switch,1,"IP67, 5 mm tall (C&K KSC or the like)",Digi-Key / Mouser,0.60,"On D2, with 1 MΩ to 3.3 V; the printed button presses it."
+divider,all,1 MΩ resistor,2,"1 %, 1/4 W",Amazon,0.05,"The cell's divider into D0, with 100 nF."
+ntc,all,"10 kΩ NTC thermistor, B 3950",1,"Glass bead, 1.5 mm, with leads",Amazon,0.30,"Glued into the slug's hole with thermal epoxy; on D1, fed from D5 through 10 kΩ."
+resistors,all,Resistors and capacitors,1 set,"10 kΩ, 100 Ω, 100 kΩ, 100 nF x 2",Amazon,0.30,
+slug,all,Aluminium round bar,1,"25 mm (1 in will do, sanded), a 15 mm slice; two 2 mm holes and a 2.4 mm blind hole drilled",Metal supplier / hardware store,2.00,"Pressed into the head. Face it flat where the star sits."
+paste,all,Thermal paste or adhesive,1,"Under the star (paste and two M2 screws, or Arctic Alumina adhesive)",Amazon,0.50,
+jst,all,JST-PH 2-pin lead pair,1,Male and female with leads,Amazon,0.30,Across the joint: the body comes off the head.
+wire,all,26 AWG silicone wire,1 set,Red and black,Amazon,1.00,
+orings,all,O-rings,1 set,"21 x 1.5 mm (the joint), 20 x 1 mm (the bezel), 3 x 1 mm (the button), nitrile",Amazon,1.00,"A little silicone grease on the joint's."
+inserts,all,M2 heat-set insert,3,"M2 x 4 mm, 3.2 mm OD",Amazon,0.05,In the head's front.
+screws,all,M2 x 8 screw,3,"Stainless, socket or button head",Amazon,0.05,The bezel.
+led_white,white,Luminus SST-20 on a 20 mm star,1,"4000 K, CRI 95 (SST-20-W40H-...), on a 20 mm copper DTP star",Kaidomain / Simplify / Digi-Key,4.00,"Copper DTP star: the LED's pad sits right on the copper, so it runs cooler."
+optic_white,white,20 mm TIR optic,1,"For a 3535 LED, about 30°, with its holder: 20 mm across, about 13 mm tall",Kaidomain / Carclo,1.50,The optic is its own lens: no window.
+led_uv365,uv365,Nichia 365 nm UV LED on a 20 mm star,1,"NCSU276A or similar, 3535, on a 20 mm copper star",Kaidomain / Nichia distributor,12.00,"Two AMC7135s: 0.7 A. Check its rating."
+optic_uv365,uv365,20 mm smooth aluminium reflector,1,"20 mm across, about 12 mm tall, for a 3535",Kaidomain,1.50,
+window_uv365,uv365,ZWB2 UV-pass filter,1,"20 mm across, 2 mm thick",AliExpress / Amazon,4.00,"Wood's glass: passes 365 nm and stops the violet, so things fluoresce in the dark. Not plain glass or acrylic: they block much of 365 nm."
+led_uv405,uv405,405 nm UV LED on a 20 mm star,1,"3535, 1 A, on a 20 mm copper star",Kaidomain / AliExpress,4.00,Most resins cure at 405 nm.
+optic_uv405,uv405,20 mm smooth aluminium reflector,1,"20 mm across, about 12 mm tall, for a 3535",Kaidomain,1.50,
+window_uv405,uv405,Glass window,1,"20 mm across, 2 mm thick, borosilicate or plain glass",Kaidomain / AliExpress,1.00,
+glasses,uv365,UV-blocking glasses,1,"Orange or yellow, rated for 365 to 405 nm",Amazon / a lab supplier,8.00,For the black light and the cure light both.

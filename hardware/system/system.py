@@ -21,6 +21,7 @@ OUT = os.path.join(HERE, "out")
 
 SUPPLY_V = 12.0
 BOARD_W = 1.0                     # a control board and its XIAO, on Thread
+BOX_W = 1.3                       # the power box: V2's board as the border router, on Wi-Fi and Thread, and its meters
 STEP_W = SUPPLY_V * (3 * 18.5 + 3.5) / 1000     # one step board full on (hardware/step-light)
 MR16_W = 5.0                      # the well light's lamp (hardware/well-light)
 FLOOD_W = 2 * 3.0 + 0.5           # the motion flood's two 3 W MR16s and its PIR and radar (hardware/flood-light)
@@ -78,6 +79,9 @@ LIGHTS = {
     "flood": {"name": "Motion flood", "project": "flood-light", "chain": False, "unit": "light", "each_w": FLOOD_W + BOARD_W,
               "fixed_w": 0.0, "routers_each": 1, "routers_fixed": 0, "spot": False,
               "why": "two 3 W MR16s full on, the PIR and the radar, and the board in its box"},
+    "moon": {"name": "Tree downlight", "project": "tree-downlight", "chain": False, "unit": "light", "each_w": 6.0 + BOARD_W,
+             "fixed_w": 0.0, "routers_each": 1, "routers_fixed": 0, "spot": False,
+             "why": "the ring capped at 6 W (moonlight.yaml), and the board in its head"},
 }
 
 # Lights with a supply of their own, on the mesh: their most at full, from their own planners.
@@ -107,9 +111,11 @@ SLEEPY = {
     "stake": {"name": "Solar path stake", "project": "solar-stake", "why": "a panel and one 18650"},
     "closet": {"name": "Closet light", "project": "closet-light", "why": "one 18650, indoors"},
     "workshop": {"name": "Portable workshop light", "project": "workshop-light", "why": "a 3S pack; it travels"},
+    "torch": {"name": "Flashlight", "project": "flashlight", "why": "one 18650; white, a black light or a cure light"},
 }
 
 BORDER = {"spotlight": "A spotlight on the run (spotlight-border-router.yaml)",
+          "powerbox": "The power box, by the supply (power-box.yaml)",
           "ha": "Home Assistant's own (a ZBT-2 or another Thread radio)"}
 
 # The yard in the model: a front bed of spotlights, and a run past the deck stair to the back.
@@ -187,11 +193,12 @@ def yard_plan(yard=None):
     yard = YARD if yard is None else yard
     runs = [run_plan(r) for r in yard["runs"]]
     run_w = sum(r["watts"] for r in runs)
+    box_w = BOX_W if yard["border"] == "powerbox" else 0.0     # the power box runs off the supply, before the runs
     supply_name, supply_w = SUPPLIES[yard["supply"]]
-    load = run_w / supply_w
+    load = (run_w + box_w) / supply_w
     suggest = None
     for i, (_, w) in enumerate(SUPPLIES):
-        if run_w <= w * LOAD_MAX:
+        if run_w + box_w <= w * LOAD_MAX:
             suggest = i
             break
     own_w = sum(OWN[k]["w"] * n for k, n in yard["own"].items())
@@ -200,15 +207,17 @@ def yard_plan(yard=None):
     run_routers = sum(r["routers"] for r in runs)
     routers = run_routers + own_n
     spots = sum(s["n"] for r in yard["runs"] for s in r["stops"] if LIGHTS[s["light"]]["spot"])
-    border_ok = yard["border"] == "ha" or spots > 0
+    own_br = yard["border"] in ("ha", "powerbox")                # a border router that isn't one of the lights
+    border_ok = own_br or spots > 0
     cable = {}
     for r, p in zip(yard["runs"], runs):
         cable[r["awg"]] = cable.get(r["awg"], 0.0) + p["length"]
     return {
         "runs": runs, "run_w": run_w, "supply": supply_name, "supply_w": supply_w, "load": load,
-        "supply_ok": load <= LOAD_MAX, "suggest": suggest, "own_w": own_w, "all_w": run_w + own_w,
+        "supply_ok": load <= LOAD_MAX, "suggest": suggest, "box_w": box_w, "own_w": own_w,
+        "all_w": run_w + box_w + own_w,
         "routers": routers, "run_routers": run_routers, "sleepy": sleepy, "routers_ok": routers <= MAX_ROUTERS,
-        "border_ok": border_ok, "parents_ok": sleepy == 0 or routers > 0 or yard["border"] == "ha",
+        "border_ok": border_ok, "parents_ok": sleepy == 0 or routers > 0 or own_br,
         "tees": sum(p["tees"] for p in runs), "cable": cable,
         "ok": all(p["v_ok"] and p["wire_ok"] and p["fuse_ok"] for p in runs) and load <= LOAD_MAX and border_ok,
     }
@@ -218,7 +227,8 @@ def yard_plan(yard=None):
 def write_planner(path):
     data = {"supply_v": SUPPLY_V, "board_w": BOARD_W, "awg": AWG, "supplies": [{"name": n, "w": w} for n, w in SUPPLIES],
             "fuses": FUSES, "fuse_margin": FUSE_MARGIN, "load_max": LOAD_MAX, "drop_warn": DROP_WARN, "v_min": V_MIN,
-            "max_routers": MAX_ROUTERS, "lights": LIGHTS, "own": OWN, "sleepy": SLEEPY, "border": BORDER, "yard": YARD}
+            "max_routers": MAX_ROUTERS, "box_w": BOX_W, "lights": LIGHTS, "own": OWN, "sleepy": SLEEPY, "border": BORDER,
+            "yard": YARD}
     with open(os.path.join(HERE, "system_planner_template.html"), encoding="utf-8") as fh:
         page = fh.read()
     page = page.replace("/*PLANNER_JSON*/null", json.dumps(data, separators=(",", ":"), ensure_ascii=False))

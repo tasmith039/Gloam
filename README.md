@@ -28,9 +28,12 @@ built yet. Treat every number as a starting point and check it against your own 
 | **Paver light** | A printed brick that takes a paver's place in a path, its sealed cup under flush toughened glass, the step light's board in it: one pixel of warm white or amber each, chained along the path from the eave lights' box on the house wall. White of an evening, an amber glow late. With a path planner for the chain and the glass, and a build guide. | Concept; sliced, nothing printed | [`hardware/paver-light`](hardware/paver-light/README.md) |
 | **Pond light** | Small lights on a pond's shelf, under the water: the step light's board cast solid in clear epoxy in a printed cup, on a knuckle that tilts toward a fountain, on a base weighed down with stainless washers. Chained to the eave lights' box on the bank, 12 V only in the water, with a ripple. With a pond planner for the light through the water and the ballast, and a build guide. | Concept; sliced, nothing printed | [`hardware/pond-light`](hardware/pond-light/README.md) |
 | **Motion flood** | A twin-head light over a door or a drive: a sealed box on the wall with the V2 board, a PIR and a 24 GHz radar in its lid, and two finned heads with 12 V MR16s behind glass on arms that tilt and turn. After dark it comes on as someone walks up, stays on while they stand there, and drops back to a glow after they've gone, on its own; Home Assistant sees the motion, the presence and the distance. With a coverage planner for the light and the sensors' reach, and a build guide. | Concept; sliced, nothing printed | [`hardware/flood-light`](hardware/flood-light/README.md) |
+| **Tree downlight** | Moonlighting: a V2 head with its five rings (61 pixels) and a printed snoot, strapped high in a tree and pointing down, so the light falls through the leaves and throws their shadows on the lawn. The ring sways gently in the evening, like light through moving leaves. A bracket with a pad, nylon straps and tree-safe ties. With a moon planner for the pool of light and the glare, and a build guide. | Concept; sliced, nothing printed | [`hardware/tree-downlight`](hardware/tree-downlight/README.md) |
+| **Power box** | The yard's 12 V hub on the house wall, beside the Mean Well supply: four runs, each on its own fuse, an INA226 for the whole yard's current, power and energy, a blown-fuse sensor for each run, and V2's board as the Thread border router. Mains stays in the sealed supply. With a box planner for the fuses and the heat, and a build guide. | Concept; sliced, nothing printed | [`hardware/power-box`](hardware/power-box/README.md) |
 | **Under-cabinet light** | Tunable white on a kitchen worktop: 12 V CCT COB strip in an aluminium channel under the wall cabinets, on printed clips that tilt it back toward the wall, so the doors' drop hides it from a standing height. A small printed box under the end cabinet holds the V2 board and two MOSFET modules, and a button in a printed pod works it without a phone. With a worktop planner for the light on the worktop and the backsplash, and a build guide. | Concept; sliced, nothing printed | [`hardware/cabinet-light`](hardware/cabinet-light/README.md) |
 | **Desk lamp** | A tunable-white task lamp: two rows of 24 V CCT COB strip, CRI 90+, on an aluminium bar behind an opal diffuser, on two aluminium tubes with printed friction joints that hold where they're put. The weighted base holds a XIAO, two MOSFETs and a knob: turn to dim, push for on and off, push and turn for the colour. With a desk planner for the pose, the light on the desk, the joints and the tipping, and a build guide. | Concept; sliced, nothing printed | [`hardware/desk-lamp`](hardware/desk-lamp/README.md) |
 | **Hall light** | A night path along a hallway: the step light's lamp in small holes low in one wall, one pixel each, chained inside the stud wall. An LD2410C radar at each end lights them one after another the way you're walking and keeps them on while you stand still; after dark they glow amber. The step light's firmware, the V2 board in the eave lights' box by a socket. With a hall planner for the light on the floor and the chain, and a build guide. | Concept; sliced, nothing printed | [`hardware/hall-light`](hardware/hall-light/README.md) |
+| **Flashlight** | A printed 18650 torch in three builds: high-CRI white under a TIR optic, a 365 nm black light behind a ZWB2 filter, and a 405 nm UV resin cure light with a cure timer. Three AMC7135s on a XIAO's PWM, a side button, USB-C at the tail, the workshop light's heat and battery caps; asleep while it's off. With a torch planner for the run time, the heat, the UV dose and the eye's distance, and a build guide. | Concept; sliced, nothing printed | [`hardware/flashlight`](hardware/flashlight/README.md) |
 | **Can-less retrofit** | Shop-bought can-less downlights run on ESPHome: a Tuya one on a BK7231 reflashed in place (Wi-Fi), a Bluetooth-only one with a XIAO ESP32-C6 swapped in for its module (Thread). Nothing printed: firmware and a guide. | Concept; not tried on a downlight | [`hardware/canless-retrofit`](hardware/canless-retrofit/README.md) |
 
 [`hardware/common`](hardware/common/printfile.py) holds the print-file writer every model uses.
@@ -38,12 +41,13 @@ built yet. Treat every number as a starting point and check it against your own 
 ## How it fits together
 
 - **Power.** Low-voltage 12 V DC from one outdoor supply, spliced with sealed tee pods. Each light's bridge rectifier
-  lets the run's wires go either way round. The mains side is the supply's job. The
+  lets the run's wires go either way round. The mains side is the supply's job. The [power box](hardware/power-box/README.md)
+  meters the supply and fuses each run, with a sensor for each fuse. The
   [system planner](hardware/system/out/system_planner.html) works out the volts at each light, the supply and a fuse
   for each run.
 - **Brain.** Each light has a Seeed XIAO ESP32-C6 running ESPHome.
 - **Network.** The lights form a Thread mesh, so a run can go far beyond Wi-Fi's reach. One border router bridges it
-  to your network: a Gloam spotlight set up as one, or an Apple TV, HomePod mini, Nest hub or Home Assistant's ZBT-2
+  to your network: the power box, a Gloam spotlight set up as one, or an Apple TV, HomePod mini, Nest hub or Home Assistant's ZBT-2
   you already have. See [`firmware/`](firmware/README.md).
 - **Light engines.** 12 V WS2811 bullet pixels, SK6812/WS2812B rings, plain 12 V warm-white rings, or a switched MR16.
   Addressable lights are power-capped in firmware so a sealed head stays inside its heat budget.
@@ -87,9 +91,12 @@ loads its models with `fetch`).
 | Paver light | [3D model](hardware/paver-light/out/paver_light_viewer.html), [path planner](hardware/paver-light/out/path_planner.html), [build guide](hardware/paver-light/out/paver_build_guide.html) |
 | Pond light | [3D model](hardware/pond-light/out/pond_light_viewer.html), [pond planner](hardware/pond-light/out/pond_planner.html), [build guide](hardware/pond-light/out/pond_build_guide.html) |
 | Motion flood | [3D model](hardware/flood-light/out/flood_light_viewer.html), [coverage planner](hardware/flood-light/out/flood_planner.html), [build guide](hardware/flood-light/out/flood_build_guide.html) |
+| Tree downlight | [3D model](hardware/tree-downlight/out/tree_downlight_viewer.html), [moon planner](hardware/tree-downlight/out/moon_planner.html), [build guide](hardware/tree-downlight/out/downlight_build_guide.html) |
+| Power box | [3D model](hardware/power-box/out/power_box_viewer.html), [box planner](hardware/power-box/out/box_planner.html), [build guide](hardware/power-box/out/power_box_build_guide.html) |
 | Under-cabinet light | [3D model](hardware/cabinet-light/out/cabinet_light_viewer.html), [worktop planner](hardware/cabinet-light/out/worktop_planner.html), [build guide](hardware/cabinet-light/out/cabinet_build_guide.html) |
 | Desk lamp | [3D model](hardware/desk-lamp/out/desk_lamp_viewer.html), [desk planner](hardware/desk-lamp/out/desk_planner.html), [build guide](hardware/desk-lamp/out/desk_build_guide.html) |
 | Hall light | [3D model](hardware/hall-light/out/hall_light_viewer.html), [hall planner](hardware/hall-light/out/hall_planner.html), [build guide](hardware/hall-light/out/hall_build_guide.html) |
+| Flashlight | [3D model](hardware/flashlight/out/flashlight_viewer.html), [torch planner](hardware/flashlight/out/torch_planner.html), [build guide](hardware/flashlight/out/flashlight_build_guide.html) |
 | Can-less retrofit | [guide](hardware/canless-retrofit/out/canless_guide.html) |
 
 ## Getting started
@@ -115,7 +122,8 @@ npm run build      # Gerbers, BOM and the board's files in out/
 The firmware needs ESPHome 2026.11 or newer: start with [`firmware/README.md`](firmware/README.md).
 
 **Printing.** The 3MFs are Bambu Studio projects set up for a Bambu Lab P2S: PLA for the fit checks, then ASA (or
-PETG) for outdoors. The grow shelf, the closet light and the parking guide are indoors and print in PETG. Other slicers open them as plain 3MFs; check the walls, infill and supports for your printer.
+PETG) for outdoors. The grow shelf, the closet light, the parking guide and the other indoor lights print in PETG, and
+so does the flashlight. Other slicers open them as plain 3MFs; check the walls, infill and supports for your printer.
 `hardware/common/printfile.py` can write plain 3MF sheets for any bed size.
 
 ## Repository layout
@@ -140,9 +148,12 @@ hardware/
   paver-light/       brick, bezel, carrier, path planner, build guide, BOM
   pond-light/        cup, fork, base, pond planner, build guide, BOM
   flood-light/       box, lid, arms, heads, cradles, bezels, coverage planner, build guide, BOM
+  tree-downlight/    snoot, tree bracket, strap pad, moon planner, build guide, BOM
+  power-box/         box, lid, box planner, build guide, BOM
   cabinet-light/     channel clips, controller box, button pod, worktop planner, build guide, BOM
   desk-lamp/         base, floor, yoke, joint lugs, knobs, head, desk planner, build guide, BOM
   hall-light/        the step light's lamp, radar pod, drilling gauge, hall planner, build guide, BOM
+  flashlight/        body, head, bezel, button (white, black light, cure light), torch planner, build guide, BOM
   canless-retrofit/  the guide to running shop-bought can-less downlights on ESPHome (firmware only)
   system/            the system planner (the whole yard's run and mesh) and the parts lists for every light
 docs/ideas.md        light types and pages worth adding

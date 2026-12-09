@@ -1324,7 +1324,8 @@ def system_check():
     keys = list(sy.LIGHTS)
     yards = [sy.YARD]
     for k, (awg, sup, border) in enumerate([("16", 0, "ha"), ("14", 2, "spotlight"), ("12", 5, "spotlight"),
-                                            ("10", 3, "ha"), ("16", 1, "spotlight")]):
+                                            ("10", 3, "ha"), ("16", 1, "spotlight"), ("14", 2, "powerbox"),
+                                            ("12", 0, "powerbox")]):
         runs = []
         for r in range(1 + k % 3):
             stops = [{"m": float(3 + (k * 7 + r * 5 + i * 11) % 40) + 0.5 * (i % 2), "light": keys[(k + r + i) % len(keys)],
@@ -1332,7 +1333,7 @@ def system_check():
             runs.append({"name": f"Run {r}", "awg": awg if r != 1 else "14", "stops": stops})
         yards.append({"supply": sup, "border": border, "runs": runs,
                       "own": {"eave": k % 2, "numbers": 1, "hardscape": k % 3, "grow": 0, "parking": 1},
-                      "sleepy": {"stake": k * 3, "closet": k % 2, "workshop": 0}})
+                      "sleepy": {"stake": k * 3, "closet": k % 2, "workshop": 0, "torch": k % 3}})
     progs = [f"{prelude}\nconst __result = yardPlan({json.dumps(y)});" for y in yards]
     for i, (y, g) in enumerate(zip(yards, run_js(progs))):
         if g is not None:
@@ -1346,6 +1347,12 @@ def system_check():
     for k, cap in caps.items():
         if not math.isclose(sy.LIGHTS[k]["each_w"], float(cap) + sy.BOARD_W):
             problem(f"system: {k} draws {sy.LIGHTS[k]['each_w']} W, but its firmware caps it at {cap} W and the board")
+    moon = float(substitutions(os.path.join(fw, "packages", "moonlight.yaml"))["max_watts"])
+    if not math.isclose(sy.LIGHTS["moon"]["each_w"], moon + sy.BOARD_W):
+        problem(f"system: the tree downlight draws {sy.LIGHTS['moon']['each_w']} W, but moonlight.yaml caps it at {moon:g} W")
+    pb = load_model("power-box", "power_box")
+    if not math.isclose(sy.BOX_W, pb.BOARD_BR_W):
+        problem(f"system: the power box draws {sy.BOX_W} W, its model {pb.BOARD_BR_W} W")
     fl = load_model("flood-light", "flood_light")
     if not math.isclose(sy.LIGHTS["flood"]["each_w"], fl.cover_plan()["w_full"]):
         problem(f"system: the motion flood draws {sy.LIGHTS['flood']['each_w']} W, its model {fl.cover_plan()['w_full']} W")
@@ -1355,9 +1362,151 @@ def system_check():
             problem(f"system: {k} draws {sy.OWN[k]['w']} W, but {f} caps it at {cap:g} W and the board")
 
 
+# ================================================================= the tree downlight
+MOON_CPP = r"""
+#include <cstdio>
+#include "moonlight.h"
+int main() {
+  float t, period, depth;
+  while (scanf("%f %f %f", &t, &period, &depth) == 3) {
+    for (int i = 0; i < moon::LEDS; i++) printf("%.7f ", moon::breeze(t, i, period, depth));
+    printf("\n");
+  }
+}
+"""
+
+
+def fw_defaults(what, path_list, want, rel=1e-3):
+    subs = {}
+    for path in path_list:
+        subs.update(substitutions(path))
+    for name, py in want.items():
+        if name not in subs:
+            problem(f"{what}: no {name} substitution")
+        elif not math.isclose(float(str(subs[name]).rstrip("%")), py, rel_tol=rel):
+            problem(f"{what}: {name} is {subs[name]}, the model's is {py:g}")
+
+
+def downlight_check():
+    print("tree downlight")
+    td = load_model("tree-downlight", "tree_downlight")
+
+    # the planner's moonPlan()
+    src = page("tree-downlight", "moon_planner.html")
+    data = js_json(src, "PLAN")
+    prelude = "\n".join([f"const PLAN = {json.dumps(data)};", "const DEG = Math.PI / 180;"] +
+                        [js_function(src, f) for f in ("headPt", "headDir", "lightOrigin", "overlap", "seen", "luxAt",
+                                                       "eyeHidden", "moonPlan")])
+    cases = [(h, t, b, lmw, sn, d) for h, t, b, lmw, sn, d in
+             [(4500.0, -75.0, 0.6, 25.0, 45.0, 300.0), (3000.0, -90.0, 1.0, 30.0, 20.0, 200.0),
+              (6000.0, -60.0, 0.3, 20.0, 70.0, 500.0), (5200.0, -45.0, 0.8, 25.0, 0.0, 350.0),
+              (3800.0, -105.0, 0.5, 18.0, 60.0, 250.0)]]
+    extra = (td.ARM_L, td.MU_BARK, td.HAND_N, td.GROWTH)
+    progs = [f"{prelude}\nconst __result = moonPlan({h}, {t}, {b}, {lmw}, {sn}, {d}, {extra[0]}, {extra[1]}, {extra[2]}, "
+             f"{extra[3]});" for h, t, b, lmw, sn, d in cases]
+    for (h, t, b, lmw, sn, d), g in zip(cases, run_js(progs)):
+        if g is None:
+            continue
+        py = td.moon_plan(h, t, b, lmw, sn, d, *extra)
+        compare(f"planner moonPlan(), {h:g} mm up at {t:g}°, {b:.0%}, a {sn:g} mm snoot", py,
+                {k: g.get(k) for k in py}, rel=1e-6)
+
+    # the viewer's breeze()
+    times = [0.0, 0.37, 1.9, 3.5, 6.99, 11.2, 47.3]
+    viewer = page("tree-downlight", "tree_downlight_viewer.html")
+    model = js_json(viewer, "MODEL")
+    vprelude = f"const MODEL = {{breeze: {json.dumps(model['breeze'])}}};\n{js_function(viewer, 'breeze')}"
+    sets = [(td.BREEZE_S, td.BREEZE_DEPTH), (4.0, 0.6)]
+    progs = [f"{vprelude}\nconst __result = breeze({t}, {p}, {dp});" for p, dp in sets for t in times]
+    for (p_, dp, t), g in zip([(p, dp, t) for p, dp in sets for t in times], run_js(progs)):
+        if g is not None and not close(td.breeze(t, p_, dp), g, rel=1e-9, abs_=1e-9):
+            problem(f"viewer breeze(): at {t} s ({p_} s, {dp}) it differs from the Python")
+
+    # the firmware's defaults and its breeze()
+    fw = os.path.join(ROOT, "firmware")
+    fw_defaults("firmware moonlight.yaml", [os.path.join(fw, "packages", "moonlight.yaml"),
+                                            os.path.join(fw, "tree-downlight.yaml")],
+                {"max_watts": td.LED_W_CAP, "breeze_s": td.BREEZE_S, "breeze_depth": td.BREEZE_DEPTH,
+                 "evening": td.BRIGHT * 100, "ring_leds": len(td.breeze(0.0))})
+    cxx = shutil.which("clang++") or shutil.which("g++")
+    if not cxx:
+        problem("no C++ compiler on the PATH: moonlight.h wasn't checked")
+        return
+    rows = [(t, p, dp) for p, dp in sets for t in times]
+    with tempfile.TemporaryDirectory() as tmp:
+        cpp, exe = os.path.join(tmp, "moon.cpp"), os.path.join(tmp, "moon")
+        with open(cpp, "w") as fh:
+            fh.write(MOON_CPP)
+        r = subprocess.run([cxx, "-std=c++17", "-O1", "-I", os.path.join(fw, "packages"), "-o", exe, cpp],
+                           capture_output=True, text=True)
+        if r.returncode:
+            problem("firmware: moonlight.h didn't compile in the check's stand-in:\n" + r.stderr[:2000])
+            return
+        out = subprocess.run([exe], input="\n".join(f"{t} {p} {dp}" for t, p, dp in rows) + "\n",
+                             capture_output=True, text=True, check=True).stdout.splitlines()
+    if len(out) != len(rows):
+        problem("firmware breeze(): the stand-in didn't answer every case")
+    for (t, p, dp), line in zip(rows, out):
+        got = [float(x) for x in line.split()]
+        want = td.breeze(t, p, dp)
+        if len(got) != len(want) or any(abs(a - b) > 2e-5 for a, b in zip(got, want)):
+            problem(f"firmware breeze(): at {t} s ({p} s, {dp}) it differs from the Python")
+
+
+# ================================================================= the power box
+def powerbox_check():
+    print("power box")
+    pb = load_model("power-box", "power_box")
+    src = page("power-box", "box_planner.html")
+    data = js_json(src, "PLAN")
+    prelude = "\n".join([f"const PLAN = {json.dumps(data)};", js_function(src, "fuseFor"), js_function(src, "boxPlan")])
+    cases = [(w, a, runs, awg, amb) for (w, a) in ((60.0, 5.0), (102.0, 8.5), (120.0, 10.0))
+             for runs in ([30.0, 18.0, 24.0, 0.0], [5.0, 0.0, 0.0, 0.0], [45.0, 45.0, 30.0, 20.0], [12.5, 2.4, 60.0, 9.9])
+             for awg in (12, 14, 16, 18) for amb in (15.0, 30.0, 45.0)]
+    progs = [f"{prelude}\nconst __result = boxPlan({w}, {a}, {json.dumps(r)}, {awg}, {amb});" for w, a, r, awg, amb in cases]
+    for (w, a, r, awg, amb), g in zip(cases, run_js(progs)):
+        if g is None:
+            continue
+        py = pb.box_plan(w, a, r, awg, amb)
+        compare(f"planner boxPlan(), {w:g} W, runs {r}, {awg} AWG, {amb:g} °C", py, {k: g.get(k) for k in py}, rel=1e-6)
+    fw = os.path.join(ROOT, "firmware")
+    p0 = pb.box_plan()
+    fw_defaults("firmware powerbox.yaml", [os.path.join(fw, "packages", "powerbox.yaml"), os.path.join(fw, "power-box.yaml")],
+                {"shunt_ohms": pb.R_SHUNT, "max_amps": p0["max_a"], "divider": (pb.R_TOP + pb.R_BOT) / pb.R_BOT,
+                 "blown_frac": pb.BLOWN_FRAC})
+
+
+# ================================================================= the flashlight
+def torch_check():
+    print("flashlight")
+    fl = load_model("flashlight", "flashlight")
+    src = page("flashlight", "torch_planner.html")
+    data = js_json(src, "PLAN")
+    prelude = "\n".join([f"const PLAN = {json.dumps(data)};"] +
+                        [js_function(src, f) for f in ("ocvSoc", "steadyCap", "torchPlan")])
+    cases = [(e, n, mah, amb, d, mm, dose) for e in fl.EMITTERS for n in (1, 2, 3, 4) for mah in (2000.0, 3000.0, 3500.0)
+             for amb in (-5.0, 22.0, 38.0) for d in (0.3, 1.0, 5.0) for mm, dose in ((50.0, 1000.0), (20.0, 300.0))]
+    progs = [f"{prelude}\nconst __result = torchPlan({json.dumps(e)}, {n}, {mah}, {amb}, {d}, {mm}, {dose});"
+             for e, n, mah, amb, d, mm, dose in cases]
+    for (e, n, mah, amb, d, mm, dose), g in zip(cases, run_js(progs)):
+        if g is None:
+            continue
+        py = fl.torch_plan(e, n, mah, amb, d, mm, dose)
+        compare(f"planner torchPlan(), {e} on {n} chips, {mah:g} mAh, {amb:g} °C, {d:g} m", py,
+                {k: g.get(k) for k in py}, rel=1e-6)
+    fw = os.path.join(ROOT, "firmware")
+    want = {"hot_c": fl.HOT_C, "cut_c": fl.CUT_C, "hot_floor": fl.HOT_FLOOR, "low_v": fl.LOW_V, "low_cap": fl.LOW_CAP,
+            "empty_v": fl.EMPTY_V, "cells": 1}
+    for dev, em in (("flashlight.yaml", "white"), ("blacklight.yaml", "uv365"), ("cure-light.yaml", "uv405")):
+        cure = math.ceil(fl.torch_plan(em)["cure_s"]) if em == "uv405" else 0
+        fw_defaults(f"firmware {dev}", [os.path.join(fw, "packages", "torch.yaml"), os.path.join(fw, dev)],
+                    {**want, "cure_s": cure})
+
+
 def main():
     for check in (parking, grow, closet, solar, workshop, hardscape, steps_check, well_check, paver_check, pond_check,
-                  flood_check, cabinet_check, desk_check, hall_check, system_check):
+                  flood_check, cabinet_check, desk_check, hall_check, downlight_check, powerbox_check, torch_check,
+                  system_check):
         try:
             check()
         except Exception as e:                            # a page or a model changed shape: say so, carry on

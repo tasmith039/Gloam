@@ -20,7 +20,8 @@ ROOT = os.path.dirname(HERE)
 # The lights whose file doesn't name its project in its first comment.
 PROJECT = {"spotlight.yaml": "spotlight-v1", "spotlight-border-router.yaml": "spotlight-v1",
            "spotlight-v2-bullets.yaml": "spotlight-v2"}
-SLEEPY = {"closet-light.yaml", "solar-stake.yaml", "workshop-light.yaml"}   # end devices on a battery
+SLEEPY = {"closet-light.yaml", "solar-stake.yaml", "workshop-light.yaml",    # end devices on a battery
+          "flashlight.yaml", "blacklight.yaml", "cure-light.yaml"}
 
 
 def header(lines):

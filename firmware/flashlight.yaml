@@ -1,0 +1,21 @@
+# Flashlight (hardware/flashlight): the white build, SST-20 4000 K white, three AMC7135s (1.05 A). One 18650, one button, asleep while it's off.
+# Thread only, as an end device. The button works with no network; Home Assistant needs a Thread border router in
+# reach: the power box, a spotlight set up as one, or one you have.
+#
+# The first time, flash it over USB (esphome run flashlight.yaml) with the body twisted off: the XIAO's USB-C faces the
+# joint. After a power-up it stays awake for 5 minutes, so Home Assistant can find it. After that, turn on Stay
+# reachable in Home Assistant before an update over the air. The torch planner gives the substitutions.
+
+substitutions:
+  name: flashlight
+  friendly_name: Flashlight
+  api_key: !secret flashlight_api_key
+  hot_c: "50"
+  cut_c: "60"
+  cure_s: "0"
+  cure_hidden: "true"
+
+packages:
+  base: !include packages/base.yaml
+  network: !include packages/thread.yaml
+  torch: !include packages/torch.yaml
