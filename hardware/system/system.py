@@ -92,6 +92,14 @@ OWN = {
              "why": "indoors, on its own supply"},
     "parking": {"name": "Garage parking guide", "project": "parking-guide", "w": 0.0, "indoors": True,
                 "why": "in the garage, on a 12 V plug-in supply"},
+    "cabinet": {"name": "Under-cabinet light", "project": "cabinet-light", "w": 0.0, "indoors": True,
+                "why": "in the kitchen, on a 12 V plug-in supply"},
+    "desk": {"name": "Desk lamp", "project": "desk-lamp", "w": 0.0, "indoors": True,
+             "why": "on a desk, on a 24 V plug-in supply"},
+    "hall": {"name": "Hall light", "project": "hall-light", "w": 0.0, "indoors": True,
+             "why": "in a hall, on a 12 V plug-in supply"},
+    "canless": {"name": "Can-less downlight, swapped", "project": "canless-retrofit", "w": 0.0, "indoors": True,
+                "why": "a XIAO in its driver, on the mains; the reflashed Tuya ones are on Wi-Fi, not the mesh"},
 }
 
 # Lights on batteries: sleepy end devices, which need a router (or the border router) in reach.

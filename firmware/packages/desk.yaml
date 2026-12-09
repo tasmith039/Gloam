@@ -1,0 +1,123 @@
+# The desk lamp (hardware/desk-lamp): a 24 V CCT strip in two rows, a warm and a cool white each dimmed by PWM through
+# a logic-level MOSFET, and a rotary knob with a push switch on the base.
+#
+# One tunable-white light with constant brightness: the two whites always add up to the same, so the colour doesn't
+# change the brightness or the watts. The colour mixes linearly in mireds, as desk_lamp.py's mix() does.
+#
+# The knob: turn it to dim (4 % a click), push it for on and off, push and turn to change the colour (150 K a click,
+# near enough; it steps in mireds). A push that turned isn't a press, so it doesn't turn the lamp off. It all works
+# without Home Assistant.
+#
+# Pins: D8 the warm white's MOSFET, D9 the cool's, D0 and D1 the encoder, D2 its push switch, all on the XIAO on the
+# base's stripboard. The device file sets name, friendly_name and api_key, and can set any of the substitutions
+# below; the desk planner gives them.
+
+substitutions:
+  warm_k: "2700"                    # the strip's two whites, from its datasheet
+  cool_k: "6500"
+  cct: "4000"                       # the colour and brightness it first comes on at
+  bright: "70"
+  strip_max: "100%"                 # the head's heat cap, from the planner
+  warm_pin: D8
+  cool_pin: D9
+  enc_a_pin: D0
+  enc_b_pin: D1
+  enc_push_pin: D2
+  pwm_hz: "20000Hz"                 # above hearing: the strip's capacitors can sing at a few kHz
+
+globals:
+  - id: desk_turned                 # the knob turned while pushed: the release isn't a press
+    type: bool
+    initial_value: "false"
+
+output:
+  - platform: ledc
+    id: desk_warm
+    pin: ${warm_pin}
+    frequency: ${pwm_hz}
+    max_power: ${strip_max}
+  - platform: ledc
+    id: desk_cool
+    pin: ${cool_pin}
+    frequency: ${pwm_hz}
+    max_power: ${strip_max}
+
+light:
+  - platform: cwww
+    id: desk_light
+    name: Light
+    warm_white: desk_warm
+    cold_white: desk_cool
+    warm_white_color_temperature: ${warm_k} K
+    cold_white_color_temperature: ${cool_k} K
+    constant_brightness: true
+    gamma_correct: 2.2
+    default_transition_length: 300ms
+    restore_mode: RESTORE_DEFAULT_OFF
+    initial_state:
+      brightness: ${bright}%
+      color_temperature: ${cct} K
+
+binary_sensor:
+  - platform: gpio
+    id: desk_push
+    pin:
+      number: ${enc_push_pin}
+      mode: INPUT_PULLUP
+      inverted: true
+    filters:
+      - delayed_on_off: 20ms
+    on_press:
+      - lambda: id(desk_turned) = false;
+    on_release:
+      - if:
+          condition:
+            lambda: return !id(desk_turned);
+          then:
+            - light.toggle: desk_light
+
+sensor:
+  - platform: rotary_encoder
+    id: desk_knob
+    internal: true
+    pin_a:
+      number: ${enc_a_pin}
+      mode: INPUT_PULLUP
+    pin_b:
+      number: ${enc_b_pin}
+      mode: INPUT_PULLUP
+    resolution: 1
+    on_clockwise:
+      - lambda: |-
+          id(desk_turned) = id(desk_push).state;
+          auto &now = id(desk_light).current_values;
+          auto call = id(desk_light).turn_on();
+          if (id(desk_push).state) {
+            // pushed: cooler, in mireds
+            const float lo = 1e6f / ${cool_k}, hi = 1e6f / ${warm_k};
+            float m = now.get_color_temperature() - (hi - lo) / 25.0f;
+            call.set_color_temperature(std::max(lo, std::min(hi, m)));
+          } else {
+            float b = now.is_on() ? now.get_brightness() : 0.0f;
+            call.set_brightness(std::min(1.0f, b + 0.04f));
+          }
+          call.set_transition_length(100);
+          call.perform();
+    on_anticlockwise:
+      - lambda: |-
+          id(desk_turned) = id(desk_push).state;
+          auto &now = id(desk_light).current_values;
+          if (id(desk_push).state) {
+            const float lo = 1e6f / ${cool_k}, hi = 1e6f / ${warm_k};
+            float m = now.get_color_temperature() + (hi - lo) / 25.0f;
+            auto call = id(desk_light).turn_on();
+            call.set_color_temperature(std::max(lo, std::min(hi, m)));
+            call.set_transition_length(100);
+            call.perform();
+            return;
+          }
+          if (!now.is_on()) return;
+          auto call = id(desk_light).turn_on();
+          call.set_brightness(std::max(0.02f, now.get_brightness() - 0.04f));
+          call.set_transition_length(100);
+          call.perform();

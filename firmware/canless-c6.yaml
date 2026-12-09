@@ -1,0 +1,37 @@
+# Can-less retrofit, swapped (hardware/canless-retrofit): a can-less downlight whose module is Bluetooth only, or
+# something ESPHome can't run, with the module taken out and a Seeed XIAO ESP32-C6 wired to its pads in its place. Its
+# D8 and D9 drive the driver's two PWM inputs where the module's pins did. Thread only, as every Gloam light: it's mains
+# powered, so it joins as a full Thread device and can relay for the lights beyond it.
+#
+# Power: the XIAO runs from the rail that ran the old module, 3.3 V into its 3V3 pin or 5 V into its 5V pin. Measure
+# the rail first, and check it can give about 100 mA: a Bluetooth module draws far less than an ESP32-C6 on Thread.
+# The guide says what to do if it can't.
+#
+# Not yet fitted to a downlight. It passes `esphome config`; it hasn't been compiled.
+
+substitutions:
+  name: canless-c6
+  friendly_name: Downlight
+  api_key: !secret canless_c6_api_key
+  warm_pin: D8                      # to the pad the old module's warm-white pin was on
+  cool_pin: D9
+  pwm_hz: "1000"                    # match the old module's, if you can measure it
+  warm_k: "2700"
+  cool_k: "6500"
+  cct: "3000"
+  bright: "100"
+
+output:
+  - platform: ledc
+    id: canless_warm
+    pin: ${warm_pin}
+    frequency: ${pwm_hz} Hz
+  - platform: ledc
+    id: canless_cool
+    pin: ${cool_pin}
+    frequency: ${pwm_hz} Hz
+
+packages:
+  base: !include packages/base.yaml
+  network: !include packages/thread.yaml
+  light: !include packages/canless.yaml

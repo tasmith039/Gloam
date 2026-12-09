@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Under-Cabinet Light · Worktop Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root {
+  --bg: #f1eee8; --panel: #faf8f4; --fg: #1f1c18; --muted: #645d54; --line: #dcd6cc; --chip: #e8e3da;
+  --accent: #5f7330; --accent-ink: #fff; --ok: #2f7d4f; --warn: #b7791f; --bad: #b3261e; --feed: #2f6fb3;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #b5cc7a; --accent-ink: #141a08; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #b5cc7a; --accent-ink: #141a08; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font-body); }
+.wrap { display: grid; grid-template-columns: 360px minmax(0, 1fr); min-height: 100vh; }
+aside { background: var(--panel); border-right: 1px solid var(--line); padding: 24px 22px 40px; display: grid; gap: 18px; align-content: start; }
+main { padding: 26px 28px 60px; display: grid; gap: 22px; align-content: start; min-width: 0; }
+.eyebrow { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font: 600 28px/1.1 var(--font-display); letter-spacing: -0.01em; }
+h2 { margin: 0 0 10px; font: 600 16px/1.2 var(--font-display); }
+h3 { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { margin: 8px 0 0; color: var(--muted); }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
+legend { padding: 0; margin-bottom: 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+label.f { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 10px; align-items: center; font-size: 13px; }
+label.f small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+input, select { font: 400 13px var(--font-mono); padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 100%; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.runs { display: grid; gap: 6px; }
+.run { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; align-items: center; }
+.run select { grid-column: 1 / 4; }
+.runs .hd { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; font-size: 11px; color: var(--muted); }
+.run + .run { border-top: 1px dashed var(--line); padding-top: 6px; }
+button { font: 500 13px/1 var(--font-body); padding: 8px 11px; border-radius: 7px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); cursor: pointer; }
+button.x { padding: 6px 0; width: 28px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.card .k { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.card .v { font: 600 24px/1.15 var(--font-display); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.card .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+section.ctl { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 14px; min-width: 0; }
+.ctl-h { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.ctl-h h2 { margin: 0; }
+.pill { font: 500 12px/1 var(--font-mono); padding: 5px 8px; border-radius: 999px; background: var(--chip); color: var(--fg); }
+.pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+svg.strip { width: 100%; height: auto; display: block; }
+svg .axis { stroke: var(--line); }
+svg .chain { stroke: var(--fg); stroke-width: 2; }
+svg .run-b { stroke: var(--muted); stroke-dasharray: 3 3; }
+svg .lbl { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg .lbl.f { fill: var(--feed); }
+svg .volt { fill: none; stroke: var(--accent); stroke-width: 2; }
+svg .lim { stroke: var(--bad); stroke-dasharray: 5 4; }
+svg .feed { fill: var(--feed); }
+svg .feedline { stroke: var(--feed); stroke-width: 1.5; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { font: 500 11px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+td.n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.warns { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.warns li.bad::marker { color: var(--bad); } .warns li.warn::marker { color: var(--warn); } .warns li.ok::marker { color: var(--ok); }
+pre { margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--chip); font: 400 12.5px/1.5 var(--font-mono); overflow-x: auto; }
+.copy { float: right; margin: -4px 0 6px 8px; }
+.note { font-size: 12.5px; color: var(--muted); margin: 0; }
+.links a { color: var(--accent); }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); } main { padding: 20px 16px 50px; } }
+<style>
+svg.sec { width: 100%; height: auto; display: block; }
+svg.sec .wood { fill: var(--chip); stroke: var(--muted); stroke-width: 1; }
+svg.sec .top { fill: var(--muted); opacity: 0.55; }
+svg.sec .beam { fill: var(--warn); opacity: 0.16; }
+svg.sec .ch { fill: var(--fg); }
+svg.sec .eye { stroke-width: 1.4; stroke-dasharray: 5 4; fill: none; }
+svg.sec .eye.ok { stroke: var(--ok); } svg.sec .eye.bad { stroke: var(--bad); }
+svg.sec .lbl { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg.lux { width: 100%; height: auto; display: block; }
+svg.lux .grid { stroke: var(--line); }
+svg.lux .ax { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg.lux .ln { fill: none; stroke: var(--accent); stroke-width: 2.2; }
+svg.lux .ln2 { fill: none; stroke: var(--feed); stroke-width: 2.2; }
+svg.lux .task { stroke: var(--bad); stroke-dasharray: 5 4; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.yaml-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 22px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside>
+    <header>
+      <p class="eyebrow">Gloam · under-cabinet light</p>
+      <h1>Worktop planner</h1>
+      <p class="lede">Put in your cabinets, the gap over the worktop, the strip and the tilt. It works out the light across the worktop and up the wall, whether you'll see the strip standing or on a stool, the watts and the supply, and the ESPHome settings. It updates as you type.</p>
+      <p class="note links"><a href="cabinet_light_viewer.html" target="_blank" rel="noopener">3D model</a> · <a href="cabinet_build_guide.html" target="_blank" rel="noopener">Build guide</a></p>
+    </header>
+
+    <fieldset>
+      <legend>The kitchen</legend>
+      <label class="f"><span>The cabinets' run, m<small>the strip is 72 mm shorter</small></span><input id="run" type="number" step="0.1" min="0.3" max="6"></label>
+      <label class="f"><span>Worktop to cabinets, mm<small>450 to 600 is usual</small></span><input id="gap" type="number" step="10" min="300" max="900"></label>
+      <label class="f"><span>Worktop depth, mm</span><input id="top_d" type="number" step="10" min="400" max="900"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The channel</legend>
+      <label class="f"><span>Tilt back, °<small>0 is straight down; the clip goes to 45</small></span><input id="tilt" type="number" step="5" min="0" max="45"></label>
+      <label class="f"><span>Behind the doors, mm<small>its centre, back from the cabinets' front</small></span><input id="behind" type="number" step="2" min="20" max="200"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The strip</legend>
+      <label class="f">Strip<select id="strip"></select></label>
+      <label class="f"><span>Watts a metre<small>each white at full; the strip draws this</small></span><input id="wpm" type="number" step="0.5" min="1"></label>
+      <label class="f"><span>Lumens a watt<small>from its datasheet</small></span><input id="lmw" type="number" step="5" min="20"></label>
+      <label class="f"><span>Brightness, %<small>where it starts</small></span><input id="bright" type="number" step="5" min="5" max="100"></label>
+      <label class="f"><span>Colour, K<small>2700 to 6500</small></span><input id="cct" type="number" step="100" min="2700" max="6500"></label>
+    </fieldset>
+    <div style="display:flex;gap:8px"><button id="reset" type="button">Reset</button></div>
+  </aside>
+
+  <main>
+    <div class="cards" id="cards"></div>
+
+    <div class="two">
+      <section class="ctl">
+        <div class="ctl-h"><h2>From the end</h2><span class="pill" id="eyePill"></span></div>
+        <svg class="sec" id="section" viewBox="0 0 520 440" role="img" aria-label="A section through the cabinet, the channel and the worktop"></svg>
+        <div class="legend"><span><i style="background:var(--warn);opacity:.5"></i>the strip's light</span><span><i style="background:var(--ok)"></i>an eye that can't see it</span><span><i style="background:var(--bad)"></i>one that can</span></div>
+        <p class="note">Standing 300 mm back from the worktop, eyes at 1.6 m; on a stool, at 1.15 m. The doors' lip hides the strip if the line to it passes above the lip; if it doesn't, you see the lit diffuser only when it faces you.</p>
+      </section>
+
+      <section class="ctl">
+        <div class="ctl-h"><h2>Across the worktop</h2><span class="pill" id="luxPill"></span></div>
+        <svg class="lux" id="luxChart" viewBox="0 0 520 300" role="img" aria-label="The light across the worktop and up the wall"></svg>
+        <div class="legend"><span><i style="background:var(--accent)"></i>the worktop, front to back, mid-run, lux</span><span><i style="background:var(--feed)"></i>the wall, up from the worktop</span></div>
+        <p class="note">At full brightness. 300 lux is the least for a worktop (the dashed line); 500 is good for chopping.</p>
+      </section>
+    </div>
+
+    <section class="ctl">
+      <h2>Checks</h2>
+      <ul class="warns" id="warns"></ul>
+    </section>
+
+    <section class="ctl">
+      <div class="yaml-h"><h2>ESPHome</h2><button id="copy" class="copy" type="button">Copy</button></div>
+      <p class="note">Put these in the <code>substitutions:</code> of <code>firmware/cabinet-light.yaml</code>.</p>
+      <pre id="yaml"></pre>
+    </section>
+
+    <section class="ctl">
+      <h2>How it works it out</h2>
+      <ul class="warns">
+        <li>The strip is a line of small pieces, each a Lambertian emitter: its light falls off as the cosine of the angle from the channel's axis, and the channel's walls cut it off past 60°. Its peak is its lumens a metre ÷ π.</li>
+        <li>The lux at a point is each piece's light ÷ the distance squared, × the cosine of how slantwise it lands, added up along the run.</li>
+        <li>With constant brightness the two whites add up to one: the strip draws one white's watts at full, whatever the colour. The colour mixes in mireds, as ESPHome does.</li>
+        <li>The supply is the smallest Mean Well GST plug-in that carries the strip and the board (1.5 W) at 80 % of its rating.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script>
+const PLAN = {"strip_v":12.0,"wpm":8.0,"lmw":95.0,"cut":60.0,"warm_k":2700.0,"cool_k":6500.0,"board_w":1.5,"supplies":[{"name":"GST25A12","w":25.0},{"name":"GST40A12","w":40.0},{"name":"GST60A12","w":60.0},{"name":"GST90A12","w":90.0}],"supply_load":0.8,"module_a":5.0,"task_lux":300.0,"n_seg":240,"rail":0.12,"pins":{"warm":"D3","cool":"D8","button":"D9"},"end_gap":30.0,"ch_past":6.0,"ch_h":7.0,"cab_d":320.0,"door_t":18.0,"door_drop":20.0,"eye_stand":1600.0,"eye_sit":1150.0,"eye_back":300.0,"top_z":900.0,"strips":[{"key":"cct8","label":"12 V CCT COB, 8 W/m a white","wpm":8.0,"lmw":95.0},{"key":"cct5","label":"12 V CCT COB, 5 W/m a white","wpm":5.0,"lmw":95.0},{"key":"cct12","label":"12 V CCT COB, 12 W/m a white","wpm":12.0,"lmw":95.0},{"key":"smd","label":"12 V CCT 2835, 120 a metre, 9.6 W/m","wpm":9.6,"lmw":100.0},{"key":"custom","label":"Yours","wpm":8.0,"lmw":95.0}],"max_tilt":45.0,"defaults":{"run":1.2,"gap":0.5,"tilt":20.0,"strip":"cct8","wpm":8.0,"lmw":95.0,"bright":0.8,"cct":3500.0,"top_d":0.6,"ch_y":-0.268,"drop":0.014},"check":{"e_mid":618.18,"supply":"GST25A12"}};
+const KEY = 'cabinet-worktop-planner-v1';
+const DEF = structuredClone(PLAN.defaults);
+const $ = (id) => document.getElementById(id);
+let S;
+try { S = Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = structuredClone(DEF); }
+
+for (const s of PLAN.strips) { const o = document.createElement('option'); o.value = s.key; o.textContent = s.label; $('strip').append(o); }
+// the inputs, in their own units; S holds metres
+const FIELDS = {
+  run: [(v) => v, (v) => v], gap: [(v) => v * 1000, (v) => v / 1000], top_d: [(v) => v * 1000, (v) => v / 1000],
+  tilt: [(v) => v, (v) => v], behind: null, wpm: [(v) => v, (v) => v], lmw: [(v) => v, (v) => v],
+  bright: [(v) => v * 100, (v) => v / 100], cct: [(v) => v, (v) => v],
+};
+function fill() {
+  for (const [k, f] of Object.entries(FIELDS)) {
+    if (k === 'behind') { $('behind').value = Math.round((S.ch_y * 1000 + PLAN.cab_d) * 10) / 10; continue; }
+    $(k).value = Math.round(f[0](S[k]) * 1000) / 1000;
+  }
+  $('strip').value = S.strip;
+}
+for (const k of Object.keys(FIELDS)) {
+  $(k).addEventListener('input', () => {
+    const v = parseFloat($(k).value);
+    if (!Number.isFinite(v)) return;
+    if (k === 'behind') S.ch_y = (v - PLAN.cab_d) / 1000; else S[k] = FIELDS[k][1](v);
+    if (k === 'wpm' || k === 'lmw') { S.strip = 'custom'; $('strip').value = 'custom'; }
+    update();
+  });
+}
+$('strip').addEventListener('change', () => {
+  const s = PLAN.strips.find((x) => x.key === $('strip').value);
+  S.strip = s.key; S.wpm = s.wpm; S.lmw = s.lmw; fill(); update();
+});
+$('reset').addEventListener('click', () => { S = structuredClone(DEF); fill(); update(); });
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('yaml').textContent); $('copy').textContent = 'Copied'; }
+  catch { $('copy').textContent = 'Select and copy'; }
+  setTimeout(() => { $('copy').textContent = 'Copy'; }, 1400);
+});
+
+// ---------- the sums: as cabinet_plan() and its helpers in cabinet_light.py ----------
+function mix(cct) {
+  const m = 1e6 / cct, mw = 1e6 / PLAN.warm_k, mc = 1e6 / PLAN.cool_k;
+  const w = Math.max(0, Math.min(1, (m - mc) / (mw - mc)));
+  return [w, 1 - w];
+}
+function luxAt(py, pz, wall, x, length, xa, sy, sz, tilt, lmM, cut) {
+  const t = tilt * (Math.PI / 180);
+  const ny = Math.sin(t), nz = -Math.cos(t);
+  const i0 = lmM / Math.PI;
+  const cc = Math.cos(cut * (Math.PI / 180));
+  const n = PLAN.n_seg;
+  const dl = length / n;
+  let e = 0;
+  for (let k = 0; k < n; k++) {
+    const sx = xa + (k + 0.5) * dl;
+    const vx = x - sx, vy = py - sy, vz = pz - sz;
+    const r2 = vx * vx + vy * vy + vz * vz;
+    const r = Math.sqrt(r2);
+    const c = (ny * vy + nz * vz) / r;
+    if (c < cc) continue;
+    const inc = wall ? vy / r : -vz / r;
+    if (inc <= 0) continue;
+    e += i0 * c * inc * dl / r2;
+  }
+  return e;
+}
+function sightline(eyeZ, ly, lz, tilt, topD, cabZ) {
+  const ey = -topD - PLAN.eye_back / 1000;
+  const fy = -PLAN.cab_d / 1000 - PLAN.door_t / 1000, fz = cabZ - PLAN.door_drop / 1000;
+  const zAt = eyeZ + (lz - eyeZ) * (fy - ey) / (ly - ey);
+  const hidden = zAt >= fz;
+  const t = tilt * (Math.PI / 180);
+  const faces = Math.sin(t) * (ey - ly) - Math.cos(t) * (eyeZ - lz) > 0;
+  return { hidden, faces, glare: faces && !hidden };
+}
+function cabinetPlan(S) {
+  const length = S.run - 2 * (PLAN.end_gap + PLAN.ch_past) / 1000;
+  const xa = (PLAN.end_gap + PLAN.ch_past) / 1000;
+  const w = S.wpm * length;
+  const lmM = S.wpm * S.lmw;
+  const t = S.tilt * (Math.PI / 180);
+  const sy = S.ch_y + Math.sin(t) * PLAN.ch_h / 2000, sz = S.gap - S.drop - Math.cos(t) * PLAN.ch_h / 2000;
+  const mid = S.run / 2;
+  const top = (y, x = mid) => luxAt(y, 0, false, x, length, xa, sy, sz, S.tilt, lmM, PLAN.cut);
+  const eFront = top(-S.top_d + 0.1), eMid = top(-S.top_d / 2), eBack = top(-0.1);
+  const eEnd = top(-S.top_d / 2, 0.05);
+  const eWall = luxAt(0, 0.15, true, mid, length, xa, sy, sz, S.tilt, lmM, PLAN.cut);
+  const lo = Math.min(eFront, eMid, eBack), hi = Math.max(eFront, eMid, eBack);
+  const amps = w / PLAN.strip_v;
+  const total = w + PLAN.board_w;
+  const pick = PLAN.supplies.find((s) => total <= s.w * PLAN.supply_load);
+  const last = PLAN.supplies[PLAN.supplies.length - 1];
+  const stand = sightline((PLAN.eye_stand - PLAN.top_z) / 1000, sy, sz, S.tilt, S.top_d, S.gap);
+  const sit = sightline((PLAN.eye_sit - PLAN.top_z) / 1000, sy, sz, S.tilt, S.top_d, S.gap);
+  const [warm, cool] = mix(S.cct);
+  return { length, w, amps, lumens: w * S.lmw, e_front: eFront, e_mid: eMid, e_back: eBack, e_end: eEnd, e_wall: eWall,
+           even: hi > 0 ? lo / hi : 0, e_set: eMid * S.bright, task_ok: lo * S.bright >= PLAN.task_lux || lo >= PLAN.task_lux,
+           total_w: total, supply: pick ? pick.name : `${last.name} (too small)`, supply_w: pick ? pick.w : last.w,
+           load: total / (pick ? pick.w : last.w), fits: !!pick, module_ok: amps <= PLAN.module_a,
+           stand_glare: stand.glare, sit_glare: sit.glare, stand_hidden: stand.hidden, sit_hidden: sit.hidden,
+           warm, cool, v_far: PLAN.strip_v - amps * PLAN.rail * length / 2, set_w: w * S.bright + PLAN.board_w };
+}
+
+// ---------- drawing ----------
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text != null) e.textContent = text;
+  return e;
+}
+function card(k, v, s) {
+  const d = document.createElement('div'); d.className = 'card';
+  d.innerHTML = '<div class="k"></div><div class="v"></div><div class="s"></div>';
+  d.querySelector('.k').textContent = k; d.querySelector('.v').textContent = v; d.querySelector('.s').textContent = s;
+  return d;
+}
+function drawSection(r) {
+  const svg = $('section'); svg.replaceChildren();
+  // metres to the drawing: the wall at the right, the worktop at the bottom
+  const sc = 380 / Math.max(S.top_d + PLAN.eye_back / 1000 + 0.15, S.gap + 0.3);
+  const X = (y) => 500 + y * sc, Y = (z) => 400 - z * sc;
+  svg.append(el('rect', { x: X(-S.top_d), y: Y(0), width: S.top_d * sc, height: 0.03 * sc, class: 'top' }));
+  svg.append(el('rect', { x: X(0), y: 10, width: 16, height: 390, class: 'wood' }));
+  const cd = PLAN.cab_d / 1000, cz = S.gap;
+  svg.append(el('rect', { x: X(-cd), y: Y(cz + 0.25), width: cd * sc, height: 0.25 * sc, class: 'wood' }));
+  svg.append(el('rect', { x: X(-cd - PLAN.door_t / 1000), y: Y(cz + 0.25), width: PLAN.door_t / 1000 * sc,
+                          height: (0.25 + PLAN.door_drop / 1000) * sc, class: 'wood' }));
+  // the beam: rays from the lens, within the cutoff, to the worktop or the wall
+  const t = S.tilt * Math.PI / 180, cut = PLAN.cut * Math.PI / 180;
+  const ly = S.ch_y + Math.sin(t) * PLAN.ch_h / 2000, lz = S.gap - S.drop - Math.cos(t) * PLAN.ch_h / 2000;
+  const hit = (a) => {           // a: the ray's angle from straight down, + toward the wall
+    const dy = Math.sin(a), dz = -Math.cos(a);
+    let s = dz < 0 ? lz / -dz : 1e9;
+    if (dy > 0) s = Math.min(s, -ly / dy);
+    if (dy < 0) s = Math.min(s, (S.top_d + ly) / -dy + 0.2);
+    return [ly + dy * s, lz + dz * s];
+  };
+  const pts = [[ly, lz]];
+  for (let k = 0; k <= 24; k++) pts.push(hit(t - cut + (2 * cut) * k / 24));
+  svg.append(el('polygon', { points: pts.map(([y, z]) => `${X(y)},${Y(z)}`).join(' '), class: 'beam' }));
+  svg.append(el('circle', { cx: X(ly), cy: Y(lz), r: 4, class: 'ch' }));
+  for (const [name, h, g] of [['standing', (PLAN.eye_stand - PLAN.top_z) / 1000, r.stand_glare], ['on a stool', (PLAN.eye_sit - PLAN.top_z) / 1000, r.sit_glare]]) {
+    const ey = -S.top_d - PLAN.eye_back / 1000;
+    svg.append(el('line', { x1: X(ey), y1: Y(h), x2: X(ly), y2: Y(lz), class: `eye ${g ? 'bad' : 'ok'}` }));
+    svg.append(el('circle', { cx: X(ey), cy: Y(h), r: 4, fill: g ? 'var(--bad)' : 'var(--ok)' }));
+    svg.append(el('text', { x: X(ey) + 8, y: Y(h) - 6, class: 'lbl' }, name));
+  }
+  svg.append(el('text', { x: X(-S.top_d / 2), y: Y(0) + 24, class: 'lbl', 'text-anchor': 'middle' }, `worktop, ${Math.round(S.top_d * 1000)} mm`));
+  svg.append(el('text', { x: X(-cd / 2), y: Y(cz + 0.12), class: 'lbl', 'text-anchor': 'middle' }, 'cabinet'));
+}
+function drawLux(r) {
+  const svg = $('luxChart'); svg.replaceChildren();
+  const length = r.length, xa = (PLAN.end_gap + PLAN.ch_past) / 1000, lmM = S.wpm * S.lmw;
+  const t = S.tilt * Math.PI / 180;
+  const sy = S.ch_y + Math.sin(t) * PLAN.ch_h / 2000, sz = S.gap - S.drop - Math.cos(t) * PLAN.ch_h / 2000;
+  const top = [], wall = [];
+  for (let k = 0; k <= 30; k++) {
+    const y = -S.top_d + (S.top_d - 0.01) * k / 30;
+    top.push([k / 30, luxAt(y, 0, false, S.run / 2, length, xa, sy, sz, S.tilt, lmM, PLAN.cut)]);
+    const z = 0.02 + (S.gap - 0.04) * k / 30;
+    wall.push([k / 30, luxAt(0, z, true, S.run / 2, length, xa, sy, sz, S.tilt, lmM, PLAN.cut)]);
+  }
+  const hi = Math.max(PLAN.task_lux * 1.6, ...top.map((p) => p[1]), ...wall.map((p) => p[1])) * 1.08;
+  const X = (u) => 50 + u * 450, Y = (e) => 260 - e / hi * 230;
+  for (let e = 0; e <= hi; e += hi > 1500 ? 500 : 200) {
+    svg.append(el('line', { x1: 50, x2: 500, y1: Y(e), y2: Y(e), class: 'grid' }));
+    svg.append(el('text', { x: 44, y: Y(e) + 4, class: 'ax', 'text-anchor': 'end' }, e));
+  }
+  svg.append(el('line', { x1: 50, x2: 500, y1: Y(PLAN.task_lux), y2: Y(PLAN.task_lux), class: 'task' }));
+  svg.append(el('polyline', { points: top.map(([u, e]) => `${X(u)},${Y(e)}`).join(' '), class: 'ln' }));
+  svg.append(el('polyline', { points: wall.map(([u, e]) => `${X(u)},${Y(e)}`).join(' '), class: 'ln2' }));
+  svg.append(el('text', { x: 50, y: 284, class: 'ax' }, 'worktop: front edge · wall: its foot'));
+  svg.append(el('text', { x: 500, y: 284, class: 'ax', 'text-anchor': 'end' }, 'worktop: back · wall: the cabinets'));
+}
+
+function update() {
+  localStorage.setItem(KEY, JSON.stringify(S));
+  const r = cabinetPlan(S);
+  const cards = $('cards'); cards.replaceChildren(
+    card('Mid-worktop', `${Math.round(r.e_mid)} lux`, `at full; ${Math.round(r.e_set)} at ${Math.round(S.bright * 100)} %`),
+    card('Front edge', `${Math.round(r.e_front)} lux`, `and ${Math.round(r.e_back)} at the back`),
+    card('The wall', `${Math.round(r.e_wall)} lux`, '150 mm up the backsplash'),
+    card('Near an end', `${Math.round(r.e_end)} lux`, '50 mm in from the run’s end'),
+    card('Strip', `${(r.length * 1000).toFixed(0)} mm`, `${r.w.toFixed(1)} W, ≈${Math.round(r.lumens)} lm`),
+    card('Supply', r.supply, `${r.total_w.toFixed(1)} W, ${Math.round(r.load * 100)} % of it`),
+  );
+  $('eyePill').textContent = r.stand_glare ? 'seen standing' : r.sit_glare ? 'seen from a stool' : 'hidden';
+  $('eyePill').className = `pill ${r.stand_glare ? 'bad' : r.sit_glare ? 'warn' : 'ok'}`;
+  const lo = Math.min(r.e_front, r.e_mid, r.e_back);
+  $('luxPill').textContent = `${Math.round(lo)} lux at the least`;
+  $('luxPill').className = `pill ${lo >= PLAN.task_lux ? 'ok' : lo >= PLAN.task_lux * 0.7 ? 'warn' : 'bad'}`;
+  drawSection(r); drawLux(r);
+  const w = [];
+  if (!r.task_ok) w.push(['bad', `${Math.round(lo)} lux at the least on the worktop, under ${PLAN.task_lux}: tilt it less, or a brighter strip.`]);
+  else w.push(['ok', `At least ${Math.round(lo)} lux across the worktop at full.`]);
+  if (r.even < 0.5) w.push(['warn', `The front gets ${Math.round(r.even * 100)} % of the brightest part: tilt it less if you work at the front.`]);
+  if (r.stand_glare) w.push(['bad', 'You can see the lit strip standing up: tilt it further back, or move it further behind the doors.']);
+  else if (r.sit_glare) w.push(['warn', 'From a stool at the worktop you can see the lit strip. Fine if nobody sits there.']);
+  else w.push(['ok', 'The doors hide the strip standing and sitting.']);
+  if (S.tilt > PLAN.max_tilt || S.tilt < 0) w.push(['bad', `The clip is drawn for 0 to ${PLAN.max_tilt}°.`]);
+  if (!r.fits) w.push(['bad', `${r.total_w.toFixed(0)} W is too much for one plug-in supply: split the run.`]);
+  if (!r.module_ok) w.push(['bad', `${r.amps.toFixed(1)} A is over a module's ${PLAN.module_a} A.`]);
+  if (r.v_far < 11) w.push(['warn', `The middle of the strip gets ${r.v_far.toFixed(2)} V: feed a long run from both ends.`]);
+  if (S.run > 3) w.push(['warn', 'Past 3 m, think about a 24 V strip and supply: half the current, a quarter of the loss.']);
+  $('warns').replaceChildren(...w.map(([c, t]) => { const li = document.createElement('li'); li.className = c; li.textContent = t; return li; }));
+  $('yaml').textContent = ['substitutions:', `  cct: "${Math.round(S.cct)}"`, `  bright: "${Math.round(S.bright * 100)}"`,
+    `  warm_k: "${PLAN.warm_k}"`, `  cool_k: "${PLAN.cool_k}"`].join('\n');
+}
+fill();
+update();
+</script>
+</body>
+</html>

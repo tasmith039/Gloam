@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desk Lamp · Desk Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root {
+  --bg: #f1eee8; --panel: #faf8f4; --fg: #1f1c18; --muted: #645d54; --line: #dcd6cc; --chip: #e8e3da;
+  --accent: #5f7330; --accent-ink: #fff; --ok: #2f7d4f; --warn: #b7791f; --bad: #b3261e; --feed: #2f6fb3;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #b5cc7a; --accent-ink: #141a08; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #b5cc7a; --accent-ink: #141a08; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font-body); }
+.wrap { display: grid; grid-template-columns: 360px minmax(0, 1fr); min-height: 100vh; }
+aside { background: var(--panel); border-right: 1px solid var(--line); padding: 24px 22px 40px; display: grid; gap: 18px; align-content: start; }
+main { padding: 26px 28px 60px; display: grid; gap: 22px; align-content: start; min-width: 0; }
+.eyebrow { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font: 600 28px/1.1 var(--font-display); letter-spacing: -0.01em; }
+h2 { margin: 0 0 10px; font: 600 16px/1.2 var(--font-display); }
+h3 { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { margin: 8px 0 0; color: var(--muted); }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
+legend { padding: 0; margin-bottom: 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+label.f { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 10px; align-items: center; font-size: 13px; }
+label.f small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+input, select { font: 400 13px var(--font-mono); padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 100%; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.runs { display: grid; gap: 6px; }
+.run { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; align-items: center; }
+.run select { grid-column: 1 / 4; }
+.runs .hd { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; font-size: 11px; color: var(--muted); }
+.run + .run { border-top: 1px dashed var(--line); padding-top: 6px; }
+button { font: 500 13px/1 var(--font-body); padding: 8px 11px; border-radius: 7px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); cursor: pointer; }
+button.x { padding: 6px 0; width: 28px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.card .k { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.card .v { font: 600 24px/1.15 var(--font-display); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.card .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+section.ctl { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 14px; min-width: 0; }
+.ctl-h { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.ctl-h h2 { margin: 0; }
+.pill { font: 500 12px/1 var(--font-mono); padding: 5px 8px; border-radius: 999px; background: var(--chip); color: var(--fg); }
+.pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+svg.strip { width: 100%; height: auto; display: block; }
+svg .axis { stroke: var(--line); }
+svg .chain { stroke: var(--fg); stroke-width: 2; }
+svg .run-b { stroke: var(--muted); stroke-dasharray: 3 3; }
+svg .lbl { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg .lbl.f { fill: var(--feed); }
+svg .volt { fill: none; stroke: var(--accent); stroke-width: 2; }
+svg .lim { stroke: var(--bad); stroke-dasharray: 5 4; }
+svg .feed { fill: var(--feed); }
+svg .feedline { stroke: var(--feed); stroke-width: 1.5; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { font: 500 11px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+td.n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.warns { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.warns li.bad::marker { color: var(--bad); } .warns li.warn::marker { color: var(--warn); } .warns li.ok::marker { color: var(--ok); }
+pre { margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--chip); font: 400 12.5px/1.5 var(--font-mono); overflow-x: auto; }
+.copy { float: right; margin: -4px 0 6px 8px; }
+.note { font-size: 12.5px; color: var(--muted); margin: 0; }
+.links a { color: var(--accent); }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); } main { padding: 20px 16px 50px; } }
+<style>
+svg.sec, svg.map { width: 100%; height: auto; display: block; }
+svg.sec .desk { fill: var(--chip); stroke: var(--muted); }
+svg.sec .arm { stroke: var(--fg); stroke-width: 4; stroke-linecap: round; fill: none; }
+svg.sec .jt { fill: var(--panel); stroke: var(--fg); stroke-width: 2; }
+svg.sec .head { fill: var(--fg); }
+svg.sec .beam { fill: var(--warn); opacity: 0.16; }
+svg.sec .cg { fill: var(--bad); }
+svg.sec .lbl, svg.map .lbl { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg.map .task { fill: none; stroke: var(--fg); stroke-dasharray: 5 4; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--muted); align-items: center; }
+.ramp { display: inline-block; width: 140px; height: 10px; border-radius: 3px; vertical-align: -1px; }
+.yaml-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 22px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside>
+    <header>
+      <p class="eyebrow">Gloam · desk lamp</p>
+      <h1>Desk planner</h1>
+      <p class="lede">Put in the arms, where you want the head, and the strip. It works out the arm's angles, the light over the desk, what each joint carries against what it holds, whether the lamp tips, how warm the head gets, the supply and the ESPHome settings. It updates as you type.</p>
+      <p class="note links"><a href="desk_lamp_viewer.html" target="_blank" rel="noopener">3D model</a> · <a href="desk_build_guide.html" target="_blank" rel="noopener">Build guide</a></p>
+    </header>
+
+    <fieldset>
+      <legend>The arm</legend>
+      <label class="f"><span>Each arm, mm<small>joint to joint</small></span><input id="arm" type="number" step="10" min="150" max="500"></label>
+      <label class="f"><span>The head out, mm<small>its joint, forward of the base's centre</small></span><input id="reach" type="number" step="10" min="0" max="900"></label>
+      <label class="f"><span>The head up, mm<small>over the desk</small></span><input id="height" type="number" step="10" min="100" max="900"></label>
+      <label class="f"><span>Head tilt, °<small>toward you from straight down</small></span><input id="tilt" type="number" step="5" min="-60" max="80"></label>
+      <label class="f"><span>Base, g<small>with the shot in it</small></span><input id="base_g" type="number" step="50" min="300" max="5000"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The strip</legend>
+      <label class="f">Strip<select id="strip"></select></label>
+      <label class="f"><span>Watts a metre<small>each white at full; the strip draws this</small></span><input id="wpm" type="number" step="0.5" min="1"></label>
+      <label class="f"><span>Lumens a watt<small>from its datasheet</small></span><input id="lmw" type="number" step="5" min="20"></label>
+      <label class="f"><span>Rows</span><input id="rows" type="number" step="1" min="1" max="3"></label>
+      <label class="f"><span>Brightness, %<small>where it starts</small></span><input id="bright" type="number" step="5" min="5" max="100"></label>
+      <label class="f"><span>Colour, K<small>2700 to 6500</small></span><input id="cct" type="number" step="100" min="2700" max="6500"></label>
+    </fieldset>
+    <div style="display:flex;gap:8px"><button id="reset" type="button">Reset</button></div>
+  </aside>
+
+  <main>
+    <div class="cards" id="cards"></div>
+
+    <div class="two">
+      <section class="ctl">
+        <div class="ctl-h"><h2>From the side</h2><span class="pill" id="tipPill"></span></div>
+        <svg class="sec" id="section" viewBox="0 0 520 420" role="img" aria-label="The lamp from the side, in its pose"></svg>
+        <p class="note">The base on the right, the head reaching left over the desk. The red dot is the whole lamp's weight: past the base's edge, it tips.</p>
+      </section>
+      <section class="ctl">
+        <div class="ctl-h"><h2>On the desk</h2><span class="pill" id="luxPill"></span></div>
+        <svg class="map" id="map" viewBox="0 0 520 360" role="img" aria-label="The light on the desk from above"></svg>
+        <div class="legend"><span class="ramp" id="ramp"></span><span id="rampLbl"></span><span>the dashed box: an A3 sheet under the head</span></div>
+      </section>
+    </div>
+
+    <section class="ctl">
+      <h2>The joints</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Joint</th><th class="n">Carries</th><th class="n">Holds</th><th class="n">Margin</th></tr></thead>
+        <tbody id="joints"></tbody>
+      </table></div>
+      <p class="note">What's forward of each joint, times how far forward. A joint holds what its two fibre washers' friction gives with the knob firm by hand: about 0.8 N·m on a 28 mm knob. Twice what it carries is plenty.</p>
+    </section>
+
+    <section class="ctl">
+      <h2>Checks</h2>
+      <ul class="warns" id="warns"></ul>
+    </section>
+
+    <section class="ctl">
+      <div class="yaml-h"><h2>ESPHome</h2><button id="copy" class="copy" type="button">Copy</button></div>
+      <p class="note">Put these in the <code>substitutions:</code> of <code>firmware/desk-lamp.yaml</code>.</p>
+      <pre id="yaml"></pre>
+    </section>
+  </main>
+</div>
+
+<script>
+const PLAN = {"shoulder":[0.034,0.0665],"head_c":[-0.034,-0.026],"head_h":0.02,"strip_l":0.225,"strip_v":24.0,"cut":70.0,"n_seg":120,"warm_k":2700.0,"cool_k":6500.0,"elec_w":0.6,"task_lux":500.0,"area":[0.42,0.3],"g":9.81,"supplies":[{"name":"GST18A24","w":18.0},{"name":"GST25A24","w":25.0},{"name":"GST40A24","w":40.0}],"supply_load":0.8,"hold":{"knob":0.8,"k":0.2,"mu":0.3,"r":0.0065,"faces":2},"hold_margin":2.0,"heat":{"h":10.0,"frac":0.65,"max_rise":30.0,"bar":[0.24,0.04,0.004]},"mass":{"head":192.6051470282922,"tongue":9.06391015681116,"fork":9.6771537594451,"joint":14.404319301512935,"base":1928.875455442524,"lead_g_m":12.0},"tube_g_m":76.340701482232,"tube_off":36.0,"base_r":0.085,"pins":{"warm":"D8","cool":"D9","enc_a":"D0","enc_b":"D1","enc_push":"D2"},"strips":[{"key":"cct12","label":"24 V CCT COB, 12 W/m a white","wpm":12.0,"lmw":100.0},{"key":"cct8","label":"24 V CCT COB, 8 W/m a white","wpm":8.0,"lmw":100.0},{"key":"cct15","label":"24 V CCT COB, 15 W/m a white","wpm":15.0,"lmw":95.0},{"key":"custom","label":"Yours","wpm":12.0,"lmw":100.0}],"defaults":{"reach":0.42,"height":0.42,"arm":0.33,"tilt":10.0,"strip":"cct12","wpm":12.0,"lmw":100.0,"rows":2,"bright":0.7,"cct":4000.0,"base_g":1929,"head_g":192.6},"check":{"under":1053.16,"supply":"GST18A24"}};
+const KEY = 'desk-lamp-planner-v1';
+const DEF = structuredClone(PLAN.defaults);
+const $ = (id) => document.getElementById(id);
+let S;
+try { S = Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = structuredClone(DEF); }
+
+for (const s of PLAN.strips) { const o = document.createElement('option'); o.value = s.key; o.textContent = s.label; $('strip').append(o); }
+const MM = ['arm', 'reach', 'height'];
+const PCT = ['bright'];
+const FIELDS = ['arm', 'reach', 'height', 'tilt', 'base_g', 'wpm', 'lmw', 'rows', 'bright', 'cct'];
+function fill() {
+  for (const k of FIELDS) $(k).value = MM.includes(k) ? Math.round(S[k] * 1000) : PCT.includes(k) ? Math.round(S[k] * 100) : Math.round(S[k] * 100) / 100;
+  $('strip').value = S.strip;
+}
+for (const k of FIELDS) {
+  $(k).addEventListener('input', () => {
+    const v = parseFloat($(k).value);
+    if (!Number.isFinite(v)) return;
+    S[k] = MM.includes(k) ? v / 1000 : PCT.includes(k) ? v / 100 : v;
+    if (k === 'wpm' || k === 'lmw') { S.strip = 'custom'; $('strip').value = 'custom'; }
+    update();
+  });
+}
+$('strip').addEventListener('change', () => {
+  const s = PLAN.strips.find((x) => x.key === $('strip').value);
+  S.strip = s.key; S.wpm = s.wpm; S.lmw = s.lmw; fill(); update();
+});
+$('reset').addEventListener('click', () => { S = structuredClone(DEF); fill(); update(); });
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('yaml').textContent); $('copy').textContent = 'Copied'; }
+  catch { $('copy').textContent = 'Select and copy'; }
+  setTimeout(() => { $('copy').textContent = 'Copy'; }, 1400);
+});
+
+// ---------- the sums: as desk_plan() and its helpers in desk_lamp.py ----------
+function ik(reach, height, l1, l2, sy, sz) {
+  const dy = reach + sy, dz = height - sz;
+  const d = Math.hypot(dy, dz);
+  if (d > l1 + l2 - 1e-9 || d < Math.abs(l1 - l2) + 1e-9) return null;
+  const a = Math.atan2(dz, dy);
+  const b = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))));
+  const a1 = a + b;
+  const a2 = Math.atan2(dz - l1 * Math.sin(a1), dy - l1 * Math.cos(a1));
+  return [a1 * 180 / Math.PI, a2 * 180 / Math.PI];
+}
+function jointHold() {
+  const h = PLAN.hold;
+  return h.mu * h.knob / (h.k * 0.005) * h.r * h.faces;
+}
+function mix(cct) {
+  const m = 1e6 / cct, mw = 1e6 / PLAN.warm_k, mc = 1e6 / PLAN.cool_k;
+  const w = Math.max(0, Math.min(1, (m - mc) / (mw - mc)));
+  return [w, 1 - w];
+}
+function luxAt(px, py, cx, cy, cz, tilt, length, lmM) {
+  const t = tilt * (Math.PI / 180);
+  const ny = -Math.sin(t), nz = -Math.cos(t);
+  const i0 = lmM / Math.PI;
+  const cc = Math.cos(PLAN.cut * (Math.PI / 180));
+  const n = PLAN.n_seg;
+  const dl = length / n;
+  let e = 0;
+  for (let k = 0; k < n; k++) {
+    const sx = cx - length / 2 + (k + 0.5) * dl;
+    const vx = px - sx, vy = py - cy, vz = -cz;
+    const r2 = vx * vx + vy * vy + vz * vz;
+    const r = Math.sqrt(r2);
+    const c = (ny * vy + nz * vz) / r;
+    if (c < cc) continue;
+    e += i0 * c * (-vz / r) * dl / r2;
+  }
+  return e;
+}
+function tubeLen(armMm) { return armMm - PLAN.tube_off; }
+function deskPlan(S) {
+  const [sy, sz] = PLAN.shoulder;
+  const pose = ik(S.reach, S.height, S.arm, S.arm, sy, sz);
+  const out = { reachable: pose !== null };
+  const [a1, a2] = pose || [90, 0];
+  const r1 = a1 * Math.PI / 180, r2 = a2 * Math.PI / 180;
+  const s = [-sy, sz];
+  const e = [s[0] + S.arm * Math.cos(r1), s[1] + S.arm * Math.sin(r1)];
+  const h = [e[0] + S.arm * Math.cos(r2), e[1] + S.arm * Math.sin(r2)];
+  const t = S.tilt * Math.PI / 180;
+  const hcY = -PLAN.head_c[0], hcZ = PLAN.head_c[1] - PLAN.head_h / 2;
+  const lens = [h[0] + hcY * Math.cos(t) - hcZ * Math.sin(t), h[1] + hcY * Math.sin(t) + hcZ * Math.cos(t)];
+  const headCg = [h[0] + hcY * Math.cos(t) - (hcZ + PLAN.head_h / 4) * Math.sin(t), 0];
+  const length = PLAN.strip_l;
+  const lmM = S.rows * S.wpm * S.lmw;
+  const under = luxAt(0, -lens[0], 0, -lens[0], lens[1], S.tilt, length, lmM);
+  const [ax, ay] = PLAN.area;
+  const grid = [];
+  for (let j = 0; j < 5; j++) {
+    const y = lens[0] - ay / 2 + ay * j / 4;
+    const row = [];
+    for (let i = 0; i < 7; i++) row.push(luxAt(-ax / 2 + ax * i / 6, -y, 0, -lens[0], lens[1], S.tilt, length, lmM));
+    grid.push(row);
+  }
+  const flat = grid.flat();
+  const lo = Math.min(...flat), hi = Math.max(...flat);
+  const m = PLAN.mass, G = PLAN.g;
+  const tubeKg = PLAN.tube_g_m * tubeLen(S.arm * 1000) / 1e6;
+  const leadKg = m.lead_g_m * 2 * S.arm / 1000;
+  const headKg = S.head_g / 1000;
+  const tHead = G * headKg * Math.abs(headCg[0] - h[0]);
+  const upLugs = (m.tongue + m.fork + m.joint) / 1000;
+  const tElbow = G * Math.abs(headKg * (headCg[0] - e[0]) + (tubeKg + leadKg / 2) * (h[0] - e[0]) / 2
+                 + (m.fork + m.joint) / 1000 * (h[0] - e[0]));
+  const tShoulder = G * Math.abs(headKg * (headCg[0] - s[0]) + (tubeKg + leadKg / 2) * ((e[0] + h[0]) / 2 - s[0])
+                    + (m.fork + m.joint) / 1000 * (h[0] - s[0]) + m.tongue / 1000 * (e[0] - s[0])
+                    + (tubeKg + leadKg / 2) * (e[0] - s[0]) / 2 + (m.fork + m.joint) / 1000 * (e[0] - s[0]));
+  const hold = jointHold();
+  const moving = [[headKg, headCg[0]], [tubeKg + leadKg / 2, (s[0] + e[0]) / 2], [tubeKg + leadKg / 2, (e[0] + h[0]) / 2],
+                  [m.tongue / 1000, s[0]], [upLugs, e[0]], [(m.fork + m.joint) / 1000, h[0]]];
+  const total = moving.reduce((a, [k]) => a + k, 0) + S.base_g / 1000;
+  const cg = moving.reduce((a, [k, y]) => a + k * y, 0) / total;
+  const edge = PLAN.base_r;
+  const w = S.rows * S.wpm * length;
+  const [bl, bw, bt] = PLAN.heat.bar;
+  const barA = 2 * bl * bw * 0.75 + 2 * bl * bt;
+  const rise = w * PLAN.heat.frac / (PLAN.heat.h * barA);
+  const cap = rise > 0 ? Math.min(1, PLAN.heat.max_rise / rise) : 1;
+  const totalW = w * cap + PLAN.elec_w;
+  const pick = PLAN.supplies.find((x) => totalW <= x.w * PLAN.supply_load);
+  const last = PLAN.supplies[PLAN.supplies.length - 1];
+  const [warm, cool] = mix(S.cct);
+  return Object.assign(out, {
+    a1, a2, elbow: e, head: h, lens, under, under_set: under * S.bright * cap, grid, lo, hi, even: hi > 0 ? lo / hi : 0,
+    task_ok: lo * cap >= PLAN.task_lux, t_head: tHead, t_elbow: tElbow, t_shoulder: tShoulder, hold,
+    margin: hold / Math.max(tHead, tElbow, tShoulder, 1e-9), cg, edge, tip: cg / edge, mass: total * 1000, w,
+    lumens: w * S.lmw, rise, cap, total_w: totalW, supply: pick ? pick.name : `${last.name} (too small)`,
+    supply_w: pick ? pick.w : last.w, load: totalW / (pick ? pick.w : last.w), fits: !!pick, warm, cool,
+    amps: w / PLAN.strip_v });
+}
+
+// ---------- drawing ----------
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text != null) e.textContent = text;
+  return e;
+}
+function card(k, v, s) {
+  const d = document.createElement('div'); d.className = 'card';
+  d.innerHTML = '<div class="k"></div><div class="v"></div><div class="s"></div>';
+  d.querySelector('.k').textContent = k; d.querySelector('.v').textContent = v; d.querySelector('.s').textContent = s;
+  return d;
+}
+function drawSection(r) {
+  const svg = $('section'); svg.replaceChildren();
+  const span = Math.max(0.9, S.reach + 0.35, S.height + 0.25);
+  const sc = 470 / span;
+  const X = (y) => 470 - (y + 0.12) * sc, Y = (z) => 380 - z * sc;     // y forward goes left
+  svg.append(el('rect', { x: 0, y: Y(0), width: 520, height: 12, class: 'desk' }));
+  svg.append(el('rect', { x: X(PLAN.base_r), y: Y(0.045), width: 2 * PLAN.base_r * sc, height: 0.045 * sc, rx: 4, class: 'desk' }));
+  const [sy, sz] = PLAN.shoulder;
+  const s = [-sy, sz];
+  svg.append(el('polyline', { points: [s, r.elbow, r.head].map(([y, z]) => `${X(y)},${Y(z)}`).join(' '), class: 'arm' }));
+  // the head and its light
+  const t = S.tilt * Math.PI / 180, cut = PLAN.cut * Math.PI / 180;
+  const [ly, lz] = r.lens;
+  const ray = (a) => { const dy = Math.sin(a), dz = -Math.cos(a); const k = dz < 0 ? lz / -dz : 3; return [ly + dy * Math.min(k, 3), lz + dz * Math.min(k, 3)]; };
+  const pts = [[ly, lz]];
+  for (let k = 0; k <= 24; k++) pts.push(ray(t - cut + 2 * cut * k / 24));
+  svg.append(el('polygon', { points: pts.map(([y, z]) => `${X(y)},${Y(z)}`).join(' '), class: 'beam' }));
+  svg.append(el('line', { x1: X(r.head[0]), y1: Y(r.head[1]), x2: X(ly), y2: Y(lz), class: 'arm', 'stroke-width': 3 }));
+  svg.append(el('rect', { x: X(ly) - 22 * Math.cos(t), y: Y(lz) - 6, width: 44 * Math.max(0.3, Math.cos(t)), height: 8, class: 'head',
+                          transform: `rotate(${-S.tilt} ${X(ly)} ${Y(lz)})` }));
+  for (const p of [s, r.elbow, r.head]) svg.append(el('circle', { cx: X(p[0]), cy: Y(p[1]), r: 6, class: 'jt' }));
+  svg.append(el('circle', { cx: X(r.cg), cy: Y(0.02), r: 5, class: 'cg' }));
+  svg.append(el('text', { x: X(r.head[0]) + 10, y: Y(r.head[1]) - 10, class: 'lbl' }, `${Math.round(S.reach * 1000)} out, ${Math.round(S.height * 1000)} up`));
+  svg.append(el('text', { x: X(r.elbow[0]) + 10, y: Y(r.elbow[1]) - 8, class: 'lbl' }, `${r.a2.toFixed(0)}°`));
+  svg.append(el('text', { x: X(s[0]) + 10, y: Y(s[1]) - 4, class: 'lbl' }, `${r.a1.toFixed(0)}°`));
+}
+function heat(v, hi) {
+  const u = Math.max(0, Math.min(1, v / hi));
+  const a = [32, 30, 40], b = [224, 168, 74], c = [255, 245, 215];
+  const m = u < 0.6 ? a.map((x, i) => x + (b[i] - x) * u / 0.6) : b.map((x, i) => x + (c[i] - x) * (u - 0.6) / 0.4);
+  return `rgb(${m.map(Math.round).join(',')})`;
+}
+function drawMap(r) {
+  const svg = $('map'); svg.replaceChildren();
+  const W = 0.9, D = 0.6, nx = 36, ny = 24;
+  const lmM = S.rows * S.wpm * S.lmw;
+  const top = Math.max(r.under * 1.05, PLAN.task_lux * 2);
+  const cw = 500 / nx, ch = 330 / ny;
+  for (let j = 0; j < ny; j++) {
+    for (let i = 0; i < nx; i++) {
+      const x = -W / 2 + W * (i + 0.5) / nx, y = r.lens[0] - D / 2 + D * (j + 0.5) / ny;
+      const e = luxAt(x, -y, 0, -r.lens[0], r.lens[1], S.tilt, PLAN.strip_l, lmM) * r.cap;
+      svg.append(el('rect', { x: 10 + i * cw, y: 10 + j * ch, width: cw + 0.5, height: ch + 0.5, fill: heat(e, top) }));
+    }
+  }
+  const [ax, ay] = PLAN.area;
+  svg.append(el('rect', { x: 10 + (W / 2 - ax / 2) / W * 500, y: 10 + (D / 2 - ay / 2) / D * 330, width: ax / W * 500, height: ay / D * 330, class: 'task' }));
+  svg.append(el('text', { x: 14, y: 354, class: 'lbl' }, `${Math.round(W * 1000)} × ${Math.round(D * 1000)} mm, centred under the head; the base is above the top edge`));
+  $('ramp').style.background = `linear-gradient(90deg, ${heat(0, 1)}, ${heat(0.6, 1)}, ${heat(1, 1)})`;
+  $('rampLbl').textContent = `0 to ${Math.round(top)} lux at full`;
+}
+
+function update() {
+  localStorage.setItem(KEY, JSON.stringify(S));
+  const r = deskPlan(S);
+  const w = [];
+  if (!r.reachable) {
+    $('cards').replaceChildren(card('Pose', 'Out of reach', 'the arms are too short for that, or too long'));
+    $('warns').replaceChildren(Object.assign(document.createElement('li'), { className: 'bad', textContent: 'The arms can’t put the head there: move it in, or lengthen them.' }));
+    $('section').replaceChildren(); $('map').replaceChildren(); $('joints').replaceChildren();
+    return;
+  }
+  $('cards').replaceChildren(
+    card('Under the head', `${Math.round(r.under * r.cap)} lux`, `at full; ${Math.round(r.under_set)} at ${Math.round(S.bright * 100)} %`),
+    card('Over A3', `${Math.round(r.lo * r.cap)} lux`, `at the least; ${Math.round(r.even * 100)} % of the most`),
+    card('Arm', `${r.a1.toFixed(0)}° · ${r.a2.toFixed(0)}°`, 'the lower and upper arms, up from level'),
+    card('Joints', `${r.margin.toFixed(1)}×`, 'what they hold over what they carry'),
+    card('Tipping', `${Math.round(r.tip * 100)} %`, `of the way to the edge, ${Math.round(r.mass)} g in all`),
+    card('Power', `${r.total_w.toFixed(1)} W`, `${r.supply}, ${Math.round(r.load * 100)} %`),
+  );
+  $('tipPill').textContent = r.tip > 1 ? 'tips' : r.tip > 0.8 ? 'close to tipping' : 'steady';
+  $('tipPill').className = `pill ${r.tip > 1 ? 'bad' : r.tip > 0.8 ? 'warn' : 'ok'}`;
+  $('luxPill').textContent = `${Math.round(r.lo * r.cap)} lux at the least over A3`;
+  $('luxPill').className = `pill ${r.task_ok ? 'ok' : r.lo * r.cap >= PLAN.task_lux * 0.6 ? 'warn' : 'bad'}`;
+  drawSection(r); drawMap(r);
+  $('joints').replaceChildren(...[['Shoulder', r.t_shoulder], ['Elbow', r.t_elbow], ['Head', r.t_head]].map(([n, t]) => {
+    const tr = document.createElement('tr');
+    const m = r.hold / Math.max(t, 1e-9);
+    tr.innerHTML = `<td>${n}</td><td class="n">${t.toFixed(2)} N·m</td><td class="n">${r.hold.toFixed(2)} N·m</td><td class="n">${m > 99 ? '≫' : m.toFixed(1) + '×'}</td>`;
+    return tr;
+  }));
+  if (r.task_ok) w.push(['ok', `At least ${Math.round(r.lo * r.cap)} lux over an A3 sheet at full.`]);
+  else w.push(['bad', `${Math.round(r.lo * r.cap)} lux at the least over an A3 sheet, under ${PLAN.task_lux}: lower the head, or a brighter strip.`]);
+  if (r.margin < PLAN.hold_margin) w.push(['bad', `The worst joint carries ${(r.hold / r.margin).toFixed(2)} N·m, only ${r.margin.toFixed(1)}× under what it holds: it will droop. Shorter arms, or bring the head in.`]);
+  else w.push(['ok', `Every joint holds ${r.margin.toFixed(1)}× what it carries.`]);
+  if (r.tip > 1) w.push(['bad', 'It tips: its weight is past the base’s edge. Bring the head in, or more shot.']);
+  else if (r.tip > 0.8) w.push(['warn', `Its weight is ${Math.round(r.tip * 100)} % of the way to the base’s edge: a knock could tip it.`]);
+  if (r.cap < 1) w.push(['warn', `The bar would run ${r.rise.toFixed(0)} °C over the room at full: the firmware caps it at ${Math.round(r.cap * 100)} %.`]);
+  if (!r.fits) w.push(['bad', `${r.total_w.toFixed(0)} W is too much for these supplies.`]);
+  $('warns').replaceChildren(...w.map(([c, t]) => { const li = document.createElement('li'); li.className = c; li.textContent = t; return li; }));
+  $('yaml').textContent = ['substitutions:', `  cct: "${Math.round(S.cct)}"`, `  bright: "${Math.round(S.bright * 100)}"`,
+    `  strip_max: "${Math.floor(r.cap * 100)}%"`, `  warm_k: "${PLAN.warm_k}"`, `  cool_k: "${PLAN.cool_k}"`].join('\n');
+}
+fill();
+update();
+</script>
+</body>
+</html>

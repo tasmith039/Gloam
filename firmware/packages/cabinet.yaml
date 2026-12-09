@@ -1,0 +1,111 @@
+# The under-cabinet light (hardware/cabinet-light): a 12 V CCT strip, a warm and a cool white, each dimmed by PWM
+# through a MOSFET module, and a push button under the cabinet.
+#
+# One tunable-white light. With constant brightness the two whites always add up to the same, so changing the colour
+# doesn't change the brightness or the watts; the colour mixes linearly in mireds, as cabinet_light.py's mix() does.
+#
+# The button: press for on and off (back to where it was), hold to dim up or down (it turns round each time), press
+# twice to step the colour: warm, neutral, cool. It works without Home Assistant.
+#
+# Pins: D3 the warm white's module, D8 the cool's, D9 the button (to GND), all on the V2 board's J4. The device file
+# sets name, friendly_name and api_key, and can set any of the substitutions below; the worktop planner gives them.
+
+substitutions:
+  warm_k: "2700"                    # the strip's two whites, from its datasheet
+  cool_k: "6500"
+  cct: "3500"                       # the colour and brightness it first comes on at
+  bright: "80"
+  strip_max: "100%"                 # caps the strip if it's over a module's 5 A
+  warm_pin: D3
+  cool_pin: D8
+  button_pin: D9
+  pwm_hz: "2000Hz"                  # above what a camera or the eye picks up; the modules' gates still keep up
+
+globals:
+  - id: cab_ramp_up                 # which way the next hold dims
+    type: bool
+    initial_value: "true"
+  - id: cab_step                    # the colour a double press goes to next: 0 warm, 1 neutral, 2 cool
+    type: int
+    initial_value: "0"
+
+output:
+  - platform: ledc
+    id: cab_warm
+    pin: ${warm_pin}
+    frequency: ${pwm_hz}
+    max_power: ${strip_max}
+  - platform: ledc
+    id: cab_cool
+    pin: ${cool_pin}
+    frequency: ${pwm_hz}
+    max_power: ${strip_max}
+
+light:
+  - platform: cwww
+    id: cab_light
+    name: Light
+    warm_white: cab_warm
+    cold_white: cab_cool
+    warm_white_color_temperature: ${warm_k} K
+    cold_white_color_temperature: ${cool_k} K
+    constant_brightness: true
+    gamma_correct: 2.2
+    default_transition_length: 400ms
+    restore_mode: RESTORE_DEFAULT_OFF
+    initial_state:
+      brightness: ${bright}%
+      color_temperature: ${cct} K
+
+binary_sensor:
+  - platform: gpio
+    id: cab_button
+    pin:
+      number: ${button_pin}
+      mode: INPUT_PULLUP
+      inverted: true
+    filters:
+      - delayed_on_off: 20ms
+    on_multi_click:
+      - timing:                     # a hold: dim while it's held
+          - ON for at least 500ms
+        then:
+          - script.execute: cab_ramp
+      - timing:                     # a double press: the next colour
+          - ON for at most 400ms
+          - OFF for at most 300ms
+          - ON for at most 400ms
+          - OFF for at least 300ms
+        then:
+          - lambda: |-
+              const float wm = 1e6f / ${warm_k}, cm = 1e6f / ${cool_k};
+              const float mireds[3] = {wm, (wm + cm) / 2.0f, cm};
+              auto call = id(cab_light).turn_on();
+              call.set_color_temperature(mireds[id(cab_step)]);
+              call.perform();
+              id(cab_step) = (id(cab_step) + 1) % 3;
+      - timing:                     # a press: on or off
+          - ON for at most 400ms
+          - OFF for at least 300ms
+        then:
+          - light.toggle: cab_light
+
+script:
+  - id: cab_ramp
+    mode: restart
+    then:
+      - while:
+          condition:
+            binary_sensor.is_on: cab_button
+          then:
+            - lambda: |-
+                auto &now = id(cab_light).current_values;
+                float b = now.is_on() ? now.get_brightness() : 0.0f;
+                b += id(cab_ramp_up) ? 0.02f : -0.02f;
+                b = std::min(std::max(b, 0.02f), 1.0f);
+                auto call = id(cab_light).turn_on();
+                call.set_brightness(b);
+                call.set_transition_length(0);
+                call.perform();
+            - delay: 40ms
+      - lambda: id(cab_ramp_up) = !id(cab_ramp_up);

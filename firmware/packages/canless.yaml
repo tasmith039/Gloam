@@ -1,0 +1,38 @@
+# The can-less retrofit (hardware/canless-retrofit): a shop-bought can-less downlight's two whites, run by ESPHome
+# in place of its own firmware. The device file makes the two PWM outputs, `canless_warm` and `canless_cool`, on
+# whatever chip the downlight has (libretiny_pwm on a Tuya BK7231N, ledc on a XIAO ESP32-C6), and includes this for
+# the light.
+#
+# One tunable-white light. With constant brightness the two whites always add up to the same, so changing the colour
+# doesn't change the brightness or overdrive the LEDs: the downlight's own driver was made for one white at full, not
+# both. The colour mixes linearly in mireds.
+#
+# It comes back on when the wall switch is turned on (RESTORE_DEFAULT_ON), so it still works as a plain light with
+# the switch, and with Home Assistant down.
+#
+# Some downlights take brightness on one pin and the colour on the other, not a warm and a cool white. For those,
+# swap the cwww light for ESPHome's `color_temperature` platform: `brightness:` the first output, `color_temperature:`
+# the second. The guide says how to tell.
+
+substitutions:
+  warm_k: "2700"                    # the downlight's two whites, from its box or listing
+  cool_k: "6500"
+  cct: "3000"                       # the colour and brightness it first comes on at
+  bright: "100"
+  power_on: RESTORE_DEFAULT_ON      # ALWAYS_ON to come on at its initial state every time the switch is turned on
+
+light:
+  - platform: cwww
+    id: canless_light
+    name: Downlight
+    warm_white: canless_warm
+    cold_white: canless_cool
+    warm_white_color_temperature: ${warm_k} K
+    cold_white_color_temperature: ${cool_k} K
+    constant_brightness: true
+    gamma_correct: 2.2
+    default_transition_length: 600ms
+    restore_mode: ${power_on}
+    initial_state:
+      brightness: ${bright}%
+      color_temperature: ${cct} K

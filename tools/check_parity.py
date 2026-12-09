@@ -42,6 +42,12 @@ What's covered:
   sensors and leads; flood_step() against the viewer's and the planner's floodStep() and flood::step() in
   firmware/packages/flood.h, compiled, over walks up and away, a cat, a car, dusk and the evening's end; the firmware's
   default substitutions and pins.
+- under-cabinet light: cabinet_plan() against the worktop planner's cabinetPlan() over a spread of runs, gaps, tilts,
+  strips, worktops and colours; the firmware's default substitutions and pins.
+- desk lamp: desk_plan() against the desk planner's deskPlan() over a spread of arms, poses, tilts, strips and bases;
+  the firmware's default substitutions and pins.
+- hall light: hall_plan() against the hall planner's hallPlan() over a spread of halls, cables, LEDs and levels; its
+  viewer's and planner's copies of the step light's sweep (in the step light's check); the firmware's defaults.
 - system planner: run_plan() and yard_plan() against the page's runPlan() and yardPlan() over a spread of runs,
   cables, lights, supplies and border routers; the lights' draw against the firmware's power caps.
 
@@ -1035,6 +1041,96 @@ def hardscape():
             problem(f"firmware: {name} is {subs[name]}, the model's is {py:g}")
 
 
+def cabinet_check():
+    print("under-cabinet light")
+    cb = load_model("cabinet-light", "cabinet_light")
+    planner = page("cabinet-light", "worktop_planner.html")
+    plan_js = js_json(planner, "PLAN")
+    prelude = "\n".join([f"const PLAN = {json.dumps(plan_js)};"] +
+                        [js_function(planner, f) for f in ("mix", "luxAt", "sightline", "cabinetPlan")])
+    d = plan_js["defaults"]
+    cases = []
+    for run in (0.6, 1.2, 3.1):
+        for gap in (0.45, 0.5, 0.6):
+            for tilt in (0.0, 20.0, 35.0, 45.0):
+                for wpm, lmw in ((8.0, 95.0), (12.0, 110.0)):
+                    for top_d, ch_y, cct, b in ((0.6, d["ch_y"], 3500.0, 0.8), (0.65, -0.24, 2700.0, 0.3),
+                                                (0.5, -0.29, 6500.0, 1.0)):
+                        cases.append({"run": run, "gap": gap, "tilt": tilt, "wpm": wpm, "lmw": lmw, "bright": b,
+                                      "cct": cct, "top_d": top_d, "ch_y": ch_y, "drop": d["drop"]})
+    progs = [f"{prelude}\nconst __result = cabinetPlan({json.dumps(c)});" for c in cases]
+    bad = 0
+    for c, g in zip(cases, run_js(progs)):
+        if g is None:
+            continue
+        if not compare(f"planner cabinetPlan(), {c}", cb.cabinet_plan(**c), g, rel=1e-9):
+            bad += 1
+            if bad > 4:
+                problem("planner cabinetPlan(): stopping after five cases that differ")
+                break
+    if not math.isclose(plan_js["check"]["e_mid"], round(cb.cabinet_plan()["e_mid"], 2)):
+        problem("planner: its check figure isn't the model's: regenerate it")
+
+    # the firmware's defaults and pins
+    subs = substitutions(os.path.join(ROOT, "firmware", "packages", "cabinet.yaml"))
+    dev = substitutions(os.path.join(ROOT, "firmware", "cabinet-light.yaml"))
+    want = {"warm_k": cb.WARM_K, "cool_k": cb.COOL_K, "cct": cb.CCT, "bright": cb.BRIGHT * 100}
+    for src, sub in (("cabinet.yaml", subs), ("cabinet-light.yaml", dev)):
+        for name, py in want.items():
+            if name not in sub:
+                problem(f"firmware: {src} has no {name} substitution")
+            elif not math.isclose(float(sub[name]), py, rel_tol=1e-6):
+                problem(f"firmware: {src}'s {name} is {sub[name]}, the model's is {py:g}")
+    for name, pin in cb.PINS.items():
+        if subs.get(f"{name}_pin") != pin:
+            problem(f"firmware: cabinet.yaml's {name}_pin is {subs.get(name + '_pin')}, the model's is {pin}")
+
+
+def desk_check():
+    print("desk lamp")
+    dk = load_model("desk-lamp", "desk_lamp")
+    planner = page("desk-lamp", "desk_planner.html")
+    plan_js = js_json(planner, "PLAN")
+    prelude = "\n".join([f"const PLAN = {json.dumps(plan_js)};"] +
+                        [js_function(planner, f) for f in ("ik", "jointHold", "mix", "luxAt", "tubeLen", "deskPlan")])
+    d = plan_js["defaults"]
+    cases = []
+    for arm in (0.25, 0.33, 0.42):
+        for reach, height in ((0.42, 0.42), (0.2, 0.55), (0.6, 0.3), (0.9, 0.4)):
+            for tilt in (-20.0, 10.0, 45.0):
+                for wpm, lmw, rows in ((12.0, 100.0, 2), (15.0, 95.0, 3)):
+                    for base_g, cct, b in ((d["base_g"], 4000.0, 0.7), (900.0, 2700.0, 1.0)):
+                        cases.append({"reach": reach, "height": height, "arm": arm, "tilt": tilt, "wpm": wpm, "lmw": lmw,
+                                      "rows": rows, "bright": b, "cct": cct, "base_g": base_g, "head_g": d["head_g"]})
+    progs = [f"{prelude}\nconst __result = deskPlan({json.dumps(c)});" for c in cases]
+    bad = 0
+    for c, g in zip(cases, run_js(progs)):
+        if g is None:
+            continue
+        if not compare(f"planner deskPlan(), {c}", dk.desk_plan(**c), g, rel=1e-9):
+            bad += 1
+            if bad > 4:
+                problem("planner deskPlan(): stopping after five cases that differ")
+                break
+    if not math.isclose(plan_js["check"]["under"], round(dk.desk_plan()["under"], 2)):
+        problem("desk planner: its check figure isn't the model's: regenerate it")
+
+    subs = substitutions(os.path.join(ROOT, "firmware", "packages", "desk.yaml"))
+    dev = substitutions(os.path.join(ROOT, "firmware", "desk-lamp.yaml"))
+    pl = dk.desk_plan()
+    want = {"warm_k": dk.WARM_K, "cool_k": dk.COOL_K, "cct": dk.CCT, "bright": dk.BRIGHT * 100,
+            "strip_max": math.floor(pl["cap"] * 100)}
+    for src, sub in (("desk.yaml", subs), ("desk-lamp.yaml", dev)):
+        for name, py in want.items():
+            if name not in sub:
+                problem(f"firmware: {src} has no {name} substitution")
+            elif not math.isclose(float(sub[name].rstrip("%")), py, rel_tol=1e-6):
+                problem(f"firmware: {src}'s {name} is {sub[name]}, the model's is {py:g}")
+    for name, pin in dk.PINS.items():
+        if subs.get(f"{name}_pin") != pin:
+            problem(f"firmware: desk.yaml's {name}_pin is {subs.get(name + '_pin')}, the model's is {pin}")
+
+
 # ================================================================= the step light
 STAIRS_CPP = r"""
 #include <cstdio>
@@ -1124,8 +1220,10 @@ def steps_check():
             for t, a, b in bad[:2]:
                 problem(f"{who}, {n} steps walking {name}, {step:g} ms a step: at {t:g} ms it gives {b}, the Python {a}")
 
-    for file, label in (("step_light_viewer.html", "viewer"), ("stair_planner.html", "planner")):
-        src = page("step-light", file)
+    for project, file, label in (("step-light", "step_light_viewer.html", "viewer"), ("step-light", "stair_planner.html", "planner"),
+                                 ("hall-light", "hall_light_viewer.html", "hall viewer"),
+                                 ("hall-light", "hall_planner.html", "hall planner")):
+        src = page(project, file)
         fns = "\n".join(js_function(src, f) for f in ("ramp", "stepLevel", "sweepDone", "motion", "toByte", "stairFrame"))
         progs = []
         for (n, step, fade, stay, walk, glow, dark), _, ops in rows:
@@ -1175,6 +1273,46 @@ def steps_check():
     check_frames("firmware level()", got)
 
 
+def hall_check():
+    print("hall light")
+    hl = load_model("hall-light", "hall_light")
+    planner = page("hall-light", "hall_planner.html")
+    plan_js = js_json(planner, "PLAN")
+    prelude = "\n".join([f"const PLAN = {json.dumps(plan_js)};"] +
+                        [js_function(planner, f) for f in ("chainPlan", "floorLux", "hallPlan")])
+    cases = [(n, sp, w, h, feed, jump, awg, walk, glow, wvf, avf)
+             for n in (1, 2, 5, 12) for sp, w in ((1200.0, 1000.0), (700.0, 1600.0), (2000.0, 900.0))
+             for h in (180.0, 400.0) for feed, jump in ((0.8, 1.6), (4.0, 2.5)) for awg in ("22", "24")
+             for walk, glow in ((0.4, 0.1), (1.0, 0.0)) for wvf, avf in ((2.9, 2.05), (3.1, 2.2))]
+    progs = [f"{prelude}\nconst __result = hallPlan({n}, {sp}, {w}, {h}, {feed}, {jump}, {json.dumps(awg)}, {walk}, "
+             f"{glow}, {wvf}, {avf}, 150, 400);" for n, sp, w, h, feed, jump, awg, walk, glow, wvf, avf in cases]
+    bad = 0
+    for c, g in zip(cases, run_js(progs)):
+        if g is None:
+            continue
+        n, sp, w, h, feed, jump, awg, walk, glow, wvf, avf = c
+        py = hl.hall_plan(n, sp, w, h, feed, jump, awg, walk, glow, wvf, avf, 150.0, 400.0)
+        if not compare(f"planner hallPlan(), {n} lights {sp:g} mm apart in a {w:g} mm hall, {h:g} mm up", py, g, rel=1e-6):
+            bad += 1
+            if bad > 4:
+                problem("planner hallPlan(): stopping after five cases that differ")
+                break
+    if not math.isclose(plan_js["check"]["lux_min"], round(hl.hall_plan()["lux_min"], 4)):
+        problem("hall planner: its check figure isn't the model's: regenerate it")
+    subs = substitutions(os.path.join(ROOT, "firmware", "hall-light.yaml"))
+    want = {"steps": hl.LIGHTS, "walk": hl.WALK * 100, "glow": hl.GLOW * 100, "step_ms": hl.STEP_MS,
+            "fade_ms": hl.FADE_MS, "stay_s": hl.STAY_S}
+    for name, py in want.items():
+        if name not in subs:
+            problem(f"firmware: no {name} substitution in hall-light.yaml")
+        elif not math.isclose(float(subs[name]), py, rel_tol=1e-3):
+            problem(f"firmware: {name} is {subs[name]} in hall-light.yaml, the model's is {py:g}")
+    pkg = substitutions(os.path.join(ROOT, "firmware", "packages", "stairs.yaml"))
+    for name, sub in (("data", "signal_pin"), ("far", "foot_pin"), ("near", "head_pin")):
+        if subs.get(sub, pkg.get(sub)) != hl.PINS[name]:
+            problem(f"firmware: the hall light's {sub} is {subs.get(sub, pkg.get(sub))}, the model's is {hl.PINS[name]}")
+
+
 # ================================================================= the system planner
 def system_check():
     print("system planner")
@@ -1219,7 +1357,7 @@ def system_check():
 
 def main():
     for check in (parking, grow, closet, solar, workshop, hardscape, steps_check, well_check, paver_check, pond_check,
-                  flood_check, system_check):
+                  flood_check, cabinet_check, desk_check, hall_check, system_check):
         try:
             check()
         except Exception as e:                            # a page or a model changed shape: say so, carry on

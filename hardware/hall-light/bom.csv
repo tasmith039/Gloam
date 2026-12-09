@@ -1,0 +1,35 @@
+key,per,item,qty,spec,where,approx_usd,notes
+lens,light,Opal acrylic disc,1,"30 mm across, 2 mm thick, opal (white) cast acrylic",Amazon / AliExpress / a laser-cutting service,0.40,Bedded in a thin bead of silicone against the flange's back. Clear acrylic shows the LEDs as dots.
+face_screws,light,#4 × 3/4 in screws,2,Countersunk (2.8 × 19 mm),Hardware store,0.05,Through the visor and flange into the plugs.
+wall_plugs,light,Plasterboard plugs,2,"5 mm ribbed nylon plugs, for #4 to #6 screws",Hardware store,0.03,"Two a light, in the 5 mm holes the gauge marks. A stud behind a screw needs none."
+board_screws,light,M2 × 6 self-tapping screws,2,Pan head (ST2.2 × 6),Amazon / AliExpress,0.03,The board to the carrier's bosses.
+pcb,board,Step board PCB,1,"Rev A, 28 mm round, 2 layers, 1.6 mm, from board/out/step-board-gerbers.zip",JLCPCB / PCBWay,0.40,"Five is the usual minimum. JLCPCB can also fit the parts: board/out/bom-jlcpcb.csv and cpl-jlcpcb.csv, with the LCSC numbers filled in."
+ws2811,board,WS2811 LED driver,1,"Worldsemi WS2811, SOP-8",LCSC / AliExpress,0.10,"U1. Its SET pin is left open, for 800 kHz."
+ss14,board,SS14 Schottky diode,1,"40 V, 1 A, SMA",LCSC / DigiKey,0.03,D1: a board wired backwards is safe.
+r27k,board,2.7 kΩ resistor,1,"0805, 1 %",LCSC / DigiKey,0.01,"R1, feeding the WS2811's own regulator from 12 V."
+c100n,board,100 nF capacitor,1,"0805, 50 V, X7R",LCSC / DigiKey,0.01,C1.
+r33,board,33 Ω resistor,2,0805,LCSC / DigiKey,0.01,"R2 and R3, on the data in and out."
+r68,board,68 Ω resistor,1,0805,LCSC / DigiKey,0.01,"R4, the amber string's."
+r47,board,47 Ω resistor,2,0805,LCSC / DigiKey,0.01,"R5 and R6, the warm-white strings'."
+led_w,board,Warm-white LED,6,"2835, 2700 K, CRI 90, 0.2 W, about 2.9 V at 20 mA",LCSC / AliExpress,0.03,Two strings of three. On most 2835s the big pad is the anode: check yours against the board's + mark.
+led_a,board,Amber LED,4,"2835, 590 nm, about 2.05 V at 20 mA",LCSC / AliExpress,0.04,One string of four: the night glow.
+cable,hall,3-core 22 AWG cable,16 m,"0.33 mm² round, PVC, about 4.5 mm",Amazon / an LED-strip supplier,0.50,"The feed, the jumpers and the two radar leads: the planner gives the cut list."
+radar,hall,LD2410C radar presence sensor,2,"HLK-LD2410C, 24 GHz, 5 V, with its 5-pin header",Amazon / AliExpress,3.50,"In a printed pod at each end. OUT is 3.3 V, high while it sees someone. Set its range to 1.5 m in HLK's app over Bluetooth."
+pod_screws,hall,#6 × 1 in screws,4,Pan head,Hardware store,0.05,"Two a pod, into plugs."
+pod_plugs,hall,Plasterboard plugs,4,5 mm ribbed nylon,Hardware store,0.03,For the pods.
+hot_melt,hall,Hot-melt glue,1 stick,Any,Hardware store,0.20,A dab at each end of each radar holds it on the pod's ledges.
+shrink,hall,Heat-shrink,1 pack,3 mm and 6 mm,Amazon / hardware store,4.00,Over each joint in the radar leads.
+silicone,hall,Clear silicone,1,Any clear sealant,Hardware store,6.00,A thin bead for each lens.
+hole_saw,hall,35 mm (1-3/8 in) hole saw,1,A plasterboard hole saw with a pilot drill,Hardware store,8.00,One hole a light. A Forstner bit works too.
+flex_bit,hall,Flexible installer drill bit,1,"About 1.5 m long, 16 to 20 mm, with a pulling hole in its tip",Hardware store / an electrical wholesaler,30.00,"In through a light's hole, through the studs to the next; pull the cable back with it. Or borrow one."
+v2,control,V2 control board,1,"Fitted for bullets: JP1 on 1-2, the 1 A R-78E5.0-1.0",See board-v2's BOM,25.00,"J2 drives the chain (LED+, DATA, GND); J4's D8 and D9 take the radars' OUT pins, its V5 and GND their power."
+inserts,control,M3 brass heat-set inserts,12,4.6 mm OD × 5.7 mm (as V2),Amazon / AliExpress,0.10,"Eight in the box's rim, four in the board's standoffs."
+lid_screws,control,M3 × 10 screws,8,Pan or button head,Amazon / hardware store,0.08,The lid.
+board_m3,control,M3 × 6 screws,4,Any,Amazon / hardware store,0.06,The board to its standoffs.
+glands,control,1/4 in NPT cable glands,4,"Nylon, for 3 to 6.5 mm cable, with locknuts",Amazon / hardware store,0.80,"12 V in, the chain, the two radars. They hold the cables; indoors they needn't seal."
+plugs,control,1/4 in NPT blanking plugs,3,Nylon,Amazon,0.50,In the spare entries and the vent's.
+wago,control,WAGO 221-415,2,5-way lever connector,Hardware store,1.20,The 12 V and GND buses.
+fuse,control,Inline fuse holder and 1 A fuse,1,ATM blade,Auto parts store,1.50,"On the 12 V in, ahead of the board."
+supply,control,12 V 1 A plug-in supply,1,"Regulated, 12 W, UL or CE listed, with a bare-ended lead or a 5.5 × 2.1 mm plug to cut off",Amazon / an electronics shop,8.00,In the socket by the box. Its lead goes through the 12 V gland to the fuse.
+box_screws,control,#8 × 1-1/2 in screws,4,Pan head,Hardware store,0.15,"The box's ears to the wall: into a stud, or plasterboard fixings."
+box_fixings,control,Plasterboard fixings,4,"Spring toggles or metal self-drill anchors, for #8 screws",Hardware store,0.40,Where the box's ears miss a stud.

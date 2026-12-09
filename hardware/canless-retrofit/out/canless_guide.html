@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can-less retrofit: guide</title>
+<style>
+:root {
+  --bg: #f3f4f5; --surface: #ffffff; --fg: #1a1d21; --muted: #5b636d; --rule: #d9dde2; --accent: #a8740c;
+  --n12: #d8392b; --ngnd: #1f2226; --ndata: #e9b81f; --pcb: #1f5a3a; --plug: #3a3f45;
+  --font: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --cond: "IBM Plex Sans Condensed", "Arial Narrow", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111315; --surface: #1a1d20; --fg: #e6e8eb; --muted: #9aa3ad; --rule: #2d3237; --accent: #e0a93a;
+  --n12: #ef5a4a; --ngnd: #c3c9d0; --ndata: #f2c93f; --pcb: #24704a; --plug: #4a5058; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #111315; --surface: #1a1d20; --fg: #e6e8eb; --muted: #9aa3ad; --rule: #2d3237; --accent: #e0a93a;
+  --n12: #ef5a4a; --ngnd: #c3c9d0; --ndata: #f2c93f; --pcb: #24704a; --plug: #4a5058; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 15px/1.6 var(--font); margin: 0; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 28px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header { display: grid; gap: 8px; margin-bottom: 20px; }
+.eyebrow { font: 600 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font: 700 clamp(28px, 4vw, 40px)/1.05 var(--cond); margin: 0; text-wrap: balance; letter-spacing: -.01em; }
+h2 { font: 700 23px/1.2 var(--cond); margin: 0; letter-spacing: .005em; }
+h3 { font: 600 15px/1.3 var(--font); margin: 18px 0 8px; }
+.lede { max-width: 70ch; color: var(--muted); margin: 0; }
+a { color: var(--accent); }
+.links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.links a { font: 600 13px/1 var(--font); text-decoration: none; border: 1px solid var(--rule); background: var(--surface);
+  padding: 9px 12px; border-radius: 8px; }
+.glance { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin: 18px 0 8px; }
+.glance div { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; }
+.glance b { display: block; font: 700 20px/1.2 var(--cond); font-variant-numeric: tabular-nums; }
+.glance span { color: var(--muted); font-size: 13px; }
+.layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: start; margin-top: 22px; }
+@media (max-width: 860px) { .layout { grid-template-columns: minmax(0, 1fr); } nav.toc { position: static; } }
+nav.toc { position: sticky; top: 14px; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px;
+  padding: 10px 6px; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+nav.toc li { counter-increment: s; }
+nav.toc a { display: flex; gap: 8px; align-items: baseline; padding: 5px 8px; border-radius: 6px; color: var(--fg);
+  text-decoration: none; font-size: 14px; }
+nav.toc a::before { content: counter(s); font: 600 12px/1 var(--mono); color: var(--muted); min-width: 1.4em; }
+nav.toc a.done { color: var(--muted); text-decoration: line-through; }
+nav.toc a:hover { background: var(--bg); }
+nav.toc .prog { font: 600 12px/1 var(--mono); color: var(--muted); padding: 8px 8px 4px; }
+section.step { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 18px 20px 14px;
+  margin-bottom: 16px; scroll-margin-top: 14px; }
+.step-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  margin-bottom: 10px; }
+.step-head .n { font: 600 12px/1 var(--mono); color: var(--accent); letter-spacing: .08em; text-transform: uppercase; }
+.donebox { display: inline-flex; gap: 7px; align-items: center; font-size: 13.5px; color: var(--muted); cursor: pointer; }
+.donebox input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+section.step.is-done { opacity: .72; }
+p, li { max-width: 78ch; }
+ul, ol { padding-left: 1.3em; }
+li { margin: 4px 0; }
+ul.tight li { margin: 0; }
+ul.check { list-style: none; padding-left: 0; }
+ul.check li { padding-left: 1.6em; position: relative; }
+ul.check li::before { content: ""; position: absolute; left: 0; top: .35em; width: 12px; height: 12px;
+  border: 1.5px solid var(--muted); border-radius: 3px; }
+.note { border-left: 3px solid var(--accent); padding: 4px 0 4px 12px; color: var(--muted); }
+.mut { color: var(--muted); font-size: 13px; }
+code { font: 13px/1.4 var(--mono); background: var(--bg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--bg); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin: 6px 0 12px; }
+figure.fig, div.fig { margin: 6px 0 12px; background: var(--bg); border: 1px solid var(--rule); border-radius: 10px;
+  padding: 10px; }
+.fig.wide { overflow-x: auto; }
+img.shot { display: block; width: 100%; height: auto; border-radius: 6px; background: #fff; }
+figcaption { font-size: 13.5px; color: var(--muted); padding: 8px 2px 0; }
+svg.dia { display: block; width: 100%; min-width: 680px; height: auto; }
+svg .encl { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 5; }
+svg .blk { fill: var(--surface); stroke: var(--muted); stroke-width: 1.5; }
+svg .pcb { fill: var(--pcb); stroke: none; }
+svg .plug { fill: var(--plug); }
+svg .gland { fill: var(--muted); opacity: .55; }
+svg .fuse { fill: var(--surface); stroke: var(--fg); stroke-width: 1.5; }
+svg .fuse-link { stroke: var(--fg); stroke-width: 1.2; }
+svg .splice { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+svg .port { fill: var(--surface); stroke: var(--fg); stroke-width: 1.5; }
+svg .w { fill: none; stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; }
+svg .wp { stroke: var(--n12); } svg .wg { stroke: var(--ngnd); } svg .wd { stroke: var(--ndata); }
+svg .cable { stroke: var(--muted); stroke-width: 4; }
+svg .px { fill: #f5f2e8; stroke: var(--muted); stroke-width: 1.2; }
+svg .joint { fill: var(--plug); }
+svg .lab { fill: var(--fg); font: 500 13px var(--font); }
+svg .lab.hd { font: 700 14.5px var(--cond); }
+svg .lab.sm { font-size: 12px; }
+svg .lab.xs { font-size: 11px; }
+svg .lab.mut { fill: var(--muted); }
+svg .lab.inv { fill: #f2f4f2; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 8px 2px 0; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.sw { width: 22px; height: 6px; border-radius: 3px; display: inline-block; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; min-width: 640px; }
+th, td { text-align: left; vertical-align: top; padding: 7px 8px; border-bottom: 1px solid var(--rule); }
+th { font: 600 12px/1.2 var(--font); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+footer { color: var(--muted); font-size: 13px; margin-top: 24px; }
+
+:root { --accent: #5b6b8a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --accent: #9fb0d6; } }
+:root[data-theme="dark"] { --accent: #9fb0d6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">Open lighting · can-less retrofit</div>
+  <h1>Can-less retrofit: guide</h1>
+  <p class="lede">Run a shop-bought can-less downlight on ESPHome, so Home Assistant sees it with the rest of the
+  lights and no cloud. A Tuya one on a BK7231 is reflashed in place and stays on Wi-Fi. A Bluetooth-only one gets a
+  XIAO ESP32-C6 in place of its module and joins the Thread mesh. Steps 2 to 4 are the first; steps 5 to 7 the
+  second.</p>
+  <div class="links"><a href="../../../firmware/out/firmware.html">Firmware</a></div>
+</header>
+<div class="glance"><div><b>No printing</b><span>the downlight stays as it is</span></div><div><b>Tuya BK7231</b><span>reflashed in place, on Wi-Fi</span></div><div><b>Bluetooth only</b><span>a XIAO ESP32-C6 swapped in, on Thread</span></div><div><b>One light</b><span>brightness and colour temperature</span></div><div><b>The wall switch</b><span>still turns it on</span></div><div><b>Untested</b><span>on any downlight yet</span></div></div>
+<div class="layout">
+<nav class="toc" aria-label="Steps"><div class="prog"></div><ol><li><a href="#which">Find out which it is</a></li><li><a href="#pins">Read its pins</a></li><li><a href="#flash">Flash it</a></li><li><a href="#adopt">Add it to Home Assistant</a></li><li><a href="#open">Swap: open the driver</a></li><li><a href="#wire">Swap: wire the XIAO</a></li><li><a href="#check">Check it</a></li><li><a href="#bom">What you need</a></li></ol></nav>
+<main><section class="step" id="which"><div class="step-head"><div><div class="n">Step 1</div><h2>Find out which it is</h2></div><label class="donebox"><input type="checkbox"> Done</label></div>
+<div class="fig wide"><svg viewBox="0 0 1000 300" class="dia" role="img" aria-label="Which route a downlight takes, by its module"><rect x="20" y="115" width="180" height="70" rx="10" class="blk"/><text x="110.0" y="144.0" class="lab hd" text-anchor="middle">The downlight</text><text x="110.0" y="162.0" class="lab xs mut" text-anchor="middle">its module&#x27;s label</text><rect x="300" y="20" width="260" height="70" rx="10" class="blk"/><text x="430.0" y="49.0" class="lab hd" text-anchor="middle">BK7231N or BK7231T</text><text x="430.0" y="67.0" class="lab xs mut" text-anchor="middle">CB2S, CB2L, CBU, WB2L, WB2S …</text><rect x="300" y="115" width="260" height="70" rx="10" class="blk"/><text x="430.0" y="144.0" class="lab hd" text-anchor="middle">ESP8266 or ESP32</text><text x="430.0" y="162.0" class="lab xs mut" text-anchor="middle">ESPHome runs on it as it is</text><rect x="300" y="210" width="260" height="70" rx="10" class="blk"/><text x="430.0" y="239.0" class="lab hd" text-anchor="middle">Bluetooth only, or other</text><text x="430.0" y="257.0" class="lab xs mut" text-anchor="middle">nothing ESPHome runs on</text><rect x="680" y="20" width="300" height="70" rx="10" class="pcb"/><text x="830.0" y="49.0" class="lab hd inv" text-anchor="middle">Reflash it</text><text x="830.0" y="67.0" class="lab xs inv" text-anchor="middle">canless-tuya.yaml · Wi-Fi</text><rect x="680" y="115" width="300" height="70" rx="10" class="blk"/><text x="830.0" y="144.0" class="lab hd" text-anchor="middle">Reflash it, your own YAML</text><text x="830.0" y="162.0" class="lab xs mut" text-anchor="middle">packages/canless.yaml for the light</text><rect x="680" y="210" width="300" height="70" rx="10" class="pcb"/><text x="830.0" y="239.0" class="lab hd inv" text-anchor="middle">Swap in a XIAO ESP32-C6</text><text x="830.0" y="257.0" class="lab xs inv" text-anchor="middle">canless-c6.yaml · Thread</text><path d="M200,150 L250,150 L250,55 L300,55" class="w wd" stroke-width="2"/><path d="M560,55 L680,55" class="w wd" stroke-width="2"/><path d="M200,150 L250,150 L250,150 L300,150" class="w wd" stroke-width="2"/><path d="M560,150 L680,150" class="w wd" stroke-width="2"/><path d="M200,150 L250,150 L250,245 L300,245" class="w wd" stroke-width="2"/><path d="M560,245 L680,245" class="w wd" stroke-width="2"/></svg></div>
+<p>A can-less downlight is a thin round panel with a small driver box on a lead. The radio module is in the driver
+box. Its app is a first clue: Tuya's Smart Life or the brand's own Wi-Fi app means a Wi-Fi module, often a Tuya one; an
+app that only works close by over Bluetooth means a Bluetooth module.</p>
+<ol>
+<li><b>Unplug it</b> from the mains, or turn its circuit off at the breaker, before you open anything. The driver box
+holds mains: work on it only unplugged.</li>
+<li>Open the driver box (clips or two small screws) and find the module: a small board on the driver's board, often
+with a printed antenna. Read the label on its shield or board.</li>
+<li><b>CB2S, CB2L, CBU, WB2L, WB2S</b> and their kin are Tuya modules on a Beken BK7231N or BK7231T: reflash it (steps
+2 to 4). <b>An ESP8266 or ESP32</b> module (TYWE, ESP-…) runs ESPHome as it is: write your own device file with the
+light from <code>packages/canless.yaml</code>. <b>Bluetooth only, or a chip ESPHome doesn't run on</b>: swap in a XIAO
+(steps 5 to 7), or leave it.</li>
+</ol>
+<p class="note">Some lights bought as "Tuya" have other chips now. The label, not the listing, says which.</p></section><section class="step" id="pins"><div class="step-head"><div><div class="n">Step 2</div><h2>Read its pins</h2></div><label class="donebox"><input type="checkbox"> Done</label></div>
+<p>Each Tuya light keeps its own pin map in its flash: which pin is the warm white, which the cool, and whether it's two
+whites or brightness and a colour. The pins differ from one light to the next, so read them before flashing.</p>
+<ol>
+<li><b>Over the air:</b> tuya-cloudcutter's profile for your light, if it has one, lists its pins.</li>
+<li><b>Or from the flash:</b> with the module on a USB serial adapter (step 3's wiring), read the whole flash with
+ltchiptool and open it with its UPK2ESPHome plugin. It finds the Tuya config and gives the pins as ESPHome lines.
+Keep the flash dump: it's the way back to the stock firmware.</li>
+<li>Look for the two PWM pins. Named <i>c</i> and <i>w</i> (cool and warm), they're two whites: this guide's
+light. Named for brightness and colour temperature, the light wants ESPHome's <code>color_temperature</code> platform
+in place of <code>cwww</code>: <code>packages/canless.yaml</code> says how.</li>
+</ol>
+<p class="note">The file's defaults, P26 for the warm and P24 for the cool, are only where many CB2L-based
+lights have them. Wrong pins can't hurt the light, but its colours will be swapped or it won't light.</p></section><section class="step" id="flash"><div class="step-head"><div><div class="n">Step 3</div><h2>Flash it</h2></div><label class="donebox"><input type="checkbox"> Done</label></div>
+<ol>
+<li><b>Write its file.</b> Copy <code>firmware/canless-tuya.yaml</code> to the light's own name. Put in its pins, its
+two whites' colour temperatures, and a <code>canless_tuya_api_key</code> in <code>secrets.yaml</code> (or the light's
+own key name). Your Wi-Fi's name and password come from <code>secrets.yaml</code> too.</li>
+<li><b>Over the air, if you can:</b> tuya-cloudcutter flashes many Tuya lights without opening them, as long as
+their firmware is old enough. Flash its ESPHome Kickstart image, join the light to your Wi-Fi from its own hotspot, and
+then <code>esphome run</code> your file over the air.</li>
+<li><b>Or over serial:</b> unplugged, solder fine wires to the module's TX1, RX1, GND and 3V3 pads and connect them to
+a 3.3 V USB serial adapter (TX to RX, RX to TX). Power it from the adapter, never from the mains while it's wired.
+<code>esphome compile</code> your file, then write the UF2 image ESPHome makes with ltchiptool, which tells you when to
+short CEN to GND to start the module's bootloader.</li>
+<li>Take the wires off, close the driver box, and plug the light back in.</li>
+</ol></section><section class="step" id="adopt"><div class="step-head"><div><div class="n">Step 4</div><h2>Add it to Home Assistant</h2></div><label class="donebox"><input type="checkbox"> Done</label></div>
+<p>It comes up on your Wi-Fi as an ESPHome device, and Home Assistant offers to add it. It shows:</p>
+<ul>
+<li><b>Downlight:</b> one light with brightness and colour temperature, between its two whites.</li>
+<li><b>Wi-Fi signal</b> and <b>Restart</b>.</li>
+</ul>
+<p>It works from the wall switch with Home Assistant down: switched on, it comes back as it was. With constant
+brightness the two whites always add up to one white's worth, so a colour between them doesn't overdrive the driver.
+The PWM is 1000 Hz, as most Tuya lights run; if the light buzzes or a phone's camera shows bands, try 20000.</p>
+<p class="note">A BK7231 has Wi-Fi and no Thread, so this light is on Wi-Fi, not the Gloam lights' Thread mesh.</p></section><section class="step" id="open"><div class="step-head"><div><div class="n">Step 5</div><h2>Swap: open the driver</h2></div><label class="donebox"><input type="checkbox"> Done</label></div>
+<p>For a downlight whose module is Bluetooth only, or anything ESPHome can't run: take the module out and wire a XIAO
+ESP32-C6 to its pads. Then the light is on Thread, with the rest of the Gloam lights.</p>
+<ol>
+<li><b>Unplugged.</b> Open the driver box and find the module's pads: a supply (3.3 V, sometimes 5 V), ground, and
+two PWM lines to the driver's dimming inputs. The module's own datasheet gives its pinout; if it hasn't one, follow
+the traces from its pins to the driver IC's PWM or DIM pins.</li>
+<li><b>Measure the supply.</b> Only if you can work safely near live mains: with it plugged in, meter the module's
+supply pads to ground and note the volts. Unplug it again.</li>
+<li><b>Will it run a XIAO?</b> An ESP32-C6 on Thread draws up to about 100 mA; a Bluetooth module far less. Find the
+part that makes the module's supply (a small regulator by the module). If it's rated for 150 mA or more, go on. If not,
+or you can't tell, this downlight isn't a good one to swap: try another.</li>
+<li>Desolder the module, or cut its supply and PWM pads free, so it can't drive the lines.</li>
+</ol>
+<p class="note">Inside the driver box is mains. If you're not sure how to work on it safely, don't: leave the light as
+it is, or have someone qualified do it.</p></section><section class="step" id="wire"><div class="step-head"><div><div class="n">Step 6</div><h2>Swap: wire the XIAO</h2></div><label class="donebox"><input type="checkbox"> Done</label></div>
+<ol>
+<li><b>Flash it first,</b> over USB, before it goes anywhere near the driver: copy
+<code>firmware/canless-c6.yaml</code> to the light's own name, add a <code>canless_c6_api_key</code> to
+<code>secrets.yaml</code>, and <code>esphome run</code> it. It joins your Thread network and Home Assistant offers to
+add it.</li>
+<li><b>Wire it,</b> unplugged: the supply to the XIAO's 3V3 pin if it's 3.3 V, or its 5V pin if it's 5 V; ground to
+GND; the warm white's PWM line to D8 and the cool's to D9. Fine silicone wire, heat-shrink on each joint.</li>
+<li><b>Insulate it.</b> Wrap the XIAO in polyimide tape, its antenna end free, and tuck it into the driver box on the
+low-voltage side, away from the mains terminals and the driver's hot parts.</li>
+<li>Close the box and plug it in.</li>
+</ol></section><section class="step" id="check"><div class="step-head"><div><div class="n">Step 7</div><h2>Check it</h2></div><label class="donebox"><input type="checkbox"> Done</label></div>
+<ol>
+<li>From Home Assistant, take the colour all the way warm, then all the way cool: only one white should light at each
+end. If the colours are the wrong way round, swap <code>warm_pin</code> and <code>cool_pin</code>.</li>
+<li>Dim it right down and look at it through a phone's camera: bands or flicker mean the driver wants another PWM
+frequency.</li>
+<li>Turn it off and on at the wall: it should come back as it was.</li>
+<li>For a swapped light: after an hour on, unplug it and feel the driver box. Warm is fine; hot near the XIAO means
+the supply is working too hard.</li>
+</ol></section><section class="step" id="bom"><div class="step-head"><div><div class="n">Step 8</div><h2>What you need</h2></div><label class="donebox"><input type="checkbox"> Done</label></div><h3>To reflash a Tuya downlight</h3><div class="scroll"><table><thead><tr><th>Item</th><th class=n>Qty</th><th>What to get</th><th class=n>≈ each</th><th>Notes</th></tr></thead><tbody><tr><td>USB to serial adapter</td><td class=n>1</td><td>3.3 V logic (a CP2102, CH340 or FT232 board with a 3.3 V setting)<div class=mut>Amazon / AliExpress</div></td><td class=n>$4.00</td><td>Only if the downlight can&#x27;t be flashed over the air. Never 5 V logic on the module&#x27;s pins.</td></tr><tr><td>Fine hook-up wire</td><td class=n>4 x 100 mm</td><td>30 AWG, silicone or wire-wrap<div class=mut>Amazon / AliExpress</div></td><td class=n>$0.20</td><td>To the module&#x27;s TX1, RX1, GND and 3V3 pads while flashing. Take them off afterwards.</td></tr></tbody></table></div><h3>To swap in a XIAO</h3><div class="scroll"><table><thead><tr><th>Item</th><th class=n>Qty</th><th>What to get</th><th class=n>≈ each</th><th>Notes</th></tr></thead><tbody><tr><td>Seeed XIAO ESP32-C6</td><td class=n>1</td><td>With its castellated pads; no headers<div class=mut>Seeed / DigiKey / Mouser</div></td><td class=n>$5.50</td><td>In place of the downlight&#x27;s Bluetooth module. Flash it over USB first.</td></tr><tr><td>Fine hook-up wire</td><td class=n>4 x 80 mm</td><td>28 or 30 AWG, silicone<div class=mut>Amazon / AliExpress</div></td><td class=n>$0.20</td><td>3V3 or 5V, GND, D8 and D9 to the old module&#x27;s pads.</td></tr><tr><td>Polyimide (Kapton) tape</td><td class=n>1 roll</td><td>10 or 12 mm wide<div class=mut>Amazon</div></td><td class=n>$4.00</td><td>Round the XIAO, so nothing of it touches the driver&#x27;s board.</td></tr><tr><td>Heat-shrink</td><td class=n>1 pack</td><td>1.5 to 3 mm<div class=mut>Amazon / hardware store</div></td><td class=n>$4.00</td><td>Over each joint.</td></tr></tbody></table></div>
+<p class="mut">The downlight itself, and nothing printed. The same list is in <code>out/bom.md</code>.</p></section>
+<footer>Generated by <code>hardware/canless-retrofit/build_guide.py</code>. Nothing here has been flashed onto a
+downlight yet. Ticks are kept in this browser only.</footer>
+</main>
+</div>
+</div>
+<script>
+const KEY = 'canless-guide-v1';
+const done = new Set(JSON.parse(localStorage.getItem(KEY) || '[]'));
+function sync() {
+  document.querySelectorAll('section.step').forEach(s => {
+    const on = done.has(s.id);
+    s.classList.toggle('is-done', on);
+    s.querySelector('.donebox input').checked = on;
+    const a = document.querySelector(`nav.toc a[href="#${s.id}"]`);
+    if (a) a.classList.toggle('done', on);
+  });
+  document.querySelector('.prog').textContent = `${done.size} of ${document.querySelectorAll('section.step').length} done`;
+}
+document.querySelectorAll('.donebox input').forEach(cb => cb.addEventListener('change', () => {
+  const id = cb.closest('section').id;
+  cb.checked ? done.add(id) : done.delete(id);
+  localStorage.setItem(KEY, JSON.stringify([...done]));
+  sync();
+}));
+sync();
+</script>
+</body>
+</html>

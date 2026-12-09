@@ -1,0 +1,28 @@
+key,per,item,qty,spec,where,approx_usd,notes
+strip,light,24 V CCT COB LED strip,0.5 m,"24 V, two whites (2700 K and 6500 K), CRI 90+, about 12 W/m a white, 10 mm wide, 3 pads (+, warm, cool)",Amazon / AliExpress,8.00,"Two rows of 225 mm, cut at the marked cut points. Linked at one end, + to +, warm to warm, cool to cool."
+bar,light,Aluminium flat bar,1,"40 x 4 mm, 240 mm long",Hardware store / metals supplier,4.00,"The strips' heat sink, its top open to the air. Drill four 3.4 mm holes, 8 mm in from the ends and 5 mm in from the sides."
+diffuser,light,Opal acrylic,1,"1.5 mm, cut to 243 x 41 mm",Plastics supplier / Amazon,3.00,"Cut with a scoring knife and snap. It rests on the head's lips under the bar."
+head_screw,light,M3 x 8 countersunk screw,4,ISO 10642,Amazon / hardware store,0.05,The bar into the head's inserts.
+head_insert,light,M3 brass heat-set insert,4,"4.6 mm OD x 5.7 mm (as V2)",Amazon,0.10,In the head's corner bosses.
+lead,light,3-core cable,1.5 m,"24 AWG, thin and flexible (about 4 mm)",Amazon,0.80,"From the head along the arms to the base, with slack at each joint."
+lead_clips,light,Small cable clips or spiral wrap,6,For 4 mm cable,Amazon,0.10,"Under each tube, two a tube."
+tube,arm,Aluminium round tube,2,"10 mm OD x 1 mm wall, cut to 294 mm each for 330 mm arms",Hardware store / metals supplier,3.00,The arms. The model gives the length for yours.
+epoxy,arm,Two-part epoxy,1,"5-minute or slower",Hardware store,6.00,"The tubes into the lugs' sockets, and the shot in the base."
+pin_screw,arm,M3 x 16 screw and nut,4,"Through each socket and its tube",Amazon / hardware store,0.08,Pins each lug on its tube as well as the epoxy.
+bolt,arm,M5 x 25 hex bolt,3,"ISO 4017, stainless",Hardware store,0.20,"One a joint, its head in the knob."
+insert5,arm,M5 brass heat-set insert,3,"6.4 mm hole, about 8 mm long",Amazon,0.20,"In each joint's far cheek."
+washer,arm,Fibre washer,6,"20 mm OD, 5.3 mm hole, 1 mm thick",Hardware store / Amazon,0.10,"Two a joint, either side of the tongue. They set the friction: not nylon, which slips."
+yoke_screw,arm,M3 x 10 button-head screw,4,ISO 7380,Amazon / hardware store,0.05,The yoke onto the base.
+shot,control,Steel shot,1.7 kg,"Air-gun or blasting shot, 2 to 4 mm",Hardware store / Amazon,8.00,"Into the ring round the base's bay, then flooded with thin epoxy so it sets solid."
+xiao,control,Seeed XIAO ESP32-C6,1,"With headers",Seeed / DigiKey,5.50,Runs ESPHome over Thread. Socket it.
+stripboard,control,Stripboard,1,"18 x 8 holes (46 x 20 mm), 2.54 mm",Amazon,0.50,"The XIAO's sockets, the two MOSFETs, their gate resistors and pull-downs."
+fet,control,IRLB8721 MOSFET,2,"N channel, logic level, TO-220",DigiKey / Mouser,0.80,"The warm white on D8, the cool on D9. Under half an amp each: no heat sink."
+resistors,control,Resistors,1 set,"Two 100 Ω (gates), two 10 kΩ (pull-downs)",Amazon / DigiKey,0.50,
+buck,control,MP1584 buck module,1,"Set to 5.0 V before it's wired in",Amazon / AliExpress,1.00,24 V to the XIAO's 5 V pin.
+encoder,control,EC11 rotary encoder with push switch,1,"20 detents, 6 mm D shaft, 15 or 20 mm long, M7 bushing",Amazon / DigiKey,1.50,"Through the base's top, its nut on top. A, B and the switch to D0, D1 and D2; the common pins to GND."
+knob,control,Knurled knob,1,"For a 6 mm D shaft, about 26 mm across",Amazon,1.00,
+jack,control,5.5 x 2.1 mm panel DC jack,1,8 mm hole,Amazon,0.80,At the base's back.
+base_insert,control,M3 brass heat-set insert,8,"4.6 mm OD x 5.7 mm",Amazon,0.10,"Four for the floor, four for the yoke."
+floor_screw,control,M3 x 8 countersunk screw,4,ISO 10642,Amazon / hardware store,0.05,The floor.
+felt,control,Felt pads,3,"18 mm round, self-adhesive",Hardware store,0.10,Under the floor.
+supply,power,24 V plug-in supply,1,"Mean Well GST18A24 at the defaults; GST25A24 or GST40A24 as the planner picks; 5.5 x 2.1 mm plug",DigiKey / Mouser,11.00,

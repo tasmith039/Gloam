@@ -1,0 +1,68 @@
+# Can-less retrofit, Tuya (hardware/canless-retrofit): a Tuya Wi-Fi can-less downlight whose module is a Beken
+# BK7231N (a CB2S, CB2L, CBU or WB2L, say), reflashed with ESPHome in place. Nothing is opened unless it has to be.
+#
+# A BK7231N has Wi-Fi and no Thread, so this is a Wi-Fi device, on its own: it doesn't use base.yaml, which is the
+# XIAO ESP32-C6's. It uses the same API key scheme and the generic Wi-Fi secrets.
+#
+# The pins are the downlight's own, and they differ from one to the next: read them from its Tuya config before
+# flashing (the guide says how), and put them below. P24 and P26 are only where many CB2L-based lights have them.
+# For a BK7231T, change the board to generic-bk7231t-qfn32-tuya.
+#
+# Not yet flashed onto a downlight. It passes `esphome config`; it hasn't been compiled.
+
+substitutions:
+  name: canless-tuya
+  friendly_name: Downlight
+  api_key: !secret canless_tuya_api_key
+  warm_pin: P26                     # from the downlight's Tuya config: check yours
+  cool_pin: P24
+  pwm_hz: "1000"                    # what most Tuya CCT lights use; some drivers want 20 kHz
+  warm_k: "2700"
+  cool_k: "6500"
+  cct: "3000"
+  bright: "100"
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  min_version: 2026.11.0
+
+bk72xx:
+  board: generic-bk7231n-qfn32-tuya
+
+logger:
+
+api:
+  encryption:
+    key: ${api_key}
+
+ota:
+  - platform: esphome
+    password: ${api_key}            # the API key doubles as the OTA password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+output:
+  - platform: libretiny_pwm
+    id: canless_warm
+    pin: ${warm_pin}
+    frequency: ${pwm_hz} Hz
+  - platform: libretiny_pwm
+    id: canless_cool
+    pin: ${cool_pin}
+    frequency: ${pwm_hz} Hz
+
+sensor:
+  - platform: wifi_signal
+    name: Wi-Fi signal
+    entity_category: diagnostic
+
+button:
+  - platform: restart
+    name: Restart
+    entity_category: config
+
+packages:
+  light: !include packages/canless.yaml

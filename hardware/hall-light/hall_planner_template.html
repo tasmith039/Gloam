@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hall Light · Hall Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root {
+  --bg: #f1eee8; --panel: #faf8f4; --fg: #1f1c18; --muted: #645d54; --line: #dcd6cc; --chip: #e8e3da;
+  --accent: #8a5a1e; --accent-ink: #fff; --ok: #2f7d4f; --warn: #b7791f; --bad: #b3261e; --feed: #2f6fb3;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #e3a95c; --accent-ink: #1f1406; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #e3a95c; --accent-ink: #1f1406; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font-body); }
+.wrap { display: grid; grid-template-columns: 360px minmax(0, 1fr); min-height: 100vh; }
+aside { background: var(--panel); border-right: 1px solid var(--line); padding: 24px 22px 40px; display: grid; gap: 18px; align-content: start; }
+main { padding: 26px 28px 60px; display: grid; gap: 22px; align-content: start; min-width: 0; }
+.eyebrow { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font: 600 28px/1.1 var(--font-display); letter-spacing: -0.01em; }
+h2 { margin: 0 0 10px; font: 600 16px/1.2 var(--font-display); }
+h3 { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { margin: 8px 0 0; color: var(--muted); }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
+legend { padding: 0; margin-bottom: 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+label.f { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 10px; align-items: center; font-size: 13px; }
+label.f small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+input, select { font: 400 13px var(--font-mono); padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 100%; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.runs { display: grid; gap: 6px; }
+.run { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; align-items: center; }
+.run select { grid-column: 1 / 4; }
+.runs .hd { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; font-size: 11px; color: var(--muted); }
+.run + .run { border-top: 1px dashed var(--line); padding-top: 6px; }
+button { font: 500 13px/1 var(--font-body); padding: 8px 11px; border-radius: 7px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); cursor: pointer; }
+button.x { padding: 6px 0; width: 28px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.card .k { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.card .v { font: 600 24px/1.15 var(--font-display); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.card .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+section.ctl { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 14px; min-width: 0; }
+.ctl-h { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.ctl-h h2 { margin: 0; }
+.pill { font: 500 12px/1 var(--font-mono); padding: 5px 8px; border-radius: 999px; background: var(--chip); color: var(--fg); }
+.pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+svg.strip { width: 100%; height: auto; display: block; }
+svg .axis { stroke: var(--line); }
+svg .chain { stroke: var(--fg); stroke-width: 2; }
+svg .run-b { stroke: var(--muted); stroke-dasharray: 3 3; }
+svg .lbl { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg .lbl.f { fill: var(--feed); }
+svg .volt { fill: none; stroke: var(--accent); stroke-width: 2; }
+svg .lim { stroke: var(--bad); stroke-dasharray: 5 4; }
+svg .feed { fill: var(--feed); }
+svg .feedline { stroke: var(--feed); stroke-width: 1.5; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { font: 500 11px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+td.n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.warns { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.warns li.bad::marker { color: var(--bad); } .warns li.warn::marker { color: var(--warn); } .warns li.ok::marker { color: var(--ok); }
+pre { margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--chip); font: 400 12.5px/1.5 var(--font-mono); overflow-x: auto; }
+.copy { float: right; margin: -4px 0 6px 8px; }
+.note { font-size: 12.5px; color: var(--muted); margin: 0; }
+.links a { color: var(--accent); }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); } main { padding: 20px 16px 50px; } }
+</style>
+<style>
+svg.chart { width: 100%; height: auto; display: block; }
+svg.chart .grid { stroke: var(--line); }
+svg.chart .ax { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg.chart .bar { fill: var(--accent); }
+svg.chart .need { stroke: var(--bad); stroke-dasharray: 5 4; }
+svg.chart .cell { stroke: var(--panel); stroke-width: 1; }
+svg.chart .mark { stroke: var(--feed); stroke-width: 1.5; }
+svg.chart .markl { fill: var(--feed); font: 400 11px var(--font-mono); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.scroll { overflow-x: auto; }
+.yaml-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside>
+    <header>
+      <p class="eyebrow">Gloam · hall light</p>
+      <h1>Hall planner</h1>
+      <p class="lede">Put in your hall, its cable and its LEDs. It works out the light on the floor down the hall's middle, the volts that reach each light down the chain and whether the LED strings still get their current, the power, a walk down the hall, the cables to cut and the ESPHome lines. It updates as you type.</p>
+      <p class="note links"><a href="__VIEWER_URL__" target="_blank" rel="noopener">3D model</a> · <a href="__GUIDE_URL__" target="_blank" rel="noopener">Build guide</a></p>
+    </header>
+
+    <fieldset>
+      <legend>The hall</legend>
+      <label class="f"><span>Lights<small>along one wall</small></span><input id="lights" type="number" step="1" min="1" max="20"></label>
+      <label class="f"><span>Spacing, m<small>centre to centre</small></span><input id="spacing" type="number" step="0.05" min="0.4" max="3"></label>
+      <label class="f"><span>Hall width, m<small>wall to wall</small></span><input id="hallW" type="number" step="0.05" min="0.7" max="3"></label>
+      <label class="f"><span>Height, mm<small>the lights' centres, above the floor</small></span><input id="height" type="number" step="10" min="150" max="600"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The cable</legend>
+      <label class="f"><span>Cable<small>3-core, the same throughout</small></span><select id="awg"></select></label>
+      <label class="f"><span>Feed, m<small>the box to the nearest light</small></span><input id="feed" type="number" step="0.1" min="0.1" max="30"></label>
+      <label class="f"><span>Each jumper, m<small>from one light to the next</small></span><input id="jump" type="number" step="0.05" min="0.2" max="4"></label>
+      <label class="f"><span>Far radar's lead, m</span><input id="sensorF" type="number" step="0.1" min="0.5" max="30"></label>
+      <label class="f"><span>Near radar's lead, m</span><input id="sensorN" type="number" step="0.1" min="0.5" max="30"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The LEDs</legend>
+      <label class="f">Warm white<select id="ledW"></select></label>
+      <label class="f">Amber<select id="ledA"></select></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>How it behaves</legend>
+      <label class="f"><span>Walking, %<small>the warm white while someone's in the hall</small></span><input id="walk" type="number" step="5" min="5" max="100"></label>
+      <label class="f"><span>Night glow, %<small>the amber after dark; 0 for none</small></span><input id="glow" type="number" step="5" min="0" max="100"></label>
+      <label class="f"><span>Step delay, ms<small>between one light and the next</small></span><input id="stepMs" type="number" step="25" min="0" max="2000"></label>
+      <label class="f"><span>Fade, ms</span><input id="fadeMs" type="number" step="50" min="0" max="3000"></label>
+      <label class="f"><span>Stay on, s<small>after a radar last saw anyone</small></span><input id="stay" type="number" step="5" min="5" max="600"></label>
+    </fieldset>
+    <div style="display:flex;gap:8px"><button id="reset" type="button">Reset</button></div>
+  </aside>
+
+  <main>
+    <div class="cards" id="cards"></div>
+
+    <section class="ctl">
+      <div class="ctl-h"><h2>On the floor</h2><span class="pill" id="luxPill"></span></div>
+      <svg class="chart" id="luxChart" viewBox="0 0 900 260" role="img" aria-label="The lux on the floor down the hall's middle, from the first light to the last"></svg>
+      <p class="note">The lux on the floor down the middle of the hall while someone's walking, from the far end's light to the near end's. The dots are the lights. A night path wants a few lux: enough to see the floor, little enough that eyes stay used to the dark.</p>
+    </section>
+
+    <section class="ctl">
+      <div class="ctl-h"><h2>Down the chain</h2><span class="pill" id="voltPill"></span></div>
+      <svg class="chart" id="voltChart" viewBox="0 0 900 260" role="img" aria-label="The volts at each light, from the box down the chain"></svg>
+      <p class="note">The volts reaching each light with every light full on, from the first on the chain (the nearest the box) to the last. Each board loses a little in its diode, and the LED strings need theirs; the line is what the worst string needs to keep its current.</p>
+    </section>
+
+    <section class="ctl">
+      <div class="ctl-h"><h2>A walk down the hall</h2><span class="pill" id="walkPill"></span></div>
+      <svg class="chart" id="walkChart" viewBox="0 0 900 260" role="img" aria-label="Each light's warm white over a walk down the hall"></svg>
+      <p class="note">Someone comes in at the far end, where the radar sees them for 2 s, walks down the hall at 1.1 m/s, and is seen by the near end's radar for 2 s more. Each row is a light, the far end's at the bottom; the darker the colour, the brighter it is.</p>
+    </section>
+
+    <section class="ctl">
+      <h2>Each light</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Light</th><th class="n">On the chain</th><th class="n">Volts in</th><th class="n">White spare</th><th class="n">Amber spare</th></tr></thead>
+        <tbody id="stepTable"></tbody>
+      </table></div>
+    </section>
+
+    <section class="ctl">
+      <h2>Checks</h2>
+      <ul class="warns" id="warns"></ul>
+    </section>
+
+    <section class="ctl">
+      <h2>Cables to cut</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Cable</th><th class="n">Each</th><th class="n">How many</th><th class="n">In all</th></tr></thead>
+        <tbody id="cutTable"></tbody>
+      </table></div>
+    </section>
+
+    <section class="ctl">
+      <div class="yaml-h"><h2>ESPHome</h2><button id="copy" class="copy" type="button">Copy</button></div>
+      <p class="note">Put these in the <code>substitutions:</code> of <code>firmware/hall-light.yaml</code>.</p>
+      <pre id="yaml"></pre>
+    </section>
+
+    <section class="ctl">
+      <h2>How it works it out</h2>
+      <ul class="warns">
+        <li>The chain is the step light's: each step board draws 18.5 mA for each of its three strings when they're on, and about 3.5 mA dark. The chain starts at the box with 12 V less the V2 board's bridge (about 0.9 V), and each length of cable loses its amps × its resistance there and back.</li>
+        <li>On each board, the SS14 diode drops about 0.35 V. A warm-white string needs three LEDs' forward volts and 47 Ω × 18.5 mA; an amber string four LEDs and 68 Ω × 18.5 mA. What's left has to be at least 0.8 V for the WS2811 to hold the current.</li>
+        <li>The two radars take about 80 mA each at 5 V, from the V2 board's regulator. With the lights' current they have to stay under the board's 0.75 A polyfuse, and the whole under 80 % of the 12 V supply.</li>
+        <li>The light: each lamp is a Lambertian source facing out of the wall, its intensity its lumens ÷ π × the cosine off the wall's normal. The visor cuts the upper half, and that light is lost. The floor's lux is each light's intensity × the cosine onto the floor ÷ the distance squared, summed over all of them.</li>
+        <li>The sweep is the firmware's: each light fades up over the fade, a step delay after the one before, from the end the walker came in at; they go out in the same order a stay after a radar last saw anyone.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script>
+const PLAN = /*PLANNER_JSON*/null;
+const NS = 'http://www.w3.org/2000/svg';
+const $ = (id) => document.getElementById(id);
+const KEY = 'hall-planner-v1';
+const DEF = {
+  lights: PLAN.lights, spacing: PLAN.spacing / 1000, hallW: PLAN.hall_w / 1000, height: PLAN.height, awg: PLAN.cable_awg,
+  feed: PLAN.feed_m, jump: PLAN.jump_m, sensorF: PLAN.sensor_m[0], sensorN: PLAN.sensor_m[1], ledW: PLAN.leds_w[0].key, ledA: PLAN.leds_a[0].key,
+  walk: Math.round(PLAN.walk * 100), glow: Math.round(PLAN.glow * 100), stepMs: PLAN.step_ms, fadeMs: PLAN.fade_ms,
+  stay: PLAN.stay_s,
+};
+let S;
+try { S = Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = structuredClone(DEF); }
+
+for (const a of Object.keys(PLAN.awg)) $('awg').add(new Option(`${a} AWG (${({ 18: '0.75', 20: '0.5', 22: '0.33', 24: '0.2' })[a] || '?'} mm²)`, a));
+for (const l of PLAN.leds_w) $('ledW').add(new Option(l.label, l.key));
+for (const l of PLAN.leds_a) $('ledA').add(new Option(l.label, l.key));
+const FIELDS = ['lights', 'spacing', 'hallW', 'height', 'awg', 'feed', 'jump', 'sensorF', 'sensorN', 'ledW', 'ledA', 'walk', 'glow', 'stepMs', 'fadeMs', 'stay'];
+function fill() { for (const f of FIELDS) $(f).value = S[f]; }
+for (const f of FIELDS) $(f).addEventListener('input', () => {
+  const e = $(f);
+  S[f] = e.tagName === 'SELECT' ? e.value : parseFloat(e.value);
+  if (f === 'spacing') {
+    // a jumper runs from one light to the next: keep the model's slack
+    S.jump = Math.round((S.spacing + PLAN.jump_slack) * 20) / 20;
+    $('jump').value = S.jump;
+  }
+  update();
+});
+$('reset').addEventListener('click', () => { S = structuredClone(DEF); fill(); update(); });
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('yaml').textContent); $('copy').textContent = 'Copied'; }
+  catch { $('copy').textContent = 'Select and copy'; }
+  setTimeout(() => { $('copy').textContent = 'Copy'; }, 1400);
+});
+
+// ---------- the sums: the same as hall_light.py's hall_plan() and the step light's chain_plan(), and the sweep as its stair_frame() ----------
+function chainPlan(n, feed, jump, awg, walk, glow, whiteVf, amberVf, run, stepMs, fadeMs) {
+  const W = PLAN.strings.white, A = PLAN.strings.amber, ch = PLAN.ch_ma;
+  const sw = W.n * whiteVf + W.r * ch / 1000;
+  const sa = A.n * amberVf + A.r * ch / 1000;
+  const stepA = (3 * ch + PLAN.idle_ma) / 1000;
+  const ohm = PLAN.awg[awg];
+  let v = PLAN.supply_v - PLAN.bridge_v;
+  const volts = [], heads = [];
+  for (let c = 0; c < n; c++) {
+    const length = c === 0 ? feed : jump;
+    v -= 2 * ohm * length * (n - c) * stepA;
+    volts.push(v);
+    heads.push(Math.min(v - PLAN.d1_v - sw, v - PLAN.d1_v - sa));
+  }
+  const amps = n * stepA;
+  const ledW = { white: W.n * whiteVf * ch / 1000, amber: A.n * amberVf * ch / 1000 };
+  const lmWhite = W.count * ledW.white * W.lmw;
+  const lmAmber = ledW.amber * A.lmw;
+  const patch = PLAN.patch_w * run / 1000;
+  const headMin = Math.min(...heads);
+  return {
+    volts, heads, v_last: volts[volts.length - 1], head_min: headMin, ok: headMin >= PLAN.out_min_v,
+    step_a: stepA, amps, f1_ok: amps + PLAN.board_w / PLAN.supply_v <= PLAN.f1_hold_a,
+    full_w: PLAN.supply_v * amps + PLAN.board_w,
+    walk_w: PLAN.supply_v * n * (2 * ch * walk + ch * glow + PLAN.idle_ma) / 1000 + PLAN.board_w,
+    glow_w: PLAN.supply_v * n * (ch * glow + PLAN.idle_ma) / 1000 + PLAN.board_w,
+    idle_w: PLAN.supply_v * n * PLAN.idle_ma / 1000 + PLAN.board_w,
+    lm_white: lmWhite, lm_amber: lmAmber,
+    lux_walk: lmWhite * walk * PLAN.on_tread / patch, lux_glow: lmAmber * glow * PLAN.on_tread / patch,
+    sweep_s: ((n - 1) * stepMs + fadeMs) / 1000, feed_ok: feed <= PLAN.feed_max_m,
+  };
+}
+function floorLux(lm, spacing, n, hallW, height) {
+  const sp = spacing / 1000, w = hallW / 2000, h = height / 1000;
+  const pts = [];
+  if (n > 1) for (let k = 0; k <= 10 * (n - 1); k++) pts.push(k * sp / 10);
+  else pts.push(0);
+  const out = [];
+  for (const x of pts) {
+    let e = 0;
+    for (let i = 0; i < n; i++) {
+      const dx = x - i * sp;
+      const d2 = dx * dx + w * w + h * h;
+      const d = Math.sqrt(d2);
+      e += lm / Math.PI * (w / d) * (h / d) / d2;
+    }
+    out.push(e);
+  }
+  return out;
+}
+function hallPlan(n, spacing, hallW, height, feed, jump, awg, walk, glow, whiteVf, amberVf, stepMs, fadeMs) {
+  const ch = chainPlan(n, feed, jump, awg, walk, glow, whiteVf, amberVf, spacing, stepMs, fadeMs);
+  const out = Object.assign({}, ch);
+  for (const k of ['full_w', 'walk_w', 'glow_w', 'idle_w']) out[k] = ch[k] + PLAN.sensors_w;
+  out.f1_ok = ch.amps + (PLAN.board_w + PLAN.sensors_w) / PLAN.supply_v <= PLAN.f1_hold_a;
+  out.supply_ok = out.full_w <= 0.8 * PLAN.supply_v * PLAN.supply_a;
+  const line = floorLux(ch.lm_white * walk, spacing, n, hallW, height);
+  out.line = line;
+  out.lux_min = Math.min(...line);
+  out.lux_max = Math.max(...line);
+  out.lux_mean = line.reduce((s, v) => s + v, 0) / line.length;
+  out.glow_min = Math.min(...floorLux(ch.lm_amber * glow, spacing, n, hallW, height));
+  out.lux_ok = out.lux_min >= PLAN.lux_min;
+  delete out.lux_walk;
+  delete out.lux_glow;
+  return out;
+}
+function ramp(dt, fade) {
+  if (dt <= 0) return 0;
+  if (fade <= 0 || dt >= fade) return 1;
+  return dt / fade;
+}
+function stepLevel(t, tOn, up, tLast, i, n, stepMs, fadeMs, stayMs) {
+  const k = up ? i : n - 1 - i;
+  const on = ramp(t - tOn - k * stepMs, fadeMs);
+  const off = ramp(t - tLast - stayMs - k * stepMs, fadeMs);
+  return Math.min(on, 1 - off);
+}
+function sweepDone(tLast, n, stepMs, fadeMs, stayMs) {
+  return tLast + stayMs + (n - 1) * stepMs + fadeMs;
+}
+function motion(st, t, fromBottom, n, stepMs, fadeMs, stayMs) {
+  if (t >= sweepDone(st.tLast, n, stepMs, fadeMs, stayMs)) { st.tOn = t; st.up = fromBottom; }
+  st.tLast = t;
+  return st;
+}
+function toByte(x) {
+  x = Math.min(Math.max(x, 0), 1);
+  return Math.floor(x * 255 + 0.5);
+}
+function stairFrame(t, st, n, walk, glow, dark, stepMs, fadeMs, stayMs) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const w = toByte(walk * stepLevel(t, st.tOn, st.up, st.tLast, i, n, stepMs, fadeMs, stayMs));
+    const a = dark ? toByte(glow) : 0;
+    out.push([a, w, w]);
+  }
+  return out;
+}
+
+function el(tag, attrs, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text != null) e.textContent = text;
+  return e;
+}
+function card(k, v, s) {
+  const d = document.createElement('div');
+  d.className = 'card';
+  d.innerHTML = '<div class="k"></div><div class="v"></div><div class="s"></div>';
+  d.querySelector('.k').textContent = k; d.querySelector('.v').textContent = v; d.querySelector('.s').textContent = s;
+  return d;
+}
+
+function drawVolts(r, need) {
+  const svg = $('voltChart');
+  svg.replaceChildren();
+  const W = 900, H = 260, L = 60, R = 16, T = 14, B = 34;
+  const vLo = 9, vHi = 11.4;
+  const n = r.volts.length;
+  const Y = (v) => T + (vHi - Math.max(vLo, Math.min(vHi, v))) / (vHi - vLo) * (H - T - B);
+  for (let v = 9; v <= 11.4; v += 0.5) {
+    svg.append(el('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: 'grid' }));
+    svg.append(el('text', { x: L - 8, y: Y(v) + 4, 'text-anchor': 'end', class: 'ax' }, `${v.toFixed(1)} V`));
+  }
+  const bw = (W - L - R) / n;
+  r.volts.forEach((v, c) => {
+    const x = L + c * bw + bw * 0.18;
+    svg.append(el('rect', { x, y: Y(v), width: bw * 0.64, height: H - B - Y(v), class: 'bar', rx: 3 }));
+    const light = n - c;
+    if (n <= 24 || c % 2 === 0) svg.append(el('text', { x: x + bw * 0.32, y: H - 12, 'text-anchor': 'middle', class: 'ax' }, `light ${light}`));
+  });
+  svg.append(el('line', { x1: L, x2: W - R, y1: Y(need), y2: Y(need), class: 'need' }));
+  svg.append(el('text', { x: W - R, y: Y(need) - 6, 'text-anchor': 'end', class: 'ax' }, `needed: ${need.toFixed(2)} V`));
+}
+
+function drawLux(r, n, spacing) {
+  const svg = $('luxChart');
+  svg.replaceChildren();
+  const W = 900, H = 260, L = 60, R = 16, T = 14, B = 34;
+  const hi = Math.max(2, Math.ceil(r.lux_max * 1.15));
+  const span = Math.max(1, (n - 1) * spacing);
+  const X = (m) => L + (n > 1 ? m / span : 0.5) * (W - L - R);
+  const Y = (v) => T + (hi - Math.min(hi, v)) / hi * (H - T - B);
+  const stepV = hi > 20 ? 5 : hi > 8 ? 2 : 1;
+  for (let v = 0; v <= hi; v += stepV) {
+    svg.append(el('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: 'grid' }));
+    svg.append(el('text', { x: L - 8, y: Y(v) + 4, 'text-anchor': 'end', class: 'ax' }, `${v} lx`));
+  }
+  const pts = r.line.map((v, k) => `${X(n > 1 ? k * spacing / 10 : 0).toFixed(1)},${Y(v).toFixed(1)}`);
+  svg.append(el('polyline', { points: pts.join(' '), fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2.5 }));
+  svg.append(el('line', { x1: L, x2: W - R, y1: Y(PLAN.lux_min), y2: Y(PLAN.lux_min), class: 'need' }));
+  svg.append(el('text', { x: W - R, y: Y(PLAN.lux_min) - 6, 'text-anchor': 'end', class: 'ax' }, `at least ${PLAN.lux_min} lx`));
+  for (let i = 0; i < n; i++) {
+    svg.append(el('circle', { cx: X(i * spacing), cy: H - B, r: 4, fill: 'var(--accent)' }));
+    if (n <= 12 || i % 2 === 0) svg.append(el('text', { x: X(i * spacing), y: H - 12, 'text-anchor': 'middle', class: 'ax' }, `${i + 1}`));
+  }
+}
+
+// a walk from the far end: the far radar sees them for 2 s, they cross the hall at 1.1 m/s, the near radar sees them for 2 s
+function walkThrough(n, spacing) {
+  const ev = [];
+  for (let t = 0; t <= 2000; t += 500) ev.push([t, true]);
+  const near = 2000 + Math.round((n - 1) * spacing / 1.1 * 1000);
+  for (let t = near; t <= near + 2000; t += 500) ev.push([t, false]);
+  return ev;
+}
+function drawWalk(n, spacing, walk, stepMs, fadeMs, stayMs) {
+  const svg = $('walkChart');
+  svg.replaceChildren();
+  const ev = walkThrough(n, spacing);
+  const st = { tOn: -1e9, up: true, tLast: -1e9 };
+  const end = ev[ev.length - 1][0] + stayMs + (n - 1) * stepMs + fadeMs + 1500;
+  const W = 900, H = 260, L = 60, R = 16, T = 14, B = 34;
+  const cols = 150, dt = end / cols, rowH = (H - T - B) / n, colW = (W - L - R) / cols;
+  let k = 0;
+  const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#8a5a1e';
+  for (let c = 0; c < cols; c++) {
+    const t = c * dt;
+    while (k < ev.length && ev[k][0] <= t) { motion(st, ev[k][0], ev[k][1], n, stepMs, fadeMs, stayMs); k++; }
+    const f = stairFrame(t, st, n, walk, 0, true, stepMs, fadeMs, stayMs);
+    for (let i = 0; i < n; i++) {
+      const u = f[i][1] / 255;
+      if (u <= 0) continue;
+      svg.append(el('rect', { x: L + c * colW, y: T + (n - 1 - i) * rowH, width: colW + 0.5, height: rowH - 1, fill: accent, 'fill-opacity': (0.15 + 0.85 * u).toFixed(2) }));
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    if (n <= 12 || i % 2 === 0) svg.append(el('text', { x: L - 8, y: T + (n - 1 - i) * rowH + rowH / 2 + 4, 'text-anchor': 'end', class: 'ax' }, `${i + 1}`));
+  }
+  const X = (t) => L + t / dt * colW;
+  const every = end > 60000 ? 10 : 5;
+  for (let s = 0; s <= end / 1000; s += every) svg.append(el('text', { x: X(s * 1000), y: H - 12, 'text-anchor': 'middle', class: 'ax' }, `${s} s`));
+  const near = ev.find(([, far]) => !far)[0];
+  for (const [t, lbl] of [[0, 'far radar'], [near, 'near radar']]) {
+    svg.append(el('line', { x1: X(t), x2: X(t), y1: T, y2: H - B, class: 'mark' }));
+    svg.append(el('text', { x: X(t) + 4, y: T + 11, class: 'markl' }, lbl));
+  }
+  return (ev[ev.length - 1][0] + stayMs) / 1000;
+}
+
+function update() {
+  localStorage.setItem(KEY, JSON.stringify(S));
+  const n = Math.max(1, Math.round(S.lights));
+  const lw = PLAN.leds_w.find((l) => l.key === S.ledW) || PLAN.leds_w[0];
+  const la = PLAN.leds_a.find((l) => l.key === S.ledA) || PLAN.leds_a[0];
+  const walk = S.walk / 100, glow = S.glow / 100;
+  const r = hallPlan(n, S.spacing * 1000, S.hallW * 1000, S.height, S.feed, S.jump, S.awg, walk, glow, lw.vf, la.vf, S.stepMs, S.fadeMs);
+  const Wst = PLAN.strings.white, A = PLAN.strings.amber, ch = PLAN.ch_ma;
+  const need = PLAN.d1_v + PLAN.out_min_v + Math.max(Wst.n * lw.vf + Wst.r * ch / 1000, A.n * la.vf + A.r * ch / 1000);
+  $('cards').replaceChildren(
+    card('On the floor', `${r.lux_min.toFixed(1)}–${r.lux_max.toFixed(1)} lux`, `down the middle, walking at ${S.walk} %`),
+    card('Glowing', `≈${r.glow_min.toFixed(2)} lux`, `the amber at ${S.glow} %, at the darkest`),
+    card('Every light full', `${r.full_w.toFixed(1)} W`, `${r.amps.toFixed(2)} A for the lights; the board and radars included`),
+    card('Walking', `${r.walk_w.toFixed(1)} W`, `${r.idle_w.toFixed(1)} W dark`),
+    card('Spare volts', `${r.head_min.toFixed(2)} V`, `at the worst string; needs ${PLAN.out_min_v} V`),
+    card('The hall', `${((n - 1) * S.spacing + 1.2).toFixed(1)} m`, `${n} lights ${S.spacing} m apart, 0.6 m in from each end`),
+    card('The sweep', `${r.sweep_s.toFixed(1)} s`, 'from the first light on to the last full'),
+  );
+  $('luxPill').textContent = r.lux_ok ? `at least ${r.lux_min.toFixed(1)} lux` : 'dark patches between lights';
+  $('luxPill').className = `pill ${r.lux_ok ? 'ok' : 'bad'}`;
+  drawLux(r, n, S.spacing);
+  $('voltPill').textContent = r.ok ? 'Every string gets its current' : 'The last lights will dim';
+  $('voltPill').className = `pill ${r.ok ? 'ok' : 'bad'}`;
+  drawVolts(r, need);
+  const lit = drawWalk(n, S.spacing, walk, S.stepMs, S.fadeMs, S.stay * 1000);
+  $('walkPill').textContent = `lit ${lit.toFixed(0)} s in all`;
+  $('walkPill').className = 'pill';
+  const tb = $('stepTable');
+  tb.replaceChildren();
+  for (let c = 0; c < n; c++) {
+    const tr = document.createElement('tr');
+    const v = r.volts[c];
+    const hw = v - PLAN.d1_v - (Wst.n * lw.vf + Wst.r * ch / 1000), ha = v - PLAN.d1_v - (A.n * la.vf + A.r * ch / 1000);
+    [`Light ${n - c}${c === 0 ? ' (by the box)' : c === n - 1 ? ' (the far end)' : ''}`, `${c + 1}`, `${v.toFixed(2)} V`, `${hw.toFixed(2)} V`, `${ha.toFixed(2)} V`]
+      .forEach((t, k) => { const td = document.createElement('td'); if (k) td.className = 'n'; td.textContent = t; if (k >= 3 && parseFloat(t) < PLAN.out_min_v) td.style.color = 'var(--bad)'; tr.append(td); });
+    tb.append(tr);
+  }
+  const warns = [];
+  if (!r.lux_ok) warns.push(['bad', `${r.lux_min.toFixed(1)} lux at the darkest point down the hall's middle, under ${PLAN.lux_min}. Put the lights closer together, or the walking brightness up.`]);
+  else if (r.lux_max > 30) warns.push(['warn', `${r.lux_max.toFixed(0)} lux in front of a light is bright for a night path: eyes used to the dark will find it glaring. Turn the walking brightness down.`]);
+  if (!r.ok) warns.push(['bad', `The worst string has ${r.head_min.toFixed(2)} V to spare, under the ${PLAN.out_min_v} V a WS2811 output needs: the last lights will be dim. Use heavier cable, or feed 12 V into the far end too.`]);
+  else if (r.head_min < PLAN.out_min_v + 0.25) warns.push(['warn', `Only ${r.head_min.toFixed(2)} V to spare at the worst string. LEDs at the top of their forward-voltage range could dim the last lights.`]);
+  if (!r.f1_ok) warns.push(['bad', `${r.amps.toFixed(2)} A for the lights, with the board's and the radars', is over the V2 board's ${PLAN.f1_hold_a} A polyfuse. Feed the chain's 12 V from the box's WAGOs instead.`]);
+  if (!r.supply_ok) warns.push(['bad', `${r.full_w.toFixed(1)} W is over 80 % of a 12 V ${PLAN.supply_a} A supply. Use a 2 A one.`]);
+  if (!r.feed_ok) warns.push(['warn', `The data feed is ${S.feed.toFixed(1)} m. Over ${PLAN.feed_max_m} m the data may need the box nearer the first light.`]);
+  if (S.stepMs * (n - 1) > 2500) warns.push(['warn', `The sweep takes ${((n - 1) * S.stepMs / 1000).toFixed(1)} s to reach the far end: someone could outwalk it.`]);
+  if (!warns.length) warns.push(['ok', 'The floor is lit end to end, every light gets enough volts for its strings, and the V2 board\'s polyfuse and the supply have room.']);
+  $('warns').replaceChildren(...warns.map(([c, t]) => { const li = document.createElement('li'); li.className = c; li.textContent = t; return li; }));
+  const cut = [['Feed: the box to the nearest light', S.feed, 1], ['Jumpers: one light to the next', S.jump, n - 1],
+    ['The far radar', S.sensorF, 1], ['The near radar', S.sensorN, 1]];
+  const total = cut.reduce((s, [, m, q]) => s + m * q, 0);
+  $('cutTable').replaceChildren(...cut.concat([['3-core cable in all', null, null, total]]).map(([lbl, m, q, tot]) => {
+    const tr = document.createElement('tr');
+    [lbl, m != null ? `${m.toFixed(2)} m` : '', q != null ? `${q}` : '', `${(tot ?? m * q).toFixed(1)} m`]
+      .forEach((t, k) => { const td = document.createElement('td'); if (k) td.className = 'n'; td.textContent = t; tr.append(td); });
+    return tr;
+  }));
+  $('yaml').textContent = [
+    'substitutions:',
+    `  steps: "${n}"`,
+    `  walk: "${S.walk}"`,
+    `  glow: "${S.glow}"`,
+    `  step_ms: "${S.stepMs}"`,
+    `  fade_ms: "${S.fadeMs}"`,
+    `  stay_s: "${S.stay}"`,
+  ].join('\n');
+}
+fill();
+update();
+</script>
+</body>
+</html>

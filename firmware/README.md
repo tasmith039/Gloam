@@ -32,6 +32,11 @@ ZBT-2. With one of those, every light is Thread only.
 | `paver-light.yaml` | The [paver light](../hardware/paver-light/README.md): a step board in each paver light, chained on D0, as two lights, White and Amber, on the evening's schedule. Take its numbers from the path planner, and set the latitude and longitude. |
 | `pond-light.yaml` | The [pond light](../hardware/pond-light/README.md): step boards cast in epoxy on a pond's shelf, chained on D0, as White and Amber with a Ripple switch. Take its numbers from the pond planner, and set the latitude and longitude. |
 | `flood-light.yaml` | The [motion flood](../hardware/flood-light/README.md): two MR16s dimmed together on D2 through the V2 board's Q1, an NTC on one lamp's back on D1, a PIR on D10 and an LD2410C radar on D8 and D9, with the light's logic on the board. Take its numbers from the coverage planner, and set the latitude and longitude. |
+| `cabinet-light.yaml` | The [under-cabinet light](../hardware/cabinet-light/README.md): a 12 V CCT strip's warm and cool whites on D3 and D8 through two MOSFET modules, a push button on D9. Take its numbers from the worktop planner. |
+| `desk-lamp.yaml` | The [desk lamp](../hardware/desk-lamp/README.md): a 24 V CCT strip's warm and cool whites on D8 and D9 through two MOSFETs at 20 kHz, a rotary encoder on D0 and D1 with its push on D2. Take its numbers from the desk planner. |
+| `hall-light.yaml` | The [hall light](../hardware/hall-light/README.md): the step light's sweep (`packages/stairs.yaml`) on a chain of step boards low along a hall's wall, an LD2410C radar's OUT pin at each end on D8 and D9, with the hall's names. Take its numbers from the hall planner, and set the latitude and longitude. |
+| `canless-tuya.yaml` | The [can-less retrofit](../hardware/canless-retrofit/README.md), reflashed: a Tuya downlight's BK7231N on Wi-Fi, standalone (no `base.yaml`), its two whites on `libretiny_pwm` pins read from its own Tuya config. |
+| `canless-c6.yaml` | The can-less retrofit, swapped: a XIAO ESP32-C6 in place of a Bluetooth-only downlight's module, on Thread, its two whites on D8 and D9 to the driver's PWM inputs. |
 | `firmware_page.py` | Writes [`out/firmware.html`](out/firmware.html) from the files here: what each package does, which a light picks, and a builder that writes a light's file and its secret. Rerun it after changing a file. |
 | `secrets.example.yaml` | The secrets the files use. Copy it to `secrets.yaml` (git-ignored) and fill it in. |
 | `packages/base.yaml` | Shared: the XIAO, the API, OTA, the antenna switch, diagnostics. |
@@ -46,11 +51,14 @@ ZBT-2. With one of those, every light is Thread only.
 | `packages/solar_stake.yaml`, `solar_stake.h` | The solar stake: dusk from the panel's voltage, the light held on through deep sleep for the glow, reports at dusk, the glow's end, dawn and every 6 h, Glow hours and Glow at dusk, the battery and the panel, and a Stay awake switch. The header holds `step()`, the decision each wake-up makes. |
 | `packages/workshop.yaml`, `workshop.h` | The workshop light: the button (press, hold to dim, double press for the battery), the strip and its boost module, the pack and heat sink sensors, deep sleep woken by the button, check-ins and a Stay reachable switch. The header holds `cap()`, the brightness limit from the heat sink's temperature and the pack's voltage. |
 | `packages/hardscape.yaml` | The hardscape light: two PWM zones, each capped at its `max_power`, and the evening: on as the sun goes down, off at the Lights off at time, at the Evening brightness, unless Follow the evening is off. Uses Home Assistant's time and the `sun` component. |
-| `packages/stairs.yaml`, `stairs.h` | The step light: the chain as one light whose Stairs effect lights the steps in turn from the end someone came in at and puts them out in the same order, an amber glow after dark, the two PIRs, and Walking brightness, Night glow, Step delay, Stay on, Only after dark and Glow after dark. Uses Home Assistant's time and the `sun` component. The header holds the sweep's sums. |
+| `packages/stairs.yaml`, `stairs.h` | The step light: the chain as one light whose Stairs effect lights the steps in turn from the end someone came in at and puts them out in the same order, an amber glow after dark, the two PIRs, and Walking brightness, Night glow, Step delay, Stay on, Only after dark and Glow after dark. Uses Home Assistant's time and the `sun` component. The header holds the sweep's sums. The hall light uses it too, with its own names (`light_name`, `foot_name`, `head_name`, `sensor_class`). |
 | `packages/well.yaml`, `well.h` | The well light: the lamp as a dimmable PWM light at a low frequency for an MR16's driver, the NTC's Lamp temperature, a Heat limit that turns the lamp down from 60 °C on its back and off at 85 °C, and the evening (Evening brightness, Lights off at, Follow the evening). Uses Home Assistant's time and the `sun` component. The header holds `cap()`, the heat limit. |
 | `packages/glow_chain.yaml`, `glow.h` | The paver and pond lights: a chain of step boards painted from two lights, White and Amber, and the evening's schedule: White from dusk to Lights off at, then Amber until dawn, at White brightness and Amber glow, unless Follow the evening is off. Uses Home Assistant's time and the `sun` component. The header holds the ripple, the evening's phase and the byte sums. |
 | `packages/glow_ripple.yaml` | The pond light's Ripple switch for the glow chain: each light's level drifts a little, a moment behind the one before. |
 | `packages/flood.yaml`, `flood.h` | The motion flood: the lamps as one dimmable PWM light, the PIR (Motion), the radar (Presence and Distance), and the logic every 200 ms: on when the PIR and the radar both see someone after dark, held while either does, back to the Evening glow or off after Stays on for. Need both, Reach, Lights off at, Follow motion and Someone there, and the well light's heat limit. Uses Home Assistant's time and the `sun` component. The header holds `step()`, the logic. |
+| `packages/cabinet.yaml` | The under-cabinet light: a tunable-white `cwww` light on two PWM outputs at 2 kHz with constant brightness, and the button (press for on and off, hold to dim, press twice to step the colour). |
+| `packages/desk.yaml` | The desk lamp: a tunable-white `cwww` light at 20 kHz with constant brightness, capped at `strip_max`, and the knob: turn to dim, push for on and off, push and turn for the colour. |
+| `packages/canless.yaml` | The can-less retrofit's light: a `cwww` light with constant brightness on the two outputs its device file makes, back on with the wall switch. |
 | `packages/power_cap.h` | Keeps a light inside its power budget (see Power cap). |
 
 ## Setup
@@ -142,6 +150,15 @@ A sealed spotlight head stays near 2 W (`max_watts`); the eave lights and house 
   switches the boost module's ground. The XIAO runs from an MP1584 buck off the pack.
 - Hardscape light, on the V2 board: **D3** and **D8** on J4 drive the two zones' MOSFET modules' PWM inputs at 1 kHz.
   The zones' current goes through the modules, not the board.
+- Under-cabinet light, on the V2 board: **D3** and **D8** on J4 drive the warm and cool whites' MOSFET modules at
+  2 kHz, **D9** the button to GND (the internal pull-up).
+- Desk lamp, on its own stripboard: **D8** and **D9** the warm and cool whites' IRLB8721s at 20 kHz, each through
+  100 Ω with a 10 kΩ pull-down; the encoder's A and B on **D0** and **D1** and its push on **D2**, to GND on the
+  internal pull-ups.
+- Hall light, on the V2 board: **D0** the chain through J2, as the step light; on J4, **D8** the far end's LD2410C OUT
+  and **D9** the near end's, both radars on J4's V5 and GND.
+- Can-less retrofit, swapped: **D8** and **D9** to the pads the old module's warm and cool PWM pins were on, the
+  XIAO's 3V3 or 5V pin to the module's supply.
 - `base.yaml` sets the XIAO's antenna switch (GPIO3 and GPIO14). Leave those pins free.
 
 ## What's been tested
@@ -179,6 +196,13 @@ A sealed spotlight head stays near 2 W (`max_watts`); the eave lights and house 
   hasn't been compiled, checked on 2026.11 or run on hardware: the PIR, the LD2410C over its UART, the logic on real
   sensors and the MR16s' dimming are untried. `tools/check_parity.py` compiles `flood.h`'s `step()` on the desktop and
   checks it against the model's.
+- The under-cabinet light's `cabinet-light.yaml`, the desk lamp's `desk-lamp.yaml` and the hall light's
+  `hall-light.yaml` pass `esphome config` on ESPHome 2026.8.2, the same way (2026-12-08); so does `step-light.yaml`
+  with the names `stairs.yaml` now takes. None has been compiled, checked on 2026.11 or run on hardware: the button,
+  the encoder, the CCT dimming and the radars' OUT pins are untried. `tools/check_parity.py` checks their defaults and
+  pins against the models'.
+- The can-less retrofit's `canless-tuya.yaml` and `canless-c6.yaml` pass `esphome config` on ESPHome 2026.8.2, the
+  same way (2026-12-08). Neither has been compiled or flashed onto a downlight.
 
 WLED doesn't support Thread, so these are ESPHome lights only. Each light runs its effects on its own, so lights don't
 animate in step with each other.
