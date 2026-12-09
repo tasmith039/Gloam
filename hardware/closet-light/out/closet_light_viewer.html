@@ -217,6 +217,32 @@ section > :last-child { margin-bottom: 0; }
       </div>
     </header>
 
+    <!--downloads-->
+<section class="dl">
+<style>
+.dl ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.dl a { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border-radius: 7px; font-size: 13px;
+  border: 1px solid var(--line); background: var(--chip); color: var(--fg); text-decoration: none; }
+.dl a:hover { border-color: var(--accent); }
+.dl a svg { color: var(--accent); flex: none; }
+.dl small { font: 400 11px/1 var(--font-mono, ui-monospace, monospace); color: var(--muted); }
+.dl summary { cursor: pointer; font-size: 13px; color: var(--muted); margin-top: 14px; }
+.dl details ul { margin-top: 8px; }
+</style>
+<h2>Downloads</h2>
+<h3>Print files</h3>
+<ul>
+<li><a href="closet_light_petg_set.3mf" download><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 2v8m-3.5-3.5L8 10l3.5-3.5M3 13h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>PETG set · 3MF</span> <small>48 kB</small></a></li>
+<li><a href="closet_light_pla_fit_check.3mf" download><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 2v8m-3.5-3.5L8 10l3.5-3.5M3 13h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>PLA fit check · 3MF</span> <small>36 kB</small></a></li>
+</ul>
+<h3>Parts</h3>
+<ul>
+<li><a href="bom.md" download><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 2v8m-3.5-3.5L8 10l3.5-3.5M3 13h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Bill of materials · Markdown</span> <small>5 kB</small></a></li>
+<li><a href="../../system/out/parts.html#closet-light"><span>All its parts, with prices →</span></a></li>
+</ul>
+</section>
+<!--/downloads-->
+
     <section>
       <h2>At a glance</h2>
       <dl class="specs" id="specs"></dl>

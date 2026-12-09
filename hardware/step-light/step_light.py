@@ -1153,3 +1153,4 @@ if __name__ == "__main__":
     sys.path.insert(0, HERE)            # this folder's build_guide, not the eave lights'
     import build_guide
     build_guide.write(sys.modules[__name__], os.path.join(OUT, "step_build_guide.html"))
+    v1.add_downloads(os.path.join(OUT, "step_light_viewer.html"))   # last: it lists the print files and BOM this run wrote

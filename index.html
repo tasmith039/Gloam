@@ -351,7 +351,8 @@ function show(g, { load = true } = {}) {
     $("crumb").querySelector("small").textContent = g.project.name;
     $("crumb").querySelector("b").textContent = g.name;
     $("pop").href = g.url;
-    if (load && shown !== g.url) frame.src = shown = g.url;
+    if (load && shown !== g.url) { frame.src = g.url + nextHash; shown = g.url; }
+    nextHash = "";
     list.querySelector(`[aria-current]`)?.scrollIntoView({ block: "nearest" });
   } else {
     $("crumb").innerHTML = `<b>All pages</b>`;
@@ -364,7 +365,9 @@ function route() {
   show(PAGES.find(g => g.key === key) || null);
 }
 
-function go(g) {
+let nextHash = "";  // a link's #anchor, carried to the page it opens (parts.html#step-light)
+function go(g, hash = "") {
+  nextHash = hash;
   if (g) location.hash = hrefOf(g);  // hashchange routes it
   else { history.pushState(null, "", location.pathname + location.search); route(); }
 }
@@ -397,7 +400,7 @@ frame.addEventListener("load", () => {
     const target = BY_URL.get(bare(a.href));
     if (!target || (target === current && new URL(a.href).hash)) return;  // in-page anchors stay in the page
     e.preventDefault();
-    go(target);
+    go(target, new URL(a.href).hash);
   });
   doc.addEventListener("keydown", keys);
 });

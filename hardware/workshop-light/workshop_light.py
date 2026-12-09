@@ -1270,3 +1270,4 @@ if __name__ == "__main__":
     render_previews(parts)
     import build_guide
     build_guide.write(sys.modules[__name__], os.path.join(OUT, "workshop_build_guide.html"))
+    v1.add_downloads(os.path.join(OUT, "workshop_light_viewer.html"))   # last: it lists the print files and BOM this run wrote

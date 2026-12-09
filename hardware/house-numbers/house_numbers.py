@@ -2918,6 +2918,8 @@ def gallery():
     if os.path.exists(os.path.join(HERE, "build_guide.py")):
         import build_guide
         build_guide.write(sys.modules[__name__], guides, os.path.join(OUT, LINKS["guide"]))
+    for viewer in ("viewer/index.html", "house_numbers_viewer.html"):   # last: they list the print files and BOM
+        v1.add_downloads(os.path.join(OUT, viewer), OUT)
 
 
 # ================================================================= bill of materials
@@ -3079,3 +3081,4 @@ if __name__ == "__main__":
     else:
         parts, m = run_one(os.path.join(OUT, "styles"), "--no-previews" not in sys.argv, True)
         write_viewer([m], os.path.join(OUT, "house_numbers_viewer.html"), inline=True)
+        v1.add_downloads(os.path.join(OUT, "house_numbers_viewer.html"))

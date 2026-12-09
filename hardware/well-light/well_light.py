@@ -924,3 +924,4 @@ if __name__ == "__main__":
     sys.path.insert(0, HERE)            # this folder's build_guide
     import build_guide
     build_guide.write(sys.modules[__name__], os.path.join(OUT, "well_build_guide.html"))
+    v1.add_downloads(os.path.join(OUT, "well_light_viewer.html"))   # last: it lists the print files and BOM this run wrote

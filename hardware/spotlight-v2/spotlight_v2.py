@@ -1271,3 +1271,4 @@ if __name__ == "__main__":
         v1.write_3mf(print_plates(parts), os.path.join(OUT, "spotlight_v2_pla_fit_check.3mf"), v1.PRINT_CONFIG)
     render_previews(parts)
     render_bending()
+    v1.add_downloads(os.path.join(OUT, "spotlight_v2_viewer.html"))   # last: it lists the print files and BOM this run wrote

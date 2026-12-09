@@ -881,3 +881,4 @@ if __name__ == "__main__":
         sys.modules.pop(name, None)
     import build_guide
     build_guide.write(sys.modules[__name__], os.path.join(OUT, "paver_build_guide.html"))
+    v1.add_downloads(os.path.join(OUT, "paver_light_viewer.html"))   # last: it lists the print files and BOM this run wrote

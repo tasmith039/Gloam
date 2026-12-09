@@ -72,6 +72,10 @@ Change a shared piece and rerun everything that uses it.
   lights, the motion flood, the under-cabinet light, the desk lamp, the hall light, the tree downlight, the power box,
   the flashlight, the post cap light and the wall wash all `import spotlight as v1` for
   shapes, the cable gland, the viewer payload, `PX_HOLE_D` (the 12 mm bullet hole) and `write_3mf`.
+  Each model calls its `add_downloads()` last, which puts a Downloads section under the viewer panel's header: the
+  project's `out/*.3mf`, its `out/bom.md` and carts, a link to its parts page, and the control board's carts and
+  Gerbers for the lights `system/parts.py`'s `PROJECTS` marks as built on the board (it reads that list and the cart
+  names from there). It lists what is in `out/` when it runs, so a new print file shows up on the next run.
 - `spotlight-v2/spotlight_v2.py` is imported by the eave lights, house numbers, grow shelf, parking guide, hardscape light,
   under-cabinet light and power box for the control board's 3D parts, by the tree downlight for the whole head, by the
   wall wash for the head's front (seat plate, glass, seals, bezel, screws, inserts), the cup, the rings and the collar,

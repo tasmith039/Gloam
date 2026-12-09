@@ -30,6 +30,7 @@ origin, light points +Y when level).
 Run:   ../../.venv/bin/python spotlight.py   ->  out/spotlight_viewer.html, out/preview_*.png
 """
 import base64
+import glob
 import json
 import math
 import os
@@ -2030,6 +2031,112 @@ def write_viewer(parts, path):
     print(f"  wrote {os.path.relpath(path, HERE)} ({len(html) / 1e6:.2f} MB)", file=sys.stderr)
 
 
+# ================================================================= downloads in a viewer's panel
+DL_START, DL_END = "<!--downloads-->", "<!--/downloads-->"
+DL_ICON = ('<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 2v8m-3.5-3.5L8 10l3.5-3.5'
+           'M3 13h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" '
+           'stroke-linejoin="round"/></svg>')
+DL_CSS = """<style>
+.dl ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.dl a { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border-radius: 7px; font-size: 13px;
+  border: 1px solid var(--line); background: var(--chip); color: var(--fg); text-decoration: none; }
+.dl a:hover { border-color: var(--accent); }
+.dl a svg { color: var(--accent); flex: none; }
+.dl small { font: 400 11px/1 var(--font-mono, ui-monospace, monospace); color: var(--muted); }
+.dl summary { cursor: pointer; font-size: 13px; color: var(--muted); margin-top: 14px; }
+.dl details ul { margin-top: 8px; }
+</style>"""
+
+
+def _parts_page_lists():
+    """The parts page's own lists (which lights use the V2 board, the carts' names), so the two agree."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("gloam_parts_page",
+                                                  os.path.join(HERE, "..", "system", "parts.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _size(path):
+    n = os.path.getsize(path)
+    return f"{n / 1e6:.1f} MB" if n >= 1e5 else f"{max(1, round(n / 1e3))} kB"
+
+
+def add_downloads(viewer_path, out=None):
+    """Put a Downloads section under the header of a viewer's side panel: the project's print files (every out/*.3mf),
+    its bill of materials (out/bom.md, and DigiKey carts where it has them) with a link to its page on the parts
+    lists, and, for a light built on the V2 control board, the board's carts and Gerbers. It lists what is in out/
+    when it runs, so call it last, after the run has written its print files and BOM. Running it again replaces the
+    section. `out` is the project's out/ folder, if the viewer isn't in it (the house numbers' out/viewer/)."""
+    from html import escape
+    here = os.path.dirname(os.path.abspath(viewer_path))
+    out = os.path.abspath(out or here)
+    project = os.path.basename(os.path.dirname(out))
+    hw = os.path.dirname(os.path.dirname(out))
+    pp = _parts_page_lists()
+    board = {key: b for key, _, b in pp.PROJECTS}.get(project, False)
+
+    def rel(p):
+        return os.path.relpath(p, here).replace(os.sep, "/")
+
+    def link(path, label, download=True):
+        size = f" <small>{_size(path)}</small>" if download else ""
+        attr = " download" if download else ""
+        return (f'<li><a href="{escape(rel(path))}"{attr}>{DL_ICON if download else ""}'
+                f'<span>{escape(label)}</span>{size}</a></li>')
+
+    stems = (os.path.basename(viewer_path).removesuffix("_viewer.html") + "_", project.replace("-", "_") + "_")
+    prints = []
+    for f in sorted(glob.glob(os.path.join(out, "*.3mf"))):
+        name = os.path.basename(f)[:-4]
+        name = next((name[len(s):] for s in stems if name.startswith(s)), name).replace("_", " ")
+        name = " ".join(w.upper() if w in ("pla", "petg", "asa") else w for w in name.split())
+        prints.append(link(f, name[:1].upper() + name[1:] + " · 3MF"))
+    parts = []
+    if os.path.exists(os.path.join(out, "bom.md")):
+        parts.append(link(os.path.join(out, "bom.md"), "Bill of materials · Markdown"))
+    for f in sorted(glob.glob(os.path.join(out, "digikey_*.csv"))):
+        cart = os.path.basename(f)[len("digikey_"):-4]
+        parts.append(link(f, f"DigiKey cart: {pp.V1_CARTS.get(cart, cart.replace('_', ', '))}"))
+    page = os.path.join(hw, "system", "out", "parts.html")
+    if os.path.exists(page):
+        parts.append(f'<li><a href="{escape(rel(page))}#{project}"><span>All its parts, with prices →</span></a></li>')
+    boards = []
+    if board:
+        bout = os.path.join(hw, "board-v2", "out")
+        for cart, label in pp.BOARD_CARTS:
+            for shop, shop_name in (("digikey", "DigiKey"), ("mouser", "Mouser")):
+                f = os.path.join(bout, f"{cart}-{shop}.csv")
+                if os.path.exists(f):
+                    boards.append(link(f, f"{label}: {shop_name} cart"))
+        boards += [link(f, "Gerbers · zip") for f in sorted(glob.glob(os.path.join(bout, "*-gerbers.zip")))]
+
+    body = [DL_START, '<section class="dl">', DL_CSS, "<h2>Downloads</h2>"]
+    if prints:
+        body += ["<h3>Print files</h3>", "<ul>", *prints, "</ul>"]
+    if parts:
+        body += ["<h3>Parts</h3>", "<ul>", *parts, "</ul>"]
+    if boards:   # open when the board's carts are the light's only BOM (V2 itself)
+        body += ["<details>" if parts[:-1] else "<details open>", f"<summary>The V2 control board: carts and Gerbers ({len(boards)})</summary>",
+                 "<ul>", *boards, "</ul>", "</details>"]
+    body += ["</section>", DL_END]
+    block = "\n".join(body)
+
+    doc = open(viewer_path, encoding="utf-8").read()
+    if DL_START in doc:
+        a, b = doc.index(DL_START), doc.index(DL_END) + len(DL_END)
+        doc = doc[:a] + block + doc[b:]
+    else:
+        panel = doc.index('<aside class="panel">')
+        at = doc.index("</header>", panel) + len("</header>")
+        doc = doc[:at] + "\n\n    " + block + doc[at:]
+    with open(viewer_path, "w", encoding="utf-8") as fh:
+        fh.write(doc)
+    print(f"  added downloads to {os.path.relpath(os.path.abspath(viewer_path), os.path.dirname(out))}: {len(prints)} print files, "
+          f"{len(parts)} parts links, {len(boards)} board files", file=sys.stderr)
+
+
 CART_HEADER = ["Digi-Key Part Number", "Manufacturer", "Manufacturer Part Number", "Quantity",
                "Customer Reference", "Description"]
 
@@ -2276,3 +2383,4 @@ if __name__ == "__main__":
     write_bom(parts, OUT)
     write_3mf(print_plates(parts), os.path.join(OUT, "spotlight_pla_fit_check.3mf"), PRINT_CONFIG)
     render_previews(parts)
+    add_downloads(os.path.join(OUT, "spotlight_viewer.html"))   # last: it lists the print files and BOM this run wrote
