@@ -1,0 +1,136 @@
+# The wall wash (hardware/wall-wash): Spotlight V2's five rings in a shallow head high on a house wall, washing the wall
+# below, with an evening schedule on the board's own clock.
+#
+# The board is in the eave lights' box lower on the wall, with JP1 at 2-3 so J2 gives 5 V, and a 3-core cable takes
+# the rings' 5 V, ground and data up to the head. The rings are 61 WS2812B, their data through the 74HCT125, capped at
+# max_watts by the power cap (packages/power_cap.h): 1.2 A at 5 V, what the board's regulator and the shallow head can
+# take.
+#
+# The schedule, as the tree downlight's: a little after sunset (the sun 2 deg under the horizon) the rings fade up to
+# the evening brightness in a warm white; at "Lights off at" they fade out. It acts only when the evening starts or
+# ends, so a change by hand holds until the next one. With "Follow the evening" off they're left to Home Assistant.
+# The clock comes from Home Assistant; once set, it runs without it.
+#
+# Pins: D0 the rings' data, through the board's 74HCT125. The device file sets name, friendly_name and api_key, and can
+# set any of the substitutions below; the wash planner gives the evening brightness.
+
+substitutions:
+  signal_pin: D0
+  ring_leds: "61"
+  ring_order: GRB
+  channel_watts: "6.1"              # one colour on all 61 LEDs at full: 20 mA each at 5 V
+  max_watts: "6.0"                  # 1.2 A at 5 V: the board's regulator, and the shallow head's heat
+  evening: "80"                     # the evening brightness, %, until it's changed in Home Assistant
+  lights_off: "23:30:00"            # and when it goes off, until it's changed
+  latitude: "45.0°"                 # put in yours, to a degree or so: it sets the time of sunset
+  longitude: "0.0°"
+  dusk_elevation: "-2"              # the sun this far under the horizon is dusk
+  fade_s: "90"                      # the evening's fades
+
+esphome:
+  includes:
+    - packages/power_cap.h
+
+time:
+  - platform: homeassistant
+    id: wash_time
+
+sun:
+  id: wash_sun
+  time_id: wash_time
+  latitude: ${latitude}
+  longitude: ${longitude}
+
+globals:
+  - id: wash_phase                  # the evening's phase the rings last acted on: -1 not yet, 0 off, 1 evening
+    type: int
+    initial_value: "-1"
+
+datetime:
+  - platform: template
+    id: wash_off
+    name: Lights off at
+    type: time
+    optimistic: true
+    restore_value: true
+    initial_value: ${lights_off}
+    entity_category: config
+
+number:
+  - platform: template
+    id: wash_evening
+    name: Evening brightness
+    unit_of_measurement: "%"
+    min_value: 5
+    max_value: 100
+    step: 5
+    mode: slider
+    optimistic: true
+    restore_value: true
+    initial_value: ${evening}
+    entity_category: config
+
+switch:
+  - platform: template
+    id: wash_follow
+    name: Follow the evening
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+
+text_sensor:
+  - platform: sun
+    name: Next sunset
+    type: sunset
+    elevation: ${dusk_elevation}°
+    format: "%H:%M"
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: wash
+    name: None                      # the light takes the device's name
+    pin: ${signal_pin}
+    chipset: WS2812
+    num_leds: ${ring_leds}
+    channel_colors: ${ring_order}
+    default_transition_length: 1s
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_state:
+      - lambda: spotlight::cap_power(id(wash), ${channel_watts}, 3, ${max_watts});
+    effects:
+      - random:
+          name: Colour drift
+          transition_length: 40s
+          update_interval: 60s
+      - flicker:
+          name: Candle
+          intensity: 6%
+      - pulse:
+
+interval:
+  - interval: 20s
+    then:
+      - lambda: |-
+          auto now = id(wash_time).now();
+          if (!now.is_valid() || !id(wash_follow).state) {
+            if (!id(wash_follow).state) id(wash_phase) = -1;
+            return;
+          }
+          // the evening: from dusk until "Lights off at", which may be after midnight
+          const bool dark = id(wash_sun).elevation() < ${dusk_elevation};
+          const int t = now.hour * 60 + now.minute;
+          const int off = id(wash_off).hour * 60 + id(wash_off).minute;
+          const bool before_off = off >= 12 * 60 ? (t >= 12 * 60 && t < off) : (t >= 12 * 60 || t < off);
+          const int phase = (dark && before_off) ? 1 : 0;
+          if (phase == id(wash_phase)) return;
+          const bool booting = id(wash_phase) < 0;
+          id(wash_phase) = phase;
+          if (booting && phase == 0) return;   // after a restart outside the evening, leave the rings as they were
+          const uint32_t fade = booting ? 2000 : ${fade_s} * 1000;
+          auto call = phase ? id(wash).turn_on() : id(wash).turn_off();
+          if (phase) {
+            call.set_brightness(id(wash_evening).state / 100.0f);
+            call.set_rgb(1.0f, 0.82f, 0.63f);        // a warm white
+          }
+          call.set_transition_length(fade);
+          call.perform();

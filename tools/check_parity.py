@@ -48,6 +48,10 @@ What's covered:
   the firmware's default substitutions and pins.
 - hall light: hall_plan() against the hall planner's hallPlan() over a spread of halls, cables, LEDs and levels; its
   viewer's and planner's copies of the step light's sweep (in the step light's check); the firmware's defaults.
+- post caps: fence_plan() against the fence planner's fencePlan() over a spread of fences, cables, feeds, caps and
+  posts; procession() against the viewer's copy and postcap.h's (compiled); the firmware's default substitutions.
+- wall wash: wash_plan() against the wash planner's washPlan() over a spread of heights, tilts, arms, brightnesses,
+  walls, cables and fixings; the firmware's default substitutions.
 - system planner: run_plan() and yard_plan() against the page's runPlan() and yardPlan() over a spread of runs,
   cables, lights, supplies and border routers; the lights' draw against the firmware's power caps.
 
@@ -1350,6 +1354,13 @@ def system_check():
     moon = float(substitutions(os.path.join(fw, "packages", "moonlight.yaml"))["max_watts"])
     if not math.isclose(sy.LIGHTS["moon"]["each_w"], moon + sy.BOARD_W):
         problem(f"system: the tree downlight draws {sy.LIGHTS['moon']['each_w']} W, but moonlight.yaml caps it at {moon:g} W")
+    wash = float(substitutions(os.path.join(fw, "packages", "wash.yaml"))["max_watts"])
+    if not math.isclose(sy.LIGHTS["wash"]["each_w"], wash + sy.BOARD_W):
+        problem(f"system: the wall wash draws {sy.LIGHTS['wash']['each_w']} W, but wash.yaml caps it at {wash:g} W")
+    pc_sub = substitutions(os.path.join(fw, "post-caps.yaml"))
+    per_post = float(pc_sub["max_watts"]) / float(pc_sub["posts"])
+    if not math.isclose(sy.LIGHTS["postcap"]["each_w"], per_post):
+        problem(f"system: a post cap draws {sy.LIGHTS['postcap']['each_w']} W, but post-caps.yaml allows {per_post:g} W a post")
     pb = load_model("power-box", "power_box")
     if not math.isclose(sy.BOX_W, pb.BOARD_BR_W):
         problem(f"system: the power box draws {sy.BOX_W} W, its model {pb.BOARD_BR_W} W")
@@ -1503,10 +1514,121 @@ def torch_check():
                     {**want, "cure_s": cure})
 
 
+# ================================================================= the post caps
+POSTCAP_CPP = r"""
+#include <cstdio>
+#include "postcap.h"
+int main() {
+  float t, period, glow;
+  int posts;
+  while (scanf("%f %d %f %f", &t, &posts, &period, &glow) == 4) {
+    for (int i = 0; i < posts * postcap::POST_PIX; i++) printf("%.7f ", postcap::procession(t, i, posts, period, glow));
+    printf("\n");
+  }
+}
+"""
+
+
+def postcap_check():
+    print("post caps")
+    pc = load_model("post-cap", "post_cap")
+
+    # the planner's fencePlan()
+    src = page("post-cap", "fence_planner.html")
+    data = js_json(src, "PLAN")
+    prelude = "\n".join([f"const PLAN = {json.dumps(data)};"] +
+                        [js_function(src, f) for f in ("bulR", "shade", "groundLux", "chainVolts", "fencePlan")])
+    cases = [(n, sp, awg, fm, both, cap, ph, post, lm)
+             for n, sp, awg, fm, both in ((8, 1.8, 18, 2.0, False), (1, 1.8, 18, 0.5, False), (12, 2.4, 18, 5.0, True),
+                                          (20, 1.2, 14, 10.0, True), (5, 3.0, 20, 2.0, False), (2, 1.5, 22, 1.0, True))
+             for cap, ph, post, lm in ((1.0, 1100.0, 89.0, 6.0), (0.5, 900.0, 140.0, 8.0), (0.8, 1500.0, 92.0, 4.0))]
+    progs = [f"{prelude}\nconst __result = fencePlan({n}, {sp}, {awg}, {fm}, {str(both).lower()}, {cap}, {ph}, {post}, {lm});"
+             for n, sp, awg, fm, both, cap, ph, post, lm in cases]
+    for (n, sp, awg, fm, both, cap, ph, post, lm), g in zip(cases, run_js(progs)):
+        if g is None:
+            continue
+        py = pc.fence_plan(n, sp, awg, fm, both, cap, ph, post, lm)
+        compare(f"planner fencePlan(), {n} posts {sp:g} m apart on {awg} AWG{', fed both ends' if both else ''}, a "
+                f"{post:g} mm post", py, {k: g.get(k) for k in py}, rel=1e-6)
+
+    # the viewer's procession()
+    times = [0.0, 0.37, 1.2, 3.5, 6.99, 11.2, 47.3]
+    viewer = page("post-cap", "post_cap_viewer.html")
+    model = js_json(viewer, "MODEL")
+    vprelude = (f"const MODEL = {{post_pix: {model['post_pix']}, lantern_pix: {model['lantern_pix']}, "
+                f"proc: {json.dumps(model['proc'])}}};\n{js_function(viewer, 'procession')}")
+    sets = [(4, pc.PROC_S, pc.PROC_GLOW), (9, 0.7, 0.0)]
+    rows = [(t, n, p, gl) for n, p, gl in sets for t in times]
+    progs = [f"{vprelude}\nconst __result = procession({t}, {n}, {p}, {gl});" for t, n, p, gl in rows]
+    for (t, n, p, gl), g in zip(rows, run_js(progs)):
+        if g is not None and not close(pc.procession(t, n, p, gl), g, rel=1e-9, abs_=1e-9):
+            problem(f"viewer procession(): at {t} s ({n} posts, {p} s, {gl}) it differs from the Python")
+
+    # the firmware's defaults and its procession()
+    fw = os.path.join(ROOT, "firmware")
+    p0 = pc.fence_plan()
+    fw_defaults("firmware postcap.yaml", [os.path.join(fw, "packages", "postcap.yaml"), os.path.join(fw, "post-caps.yaml")],
+                {"posts": pc.POSTS, "pixel_count": p0["pixels"], "channel_watts": p0["channel_w"],
+                 "max_watts": p0["watts"], "procession_s": pc.PROC_S, "procession_glow": pc.PROC_GLOW})
+    cxx = shutil.which("clang++") or shutil.which("g++")
+    if not cxx:
+        problem("no C++ compiler on the PATH: postcap.h wasn't checked")
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        cpp, exe = os.path.join(tmp, "postcap.cpp"), os.path.join(tmp, "postcap")
+        with open(cpp, "w") as fh:
+            fh.write(POSTCAP_CPP)
+        r = subprocess.run([cxx, "-std=c++17", "-O1", "-I", os.path.join(fw, "packages"), "-o", exe, cpp],
+                           capture_output=True, text=True)
+        if r.returncode:
+            problem("firmware: postcap.h didn't compile in the check's stand-in:\n" + r.stderr[:2000])
+            return
+        out = subprocess.run([exe], input="\n".join(f"{t} {n} {p} {gl}" for t, n, p, gl in rows) + "\n",
+                             capture_output=True, text=True, check=True).stdout.splitlines()
+    if len(out) != len(rows):
+        problem("firmware procession(): the stand-in didn't answer every case")
+    for (t, n, p, gl), line in zip(rows, out):
+        got = [float(x) for x in line.split()]
+        want = pc.procession(t, n, p, gl)
+        if len(got) != len(want) or any(abs(a - b) > 1e-4 for a, b in zip(got, want)):
+            problem(f"firmware procession(): at {t} s ({n} posts, {p} s, {gl}) it differs from the Python")
+    for k, name in ((pc.POST_PIX, "POST_PIX"), (pc.LANTERN_PIX, "LANTERN"), (pc.PROC_W, "WIDTH"), (pc.PROC_LAG, "LAG")):
+        m = re.search(rf"constexpr \w+ {name} = ([0-9.]+)f?;", open(os.path.join(fw, "packages", "postcap.h")).read())
+        if not m or not math.isclose(float(m.group(1)), k):
+            problem(f"firmware postcap.h: {name} isn't the model's {k:g}")
+
+
+# ================================================================= the wall wash
+def wash_check():
+    print("wall wash")
+    ww = load_model("wall-wash", "wall_wash")
+    src = page("wall-wash", "wash_planner.html")
+    data = js_json(src, "PLAN")
+    prelude = "\n".join([f"const PLAN = {json.dumps(data)};"] +
+                        [js_function(src, f) for f in ("headPt", "headDir", "lightOrigin", "wallLux", "groundLux",
+                                                       "cableLen", "washPlan")])
+    cases = [(h, t, a, b, lmw, wh, cm, awg, hn, pn)
+             for h, t, a in ((2400.0, -105.0, 200.0), (3000.0, -90.0, 160.0), (2000.0, -120.0, 230.0), (4500.0, -135.0, 120.0))
+             for b, lmw, wh in ((0.8, 25.0, 3300.0), (0.3, 50.0, 2600.0), (1.0, 18.0, 5200.0))
+             for cm, awg, hn, pn in ((None, 20, 100.0, 400.0), (6.0, 22, 0.0, 100.0), (1.0, 18, 250.0, 800.0))]
+    progs = [f"{prelude}\nconst __result = washPlan({h}, {t}, {a}, {b}, {lmw}, {wh}, {'null' if cm is None else cm}, "
+             f"{awg}, {hn}, {pn});" for h, t, a, b, lmw, wh, cm, awg, hn, pn in cases]
+    for (h, t, a, b, lmw, wh, cm, awg, hn, pn), g in zip(cases, run_js(progs)):
+        if g is None:
+            continue
+        py = ww.wash_plan(h, t, a, b, lmw, wh, cm, awg, hn, pn)
+        compare(f"planner washPlan(), {h:g} mm up at {t:g}° on a {a:g} mm arm, {b:.0%}, a {wh:g} mm wall", py,
+                {k: g.get(k) for k in py}, rel=1e-6)
+    fw = os.path.join(ROOT, "firmware")
+    fw_defaults("firmware wash.yaml", [os.path.join(fw, "packages", "wash.yaml"), os.path.join(fw, "wall-wash.yaml")],
+                {"max_watts": ww.LED_W_CAP, "evening": ww.BRIGHT * 100,
+                 "ring_leds": sum(n for n, _ri, _ro in ww.v2.RINGS)})
+
+
 def main():
     for check in (parking, grow, closet, solar, workshop, hardscape, steps_check, well_check, paver_check, pond_check,
                   flood_check, cabinet_check, desk_check, hall_check, downlight_check, powerbox_check, torch_check,
-                  system_check):
+                  postcap_check, wash_check, system_check):
         try:
             check()
         except Exception as e:                            # a page or a model changed shape: say so, carry on

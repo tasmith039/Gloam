@@ -25,6 +25,7 @@ BOX_W = 1.3                       # the power box: V2's board as the border rout
 STEP_W = SUPPLY_V * (3 * 18.5 + 3.5) / 1000     # one step board full on (hardware/step-light)
 MR16_W = 5.0                      # the well light's lamp (hardware/well-light)
 FLOOD_W = 2 * 3.0 + 0.5           # the motion flood's two 3 W MR16s and its PIR and radar (hardware/flood-light)
+POSTCAP_W = 5 * 0.6               # a post cap's five bullets at full white (hardware/post-cap)
 
 # Landscape cable: each core's resistance, and the usual limit on what one run of it carries.
 AWG = {
@@ -82,6 +83,12 @@ LIGHTS = {
     "moon": {"name": "Tree downlight", "project": "tree-downlight", "chain": False, "unit": "light", "each_w": 6.0 + BOARD_W,
              "fixed_w": 0.0, "routers_each": 1, "routers_fixed": 0, "spot": False,
              "why": "the ring capped at 6 W (moonlight.yaml), and the board in its head"},
+    "postcap": {"name": "Post caps", "project": "post-cap", "chain": True, "unit": "post", "each_w": POSTCAP_W,
+                "fixed_w": BOARD_W, "routers_each": 0, "routers_fixed": 1, "spot": False,
+                "why": "each cap's five bullets at full white (postcap.yaml), and the V2 board in the eave lights' box"},
+    "wash": {"name": "Wall wash", "project": "wall-wash", "chain": False, "unit": "light", "each_w": 6.0 + BOARD_W,
+             "fixed_w": 0.0, "routers_each": 1, "routers_fixed": 0, "spot": False,
+             "why": "the rings capped at 6 W (wash.yaml), and the board in the eave lights' box"},
 }
 
 # Lights with a supply of their own, on the mesh: their most at full, from their own planners.

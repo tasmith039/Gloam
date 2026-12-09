@@ -1,0 +1,63 @@
+# Post caps: a chain of 12 V WS2811 bullets along a fence, five to a cap (four downlights, then the lantern), their
+# data through the control board's 74HCT125 in the eave lights' box (hardware/post-cap). The device file sets the
+# number of posts and the supply's budget; the fence planner (hardware/post-cap/out/fence_planner.html) writes those
+# lines.
+#
+# Effects: Procession walks a glow along the fence a post at a time (packages/postcap.h, the same sums as procession()
+# in post_cap.py); Lanterns and Downlights light only that part of every cap, in the light's colour.
+
+substitutions:
+  signal_pin: D0                    # XIAO pad wired to the board's 74HCT125
+  posts: "8"
+  pixel_count: "40"                 # five a post
+  pixel_colors: RGB                 # if red shows as green or blue, try GRB or BRG
+  channel_watts: "8.0"              # one colour at full on every bullet: 0.2 W x pixel_count
+  max_watts: "24.0"                 # every bullet at full white: 0.6 W x pixel_count, or less to cap it
+  procession_s: "1.2"               # the Procession's time from one post to the next, s
+  procession_glow: "0.25"           # what every cap keeps while the glow is elsewhere
+
+esphome:
+  includes:
+    - packages/power_cap.h
+    - packages/postcap.h
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: caps
+    name: None                      # the whole chain takes the device's name
+    pin: ${signal_pin}
+    chipset: WS2811
+    num_leds: ${pixel_count}
+    channel_colors: ${pixel_colors}
+    restore_mode: RESTORE_DEFAULT_OFF
+    default_transition_length: 1s
+    on_state:
+      - lambda: spotlight::cap_power(id(caps), ${channel_watts}, 3, ${max_watts});
+    effects:
+      - addressable_lambda:
+          name: Procession
+          update_interval: 40ms
+          lambda: |-
+            const float t = millis() / 1000.0f;
+            for (int i = 0; i < it.size(); i++) {
+              const float b = postcap::procession(t, i, ${posts}, ${procession_s}f, ${procession_glow}f);
+              it[i] = current_color * (uint8_t) (255.0f * b);
+            }
+      - addressable_lambda:
+          name: Lanterns
+          update_interval: 200ms
+          lambda: |-
+            for (int i = 0; i < it.size(); i++)
+              it[i] = i % postcap::POST_PIX == postcap::LANTERN ? current_color : Color::BLACK;
+      - addressable_lambda:
+          name: Downlights
+          update_interval: 200ms
+          lambda: |-
+            for (int i = 0; i < it.size(); i++)
+              it[i] = i % postcap::POST_PIX == postcap::LANTERN ? Color::BLACK : current_color;
+      - addressable_twinkle:
+      - addressable_flicker:
+          name: Candle
+      - addressable_color_wipe:
+          name: Colour wipe
+      - pulse:

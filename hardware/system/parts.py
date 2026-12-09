@@ -37,6 +37,8 @@ PROJECTS = [
     ("pond-light", "Pond light", True),
     ("flood-light", "Motion flood", True),
     ("tree-downlight", "Tree downlight", True),
+    ("post-cap", "Post cap light", True),
+    ("wall-wash", "Wall wash", True),
     ("power-box", "Power box", True),
     ("cabinet-light", "Under-cabinet light", True),
     ("desk-lamp", "Desk lamp", False),

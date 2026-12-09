@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Post Cap Light · Fence Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root {
+  --bg: #f1eee8; --panel: #faf8f4; --fg: #1f1c18; --muted: #645d54; --line: #dcd6cc; --chip: #e8e3da;
+  --accent: #35598c; --accent-ink: #fff; --ok: #2f7d4f; --warn: #b7791f; --bad: #b3261e; --feed: #2f6fb3;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #9fbbe8; --accent-ink: #0b1424; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #9fbbe8; --accent-ink: #0b1424; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font-body); }
+.wrap { display: grid; grid-template-columns: 360px minmax(0, 1fr); min-height: 100vh; }
+aside { background: var(--panel); border-right: 1px solid var(--line); padding: 24px 22px 40px; display: grid; gap: 18px; align-content: start; }
+main { padding: 26px 28px 60px; display: grid; gap: 22px; align-content: start; min-width: 0; }
+.eyebrow { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font: 600 28px/1.1 var(--font-display); letter-spacing: -0.01em; }
+h2 { margin: 0 0 10px; font: 600 16px/1.2 var(--font-display); }
+h3 { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { margin: 8px 0 0; color: var(--muted); }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
+legend { padding: 0; margin-bottom: 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+label.f { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 10px; align-items: center; font-size: 13px; }
+label.f small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+input, select { font: 400 13px var(--font-mono); padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 100%; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.runs { display: grid; gap: 6px; }
+.run { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; align-items: center; }
+.run select { grid-column: 1 / 4; }
+.runs .hd { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; font-size: 11px; color: var(--muted); }
+.run + .run { border-top: 1px dashed var(--line); padding-top: 6px; }
+button { font: 500 13px/1 var(--font-body); padding: 8px 11px; border-radius: 7px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); cursor: pointer; }
+button.x { padding: 6px 0; width: 28px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.card .k { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.card .v { font: 600 24px/1.15 var(--font-display); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.card .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+section.ctl { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 14px; min-width: 0; }
+.ctl-h { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.ctl-h h2 { margin: 0; }
+.pill { font: 500 12px/1 var(--font-mono); padding: 5px 8px; border-radius: 999px; background: var(--chip); color: var(--fg); }
+.pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+svg.strip { width: 100%; height: auto; display: block; }
+svg .axis { stroke: var(--line); }
+svg .chain { stroke: var(--fg); stroke-width: 2; }
+svg .run-b { stroke: var(--muted); stroke-dasharray: 3 3; }
+svg .lbl { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg .lbl.f { fill: var(--feed); }
+svg .volt { fill: none; stroke: var(--accent); stroke-width: 2; }
+svg .lim { stroke: var(--bad); stroke-dasharray: 5 4; }
+svg .feed { fill: var(--feed); }
+svg .feedline { stroke: var(--feed); stroke-width: 1.5; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { font: 500 11px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+td.n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.warns { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.warns li.bad::marker { color: var(--bad); } .warns li.warn::marker { color: var(--warn); } .warns li.ok::marker { color: var(--ok); }
+pre { margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--chip); font: 400 12.5px/1.5 var(--font-mono); overflow-x: auto; }
+.copy { float: right; margin: -4px 0 6px 8px; }
+.note { font-size: 12.5px; color: var(--muted); margin: 0; }
+.links a { color: var(--accent); }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); } main { padding: 20px 16px 50px; } }
+</style>
+<style>
+svg.chart { width: 100%; height: auto; display: block; }
+svg.chart .grid { stroke: var(--line); }
+svg.chart .ax { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg.chart .ln { fill: none; stroke: var(--accent); stroke-width: 2.2; }
+svg.chart .bar { fill: var(--accent); }
+svg.chart .bar.low { fill: var(--bad); }
+svg.chart .lim { stroke: var(--bad); stroke-dasharray: 5 4; }
+svg.chart .pool { fill: var(--accent); opacity: 0.12; }
+.yaml-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside>
+    <header>
+      <p class="eyebrow">Gloam · post cap light</p>
+      <h1>Fence planner</h1>
+      <p class="lede">Put in your fence: how many posts, how far apart, how tall, and the cable between them. It works out the volts at every cap, the power, the light on the path and in the lanterns, the cables to buy, and the ESPHome settings. It updates as you type.</p>
+      <p class="note links"><a href="__VIEWER_URL__" target="_blank" rel="noopener">3D model</a> · <a href="__GUIDE_URL__" target="_blank" rel="noopener">Build guide</a></p>
+    </header>
+
+    <fieldset>
+      <legend>The fence</legend>
+      <label class="f"><span>Posts<small>with a cap each</small></span><input id="posts" type="number" step="1" min="1" max="60"></label>
+      <label class="f"><span>Apart, m<small>centre to centre</small></span><input id="spacing" type="number" step="0.1" min="0.5" max="4"></label>
+      <label class="f"><span>Post's top, m<small>above the path</small></span><input id="postH" type="number" step="0.05" min="0.4" max="2.5"></label>
+      <label class="f"><span>Post<small>across, mm: a 4×4 is 89, a 6×6 140</small></span><input id="post" type="number" step="1" min="80" max="150"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The chain</legend>
+      <label class="f"><span>Links<small>the 3-core between caps</small></span><select id="awg"></select></label>
+      <label class="f"><span>Box to first cap, m<small>the run-start cable, 18 AWG</small></span><input id="feedM" type="number" step="0.5" min="0.3" max="20"></label>
+      <label class="f"><span>Feed the far end too<small>a 14 AWG pair to the last cap</small></span><select id="both"><option value="0">No</option><option value="1">Yes</option></select></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The light</legend>
+      <label class="f"><span>Power cap, %<small>of every bullet at full white</small></span><input id="cap" type="number" step="5" min="10" max="100"></label>
+      <label class="f"><span>Lumens a bullet<small>at full white: RGB about 6</small></span><input id="lm" type="number" step="0.5" min="1" max="30"></label>
+    </fieldset>
+    <div style="display:flex;gap:8px"><button id="reset" type="button">Reset</button></div>
+  </aside>
+
+  <main>
+    <div class="cards" id="cards"></div>
+
+    <section class="ctl">
+      <div class="ctl-h"><h2>The volts at each cap</h2><span class="pill" id="voltPill"></span></div>
+      <svg class="chart" id="volts" viewBox="0 0 900 260" role="img" aria-label="The volts at each cap along the fence"></svg>
+      <p class="note">Every cap at the power cap at once, the worst case. The dashed line is a 10 % drop: past it the far caps look dimmer and pinker.</p>
+    </section>
+
+    <section class="ctl">
+      <div class="ctl-h"><h2>Out from a post, on the path</h2><span class="pill" id="luxPill"></span></div>
+      <svg class="chart" id="lux" viewBox="0 0 900 260" role="img" aria-label="Lux on the path going out from a post's front face"></svg>
+      <p class="note">From the front downlight, straight out from the post's face. The shaded part is over <span class="poolLux"></span> lux.</p>
+    </section>
+
+    <section class="ctl">
+      <h2>Checks</h2>
+      <ul class="warns" id="warns"></ul>
+    </section>
+
+    <section class="ctl">
+      <h2>What to buy</h2>
+      <table><tbody id="buy"></tbody></table>
+    </section>
+
+    <section class="ctl">
+      <div class="yaml-h"><h2>ESPHome</h2><button id="copy" class="copy" type="button">Copy</button></div>
+      <p class="note">Put these in the <code>substitutions:</code> of <code>firmware/post-caps.yaml</code>.</p>
+      <pre id="yaml"></pre>
+    </section>
+
+    <section class="ctl">
+      <h2>How it works it out</h2>
+      <ul class="warns">
+        <li>Each cap is five 12 V WS2811 bullets, <span id="bw"></span> W each at full white. The firmware's power cap turns the whole fence down so it never draws more than the cap's share of that.</li>
+        <li>The volts: every cap draws its current at once, from the box down the run-start cable to the first cap and on along the links (and, with the far end fed, from the box down a 14 AWG pair to the last cap too). Both conductors drop, so each length counts twice; a link is the posts' spacing plus <span id="slack"></span> m to climb into two caps. The sums solve the whole chain at once.</li>
+        <li>The light on the path: a bullet's dome spreads its light the way a flat glowing disc does, most straight down and falling with the angle. The shroud round the overhang starts to hide the dome <span id="shadeA"></span>° off straight down and hides it by <span id="shadeB"></span>°. The lux is that over the distance squared, times the cosine of how steeply it lands.</li>
+        <li>The lantern: the fifth bullet's light, half of it through the white ASA (a fair guess for 1.2 mm), spread over the lantern's four sides. A lit sign is a few hundred cd/m²; a lantern's glow at night needs far less.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script>
+const PLAN = /*PLANNER_JSON*/null;
+const $ = (id) => document.getElementById(id);
+const KEY = 'fence-planner-v1';
+const DEF = {
+  posts: PLAN.posts, spacing: PLAN.spacing, postH: PLAN.post_h / 1000, post: PLAN.post, awg: PLAN.awg, feedM: PLAN.feed_m,
+  both: 0, cap: Math.round(PLAN.cap * 100), lm: PLAN.lm,
+};
+let S;
+try { S = Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = structuredClone(DEF); }
+for (const a of [18, 20, 22]) $('awg').add(new Option(`${a} AWG`, a));
+const FIELDS = Object.keys(DEF);
+function fill() { for (const f of FIELDS) $(f).value = S[f]; }
+for (const f of FIELDS) $(f).addEventListener('input', () => { const v = parseFloat($(f).value); if (Number.isFinite(v)) S[f] = v; update(); });
+$('reset').addEventListener('click', () => { S = structuredClone(DEF); fill(); update(); });
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('yaml').textContent); $('copy').textContent = 'Copied'; }
+  catch { $('copy').textContent = 'Select and copy'; }
+  setTimeout(() => { $('copy').textContent = 'Copy'; }, 1400);
+});
+
+// ---------- the sums: the same as post_cap.py's fence_plan() ----------
+function bulR(post) {
+  return post / 2 + PLAN.post_clr + PLAN.skirt_t + PLAN.annulus / 2;
+}
+function shade(theta) {
+  if (theta <= PLAN.shade_full) return 1;
+  if (theta >= PLAN.shade_cut) return 0;
+  const t = Math.tan(theta * Math.PI / 180), t1 = Math.tan(PLAN.shade_full * Math.PI / 180), t2 = Math.tan(PLAN.shade_cut * Math.PI / 180);
+  return (t2 - t) / (t2 - t1);
+}
+function groundLux(s, postH, post, lm) {
+  const h = (postH + PLAN.dome_z) / 1000;
+  const dx = s + post / 2000 - bulR(post) / 1000;
+  const d = Math.sqrt(dx * dx + h * h);
+  const c = h / d;
+  const theta = Math.acos(Math.min(1, c)) * 180 / Math.PI;
+  const i0 = lm / Math.PI;
+  return i0 * c * shade(theta) * c / (d * d);
+}
+function chainVolts(n, spacing, awg, feedM, both, ampsEach) {
+  const ohm = (g) => PLAN.ohm_m[String(g)];
+  const gLink = 1 / (2 * ohm(awg) * (spacing + PLAN.link_slack));
+  const gFeed = 1 / (2 * ohm(PLAN.feed_awg) * Math.max(feedM, 0.1));
+  const gFar = both && n > 1 ? 1 / (2 * ohm(PLAN.far_awg) * (Math.max(feedM, 0.1) + (n - 1) * spacing)) : 0;
+  const a = [], b = [], c = [], d = [];
+  for (let i = 0; i < n; i++) {
+    const gl = i > 0 ? gLink : 0;
+    const gr = i < n - 1 ? gLink : 0;
+    const gs = (i === 0 ? gFeed : 0) + (i === n - 1 ? gFar : 0);
+    a.push(-gl); b.push(gl + gr + gs); c.push(-gr); d.push(gs * PLAN.supply_v - ampsEach);
+  }
+  for (let i = 1; i < n; i++) {
+    const m = a[i] / b[i - 1];
+    b[i] -= m * c[i - 1];
+    d[i] -= m * d[i - 1];
+  }
+  const v = new Array(n).fill(0);
+  v[n - 1] = d[n - 1] / b[n - 1];
+  for (let i = n - 2; i >= 0; i--) v[i] = (d[i] - c[i] * v[i + 1]) / b[i];
+  return v;
+}
+function fencePlan(posts, spacing, awg, feedM, both, cap, postH, post, lm) {
+  const wPost = PLAN.post_pix * PLAN.bullet_w * cap;
+  const ampsEach = wPost / PLAN.supply_v;
+  const volts = chainVolts(posts, spacing, awg, feedM, both, ampsEach);
+  const vMin = Math.min(...volts);
+  let iFirst = ampsEach * (posts - 1);
+  if (both && posts > 1) {
+    iFirst = Math.max(Math.abs(volts[0] - volts[1]), Math.abs(volts[posts - 1] - volts[posts - 2]))
+      / (2 * PLAN.ohm_m[String(awg)] * (spacing + PLAN.link_slack));
+  }
+  const luxFoot = groundLux(0.1, postH, post, lm * cap);
+  let pool = 0, eMax = 0;
+  const n = Math.round(PLAN.lux_out / PLAN.step);
+  for (let i = 0; i <= n; i++) {
+    const s = i * PLAN.step;
+    const e = groundLux(s, postH, post, lm * cap);
+    eMax = Math.max(eMax, e);
+    if (e >= PLAN.pool_lux) pool = s;
+  }
+  const lanternLm = lm * cap * PLAN.lantern_tx;
+  const lanternA = 4 * (post + PLAN.lw_in) / 1000 * PLAN.lantern_h / 1000;
+  const pixels = posts * PLAN.post_pix;
+  const drop = (PLAN.supply_v - vMin) / PLAN.supply_v;
+  return { volts, v_min: vMin, drop, ok: drop <= PLAN.drop_max, amps: ampsEach * posts, w_post: wPost,
+           watts: wPost * posts, pixels, channel_w: PLAN.bullet_w / 3 * pixels, link_a: iFirst,
+           link_ok: iFirst <= PLAN.amps[String(awg)], fence_m: (posts - 1) * spacing, links: posts - 1,
+           link_m: spacing + PLAN.link_slack, lux_foot: luxFoot, lux_max: eMax, pool_m: pool, lantern_lm: lanternLm,
+           lantern_nits: lanternLm / (Math.PI * lanternA), down_lm: 4 * lm * cap, strings: Math.ceil(pixels / 50) };
+}
+
+function plan() {
+  return fencePlan(Math.max(1, Math.round(S.posts)), S.spacing, S.awg, S.feedM, S.both ? true : false, S.cap / 100,
+                   S.postH * 1000, S.post, S.lm);
+}
+
+// ---------- drawing ----------
+function drawVolts(p) {
+  const W = 900, H = 260, l = 46, r = 14, t = 14, b = 34;
+  const n = p.volts.length;
+  const lo = Math.min(9, Math.floor(p.v_min - 0.5)), hi = PLAN.supply_v;
+  const Y = (v) => t + (hi - v) / (hi - lo) * (H - t - b);
+  const bw = Math.min(46, (W - l - r) / n * 0.7), step = (W - l - r) / n;
+  const out = [];
+  for (let v = Math.ceil(lo); v <= hi; v++) out.push(`<line class="grid" x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${l - 6}" y="${Y(v) + 4}" text-anchor="end">${v} V</text>`);
+  const lim = PLAN.supply_v * (1 - PLAN.drop_max);
+  p.volts.forEach((v, i) => {
+    const x = l + step * (i + 0.5) - bw / 2;
+    out.push(`<rect class="bar${v < lim ? ' low' : ''}" x="${x}" y="${Y(v)}" width="${bw}" height="${Y(lo) - Y(v)}" rx="2"/>`);
+    if (n <= 24 || i % Math.ceil(n / 24) === 0) out.push(`<text class="ax" x="${x + bw / 2}" y="${H - 12}" text-anchor="middle">${i + 1}</text>`);
+  });
+  out.push(`<line class="lim" x1="${l}" x2="${W - r}" y1="${Y(lim)}" y2="${Y(lim)}"/>`);
+  $('volts').innerHTML = out.join('');
+  $('voltPill').textContent = `${p.v_min.toFixed(2)} V at the lowest · ${(100 * p.drop).toFixed(1)} % down`;
+}
+function drawLux(p) {
+  const W = 900, H = 260, l = 46, r = 14, t = 14, b = 34, xmax = 3;
+  const pts = [];
+  for (let i = 0; i <= 300; i++) { const s = i * xmax / 300; pts.push([s, groundLux(s, S.postH * 1000, S.post, S.lm * S.cap / 100)]); }
+  const top = Math.max(0.5, ...pts.map((q) => q[1])) * 1.1;
+  const X = (s) => l + s / xmax * (W - l - r), Y = (e) => t + (1 - e / top) * (H - t - b);
+  const out = [];
+  const tick = top > 5 ? 1 : top > 2 ? 0.5 : 0.25;
+  for (let e = 0; e <= top; e += tick) out.push(`<line class="grid" x1="${l}" x2="${W - r}" y1="${Y(e)}" y2="${Y(e)}"/><text class="ax" x="${l - 6}" y="${Y(e) + 4}" text-anchor="end">${e.toFixed(2).replace(/\.?0+$/, '')}</text>`);
+  for (let s = 0; s <= xmax + 1e-9; s += 0.5) out.push(`<text class="ax" x="${X(s)}" y="${H - 12}" text-anchor="middle">${s} m</text>`);
+  if (p.pool_m > 0) out.push(`<rect class="pool" x="${X(0)}" y="${t}" width="${X(Math.min(p.pool_m, xmax)) - X(0)}" height="${H - t - b}"/>`);
+  out.push(`<polyline class="ln" points="${pts.map(([s, e]) => `${X(s).toFixed(1)},${Y(e).toFixed(1)}`).join(' ')}"/>`);
+  $('lux').innerHTML = out.join('');
+  $('luxPill').textContent = `${p.lux_foot.toFixed(2)} lux at the foot · ${PLAN.pool_lux} lux to ${p.pool_m.toFixed(2)} m`;
+}
+
+function update() {
+  localStorage.setItem(KEY, JSON.stringify(S));
+  const p = plan();
+  const f1 = (v) => v.toFixed(1), f2 = (v) => v.toFixed(2);
+  const cards = [
+    ['At the far cap', `${f2(p.v_min)} V`, `${f1(100 * p.drop)} % down from ${PLAN.supply_v} V`],
+    ['The fence', `${f1(p.watts)} W`, `${f2(p.amps)} A · ${p.pixels} bullets`],
+    ['Busiest link', `${f2(p.link_a)} A`, `${S.awg} AWG takes ${PLAN.amps[String(S.awg)]} A`],
+    ['At the post\'s foot', `${f2(p.lux_foot)} lux`, `${f2(p.lux_max)} at best`],
+    ['On the path', `${f2(p.pool_m)} m`, `out from the post over ${PLAN.pool_lux} lux`],
+    ['The lantern', `≈${Math.round(p.lantern_nits)} cd/m²`, `${f1(p.lantern_lm)} lm through the sides`],
+    ['Links', `${p.links} × ${f1(p.link_m)} m`, `${f1(p.fence_m)} m of fence`],
+    ['Bullets', `${p.strings} × 50`, `${p.pixels} needed, five a cap`],
+  ];
+  $('cards').innerHTML = cards.map(([k, v, s]) => `<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+  for (const el of document.querySelectorAll('.poolLux')) el.textContent = PLAN.pool_lux;
+  $('bw').textContent = PLAN.bullet_w; $('slack').textContent = PLAN.link_slack;
+  $('shadeA').textContent = Math.round(PLAN.shade_full); $('shadeB').textContent = Math.round(PLAN.shade_cut);
+  drawVolts(p);
+  drawLux(p);
+
+  const W = [];
+  const add = (cls, t) => W.push(`<li class="${cls}">${t}</li>`);
+  if (!p.ok) add('bad', `${f1(100 * p.drop)} % down at the far cap: past 10 % the far caps look dimmer and pinker. ${S.both ? 'Use 18 AWG links, or turn the power cap down.' : 'Feed the far end too, use 18 AWG links, or turn the power cap down.'}`);
+  else add('ok', `${f2(p.v_min)} V at the lowest cap, ${f1(100 * p.drop)} % down: every cap looks the same.`);
+  if (!p.link_ok) add('bad', `The busiest link carries ${f2(p.link_a)} A, more than ${S.awg} AWG takes. Use heavier links or feed the far end.`);
+  if (S.spacing > 3) add('warn', `${f1(S.spacing)} m between caps is a long way for the data. Bullets pass it on fresh, but past 3 m use 18 AWG and keep the links away from mains cables.`);
+  if (S.post < 85 || S.post > 145 || (S.post > 95 && S.post < 135)) add('warn', `The model's printed for ${PLAN.post} mm posts. For a ${S.post} mm post run <code>post_cap.py --post ${S.post}</code> first: the skirt follows it.`);
+  if (p.lux_foot < 0.5) add('warn', `${f2(p.lux_foot)} lux at the foot is faint. Raise the power cap, or it's a glow, not a path light.`);
+  if (S.postH > 1.6) add('warn', 'Over 1.6 m the downlights spread wide and thin on the path, and the lanterns are above most eyes.');
+  if (p.pixels > 400) add('warn', `${p.pixels} bullets is a lot for one chain: the effects slow past 400 or so. Split the fence between two boards.`);
+  $('warns').innerHTML = W.join('');
+
+  const rowsBuy = [
+    [`12 V WS2811 bullets, 4 in leads`, `${p.strings} strings of 50 (${p.pixels} used)`],
+    [`Link cables, ${S.awg} AWG 3-core with plugs`, `${p.links} × ${f1(p.link_m)} m`],
+    ['Run-start cable, 18 AWG 3-core', `${f1(S.feedM + 0.5)} m`],
+    ...(S.both ? [['Far-end feed, 14 AWG 2-core', `${f1(S.feedM + p.fence_m + 1)} m`]] : []),
+    ['Pigtail pairs', `${Math.round(S.posts)}`],
+    ['M3 rod', `${(Math.round(S.posts) * 4 * 0.13).toFixed(1)} m`],
+  ];
+  $('buy').innerHTML = rowsBuy.map(([a, b]) => `<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('');
+
+  $('yaml').textContent = ['substitutions:', `  posts: "${Math.round(S.posts)}"`, `  pixel_count: "${p.pixels}"`,
+    `  channel_watts: "${f1(p.channel_w)}"`, `  max_watts: "${f1(p.watts)}"`].join('\n');
+}
+
+fill();
+update();
+</script>
+</body>
+</html>

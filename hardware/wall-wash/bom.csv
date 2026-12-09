@@ -1,0 +1,19 @@
+key,per,item,qty,spec,where,approx_usd,notes
+glass,head,"Round tempered glass, frosted",1,"88.9 x 3.2 mm (3.5 in x 1/8 in), frosted or sanded inside",Amazon / glass shop,6.00,"V2's glass. Frosted, so the five rings read as one soft source on the wall."
+oring,head,O-ring,1,70 x 2 mm,Amazon / hardware store,0.30,"The glass's, in the seat plate's groove, as V2."
+cord,head,2 mm silicone cord,0.3 m,"70A, solid round",Amazon,1.00,"The flange's gasket: cut to 283 mm and glue the ends, as V2."
+bezel_screws,head,M3 x 16 stainless socket head screw,6,ISO 4762,Amazon / hardware store,0.08,"Through the bezel and seat plate into the flange's inserts, as V2."
+cup_screws,head,M3 x 6 stainless pan head screw and washer,4,ISO 7380 or 7045,Amazon / hardware store,0.08,"Through the cup's four rod holes into the posts' inserts. They take the place of V2's rods."
+inserts,head,M3 heat-set insert,10,"4.6 mm OD x 5.7 mm, as V2 uses",Amazon / CNC Kitchen,0.08,"Six in the flange, four in the posts' tops."
+cup,head,"1 mm aluminium sheet, for V2's cup",1,"About 130 x 130 mm, 1050 or 5052",Hardware store / online metals,4.00,"Cut and bent on V2's form from V2's rings template (its print file's plates 6 and 7). The same cup, screwed to posts here."
+rings,head,WS2812B concentric ring set,1,"1 + 8 + 12 + 16 + 24 LEDs, up to 66 mm across, 5 V",AliExpress / Amazon,6.00,"V2's rings, stuck to the cup with thermal tape and chained behind it. Their wires go through the cup's holes, sleeved in heat-shrink."
+thermal_tape,head,Thermal tape,1,"About 70 x 70 mm, 0.25 mm",Amazon,3.00,Between the rings and the cup.
+gland,head,1/4 in NPT cable gland with locknut,1,"Nylon, for 3 to 6.5 mm cable (V1's and V2's)",Amazon / hardware store,1.50,"In the back, low on the head as it hangs."
+vent,head,M12 x 1.5 breather vent with locknut,1,"ePTFE membrane, as V2's",Amazon / AliExpress,2.00,In the back. It lets the head breathe without letting water in.
+sachet,head,5 g silica gel pack,1,,Amazon,0.20,"Taped to the back wall inside, between the gland and the vent."
+bolt,mount,M6 x 35 hex bolt and nut,1,Stainless,Hardware store,0.50,"Through the fork and the head's tab, as on V1's stake. The nut goes in the knob."
+wall_screws,mount,No. 10 x 2 in stainless countersunk screw and wall plug,4,"5 x 50 mm, A2 stainless; plugs to suit the wall",Hardware store,0.30,"Into brick or block with 7 mm plugs. On render over foam or cladding, find solid wood or masonry behind, or use a fixing made for it."
+ties,mount,UV-stable cable tie,4,"Black, 200 x 3.6 mm",Hardware store,0.10,Two through the arm's tunnels hold the cable on its top.
+box,box,Eave lights' controller box,1,"The box, lid, glands and vent, and the V2 board with JP1 at 5 V (its rings build): see hardware/eave-lights and hardware/board-v2",Print it / see its BOM,45.00,"Lower on the wall, fed from the 12 V run. Leave out the fuses for the light chain: the rings take 5 V from the board's J2."
+cable,box,3-core cable,3 m,"20 AWG, outdoor, UV-stable, 5 to 6.5 mm across",Hardware store / Amazon,1.00,"From the box's J2 (GND, DATA, LED+) to the rings: the planner gives the length and the drop. Per metre."
+cable_clips,box,Cable clips,8,"UV-stable, for 5 mm cable",Hardware store,0.10,Down the wall from the bracket to the box.

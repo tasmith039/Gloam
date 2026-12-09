@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wall Wash · Wash Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root {
+  --bg: #f1eee8; --panel: #faf8f4; --fg: #1f1c18; --muted: #645d54; --line: #dcd6cc; --chip: #e8e3da;
+  --accent: #35598c; --accent-ink: #fff; --ok: #2f7d4f; --warn: #b7791f; --bad: #b3261e; --feed: #2f6fb3;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #9fbbe8; --accent-ink: #0b1424; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #13110f; --panel: #181512; --fg: #ebe6df; --muted: #a39a8e; --line: #2e2924; --chip: #221e1a;
+    --accent: #9fbbe8; --accent-ink: #0b1424; --ok: #5cc28a; --warn: #e0a84a; --bad: #ff7a6e; --feed: #6aa7ff; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font-body); }
+.wrap { display: grid; grid-template-columns: 360px minmax(0, 1fr); min-height: 100vh; }
+aside { background: var(--panel); border-right: 1px solid var(--line); padding: 24px 22px 40px; display: grid; gap: 18px; align-content: start; }
+main { padding: 26px 28px 60px; display: grid; gap: 22px; align-content: start; min-width: 0; }
+.eyebrow { margin: 0 0 6px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font: 600 28px/1.1 var(--font-display); letter-spacing: -0.01em; }
+h2 { margin: 0 0 10px; font: 600 16px/1.2 var(--font-display); }
+h3 { margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { margin: 8px 0 0; color: var(--muted); }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
+legend { padding: 0; margin-bottom: 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+label.f { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 10px; align-items: center; font-size: 13px; }
+label.f small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+input, select { font: 400 13px var(--font-mono); padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 100%; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.runs { display: grid; gap: 6px; }
+.run { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; align-items: center; }
+.run select { grid-column: 1 / 4; }
+.runs .hd { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px 28px; gap: 6px; font-size: 11px; color: var(--muted); }
+.run + .run { border-top: 1px dashed var(--line); padding-top: 6px; }
+button { font: 500 13px/1 var(--font-body); padding: 8px 11px; border-radius: 7px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); cursor: pointer; }
+button.x { padding: 6px 0; width: 28px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.card .k { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.card .v { font: 600 24px/1.15 var(--font-display); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.card .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+section.ctl { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 14px; min-width: 0; }
+.ctl-h { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.ctl-h h2 { margin: 0; }
+.pill { font: 500 12px/1 var(--font-mono); padding: 5px 8px; border-radius: 999px; background: var(--chip); color: var(--fg); }
+.pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+svg.strip { width: 100%; height: auto; display: block; }
+svg .axis { stroke: var(--line); }
+svg .chain { stroke: var(--fg); stroke-width: 2; }
+svg .run-b { stroke: var(--muted); stroke-dasharray: 3 3; }
+svg .lbl { fill: var(--muted); font: 400 11px var(--font-mono); }
+svg .lbl.f { fill: var(--feed); }
+svg .volt { fill: none; stroke: var(--accent); stroke-width: 2; }
+svg .lim { stroke: var(--bad); stroke-dasharray: 5 4; }
+svg .feed { fill: var(--feed); }
+svg .feedline { stroke: var(--feed); stroke-width: 1.5; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { font: 500 11px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+td.n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.warns { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.warns li.bad::marker { color: var(--bad); } .warns li.warn::marker { color: var(--warn); } .warns li.ok::marker { color: var(--ok); }
+pre { margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--chip); font: 400 12.5px/1.5 var(--font-mono); overflow-x: auto; }
+.copy { float: right; margin: -4px 0 6px 8px; }
+.note { font-size: 12.5px; color: var(--muted); margin: 0; }
+.links a { color: var(--accent); }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); } main { padding: 20px 16px 50px; } }
+</style>
+<style>
+svg.side { width: 100%; height: auto; display: block; }
+svg.side .ground { fill: #4f6b3a; opacity: 0.35; }
+svg.side .wall { fill: #a5654a; opacity: 0.55; }
+svg.side .arm { stroke: var(--fg); stroke-width: 3; }
+svg.side .head { fill: var(--muted); }
+svg.side .ray { stroke: var(--accent); stroke-width: 1.2; opacity: 0.55; }
+svg.side .axisl { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 4; }
+svg.side .box { fill: var(--chip); stroke: var(--muted); }
+svg.side .lbl { fill: var(--muted); font: 400 11px var(--font-mono); }
+.heat { display: grid; grid-template-columns: minmax(0, 1fr) 60px; gap: 10px; align-items: stretch; }
+.heat canvas { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); image-rendering: pixelated; }
+.scale { display: grid; grid-template-rows: auto 1fr auto; font: 400 11px var(--font-mono); color: var(--muted); gap: 4px; }
+.scale i { display: block; border-radius: 4px; background: linear-gradient(to top, #070605, #3a2210, #a3602a, #f0b86e, #fff4dc); }
+.yaml-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside>
+    <header>
+      <p class="eyebrow">Gloam · wall wash</p>
+      <h1>Wash planner</h1>
+      <p class="lede">Put in how high the light goes, how far out and how it's tipped. It works out the light on the wall and how much reaches it, the drop in the cable from the box, what the wall plate's screws carry, and the ESPHome settings. It updates as you type.</p>
+      <p class="note links"><a href="wall_wash_viewer.html" target="_blank" rel="noopener">3D model</a> · <a href="wall_wash_build_guide.html" target="_blank" rel="noopener">Build guide</a></p>
+    </header>
+
+    <fieldset>
+      <legend>Where it goes</legend>
+      <label class="f"><span>Pivot height, m<small>the fork's bolt, above the ground</small></span><input id="height" type="number" step="0.1" min="1.5" max="6"></label>
+      <label class="f"><span>Tilt<small>the fork's teeth: 15° steps</small></span><select id="tilt"></select></label>
+      <label class="f"><span>Arm, mm<small>the bolt to the wall plate</small></span><input id="armL" type="number" step="10" min="120" max="230"></label>
+      <label class="f"><span>Wall, m<small>from the ground to the soffit</small></span><input id="wallH" type="number" step="0.1" min="1.5" max="8"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The light</legend>
+      <label class="f"><span>Brightness, %<small>of the rings' 6 W cap</small></span><input id="bright" type="number" step="5" min="5" max="100"></label>
+      <label class="f"><span>Lumens per watt<small>the rings' white: RGB about 25, RGBW about 50</small></span><input id="lmw" type="number" step="1" min="5" max="150"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The cable and the wall</legend>
+      <label class="f"><span>Cable, m<small>box to head; 0 works it out</small></span><input id="cableM" type="number" step="0.5" min="0" max="20"></label>
+      <label class="f"><span>Cable gauge<small>AWG</small></span><select id="awg"><option value="18">18 AWG</option><option value="20">20 AWG</option><option value="22">22 AWG</option></select></label>
+      <label class="f"><span>A pull on the head, N<small>a ladder's lean, a hand</small></span><input id="handN" type="number" step="10" min="0" max="500"></label>
+      <label class="f"><span>A screw's hold, N<small>400 in brick; much less in render</small></span><input id="pullN" type="number" step="25" min="50" max="2000"></label>
+    </fieldset>
+    <div style="display:flex;gap:8px"><button id="reset" type="button">Reset</button></div>
+  </aside>
+
+  <main>
+    <div class="cards" id="cards"></div>
+
+    <section class="ctl">
+      <div class="ctl-h"><h2>The wall, face on</h2><span class="pill" id="heatPill"></span></div>
+      <div class="heat"><canvas id="heat" width="61" height="34" role="img" aria-label="Lux on the wall"></canvas>
+        <div class="scale"><span id="scaleTop"></span><i></i><span>0 lux</span></div></div>
+      <p class="note">6 m of wall, the light in the middle (the dot), from the ground to the soffit. Brightness goes as the square root of the lux, as the eye sees it. The line is <span class="washLux"></span> lux.</p>
+    </section>
+
+    <section class="ctl">
+      <div class="ctl-h"><h2>From the side</h2><span class="pill" id="sidePill"></span></div>
+      <svg class="side" id="side" viewBox="0 0 900 460" role="img" aria-label="The wall, the light and its beam from the side"></svg>
+      <p class="note">Rays every 15° from the glass, across the 180° the frosted glass lights; the dashed line is its axis.</p>
+    </section>
+
+    <section class="ctl">
+      <h2>Checks</h2>
+      <ul class="warns" id="warns"></ul>
+    </section>
+
+    <section class="ctl">
+      <div class="yaml-h"><h2>ESPHome</h2><button id="copy" class="copy" type="button">Copy</button></div>
+      <p class="note">Put these in the <code>substitutions:</code> of <code>firmware/wall-wash.yaml</code>, with your latitude and longitude.</p>
+      <pre id="yaml"></pre>
+    </section>
+
+    <section class="ctl">
+      <h2>How it works it out</h2>
+      <ul class="warns">
+        <li>The rings make the watts × the brightness × the lumens per watt, and V2's frosted glass lets 85 % through. Frosted glass spreads light as a flat glowing disc does (Lambertian): the most along its axis, falling with the cosine of the angle off it, and none behind.</li>
+        <li>The lux at each point on the wall is that intensity over the distance squared, times the cosine of how steeply it lands: close to the wall, the light lands at a slant, and it's the slant that makes the bricks' edges throw shadows. The wall is a 0.1 m grid, 6 m wide; the lit patch is where it gets <span class="washLux"></span> lux or more.</li>
+        <li>How much of the light reaches the wall, and the ground in front (4 m out), are each grid's lux × its area, over the light's lumens. The rest goes to the sides, or up past the soffit.</li>
+        <li>The cable: the rings' current (their watts over 5 V) out and back along the cable's two conductors. WS2812B lose their whites and go pink as their 5 V sags.</li>
+        <li>The wall plate: the head and bracket's weight and a pull on the head, times the distance out, is a moment about the plate's foot. The top two screws hold it in tension, over their height above the bottom two.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script>
+const PLAN = {"led_w_cap":6.0,"ring_v":5.0,"lm_per_w":25.0,"glass_t":0.85,"bright":0.8,"height":2400.0,"tilt":-105.0,"tilts":[-135.0,-120.0,-105.0,-90.0],"detent":15.0,"arm_l":200.0,"wall_h":3300.0,"step":0.1,"grid_x":3.0,"ground_y":4.0,"wash_lux":5.0,"low_z":0.5,"awg":20,"ohm_m":{"18":0.021,"20":0.0333,"22":0.053},"drop_max":0.25,"hand_n":100.0,"pull_n":400.0,"loop_m":0.6,"box_x":-420.0,"box_dz":900.0,"head_g":324,"bracket_g":252,"head_cg_z":36.0,"bez_z1":62.2,"piv_y":-56.0,"piv_z":16.0,"plate_t":10.0,"screw_dz":120.0,"check":{"e_max":236.851,"wall_share":0.5706}};
+const $ = (id) => document.getElementById(id);
+const KEY = 'wash-planner-v1';
+const DEF = {
+  height: PLAN.height / 1000, tilt: PLAN.tilt, armL: PLAN.arm_l, wallH: PLAN.wall_h / 1000, bright: Math.round(PLAN.bright * 100),
+  lmw: PLAN.lm_per_w, cableM: 0, awg: PLAN.awg, handN: PLAN.hand_n, pullN: PLAN.pull_n,
+};
+let S;
+try { S = Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = structuredClone(DEF); }
+for (const t of PLAN.tilts) $('tilt').add(new Option(t === -90 ? 'Straight down' : `${-(t + 90)}° toward the wall`, t));
+const FIELDS = Object.keys(DEF);
+function fill() { for (const f of FIELDS) $(f).value = S[f]; }
+for (const f of FIELDS) $(f).addEventListener('input', () => { const v = parseFloat($(f).value); if (Number.isFinite(v)) S[f] = v; update(); });
+$('reset').addEventListener('click', () => { S = structuredClone(DEF); fill(); update(); });
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('yaml').textContent); $('copy').textContent = 'Copied'; }
+  catch { $('copy').textContent = 'Select and copy'; }
+  setTimeout(() => { $('copy').textContent = 'Copy'; }, 1400);
+});
+
+// ---------- the sums: the same as wall_wash.py's wash_plan() ----------
+function headPt(p, tilt) {
+  const t = tilt * Math.PI / 180;
+  const X = -p[0], Y = p[2] - PLAN.piv_z, Z = p[1] - PLAN.piv_y;
+  return [X, Y * Math.cos(t) - Z * Math.sin(t), Y * Math.sin(t) + Z * Math.cos(t)];
+}
+function headDir(d, tilt) {
+  const t = tilt * Math.PI / 180;
+  const X = -d[0], Y = d[2], Z = d[1];
+  return [X, Y * Math.cos(t) - Z * Math.sin(t), Y * Math.sin(t) + Z * Math.cos(t)];
+}
+function lightOrigin(height, tilt, armL) {
+  const p = headPt([0, 0, PLAN.bez_z1], tilt);
+  return [[p[0], p[1] + armL + PLAN.plate_t, p[2] + height], headDir([0, 0, 1], tilt)];
+}
+function wallLux(px, pz, o, ax, i0) {
+  const vx = px - o[0] / 1000, vy = -o[1] / 1000, vz = pz - o[2] / 1000;
+  const d = Math.sqrt(vx * vx + vy * vy + vz * vz);
+  const c = (vx * ax[0] + vy * ax[1] + vz * ax[2]) / d;
+  if (c <= 0) return 0;
+  return i0 * c * (o[1] / 1000 / d) / (d * d);
+}
+function groundLux(px, py, o, ax, i0) {
+  const vx = px - o[0] / 1000, vy = py - o[1] / 1000, vz = -o[2] / 1000;
+  const d = Math.sqrt(vx * vx + vy * vy + vz * vz);
+  const c = (vx * ax[0] + vy * ax[1] + vz * ax[2]) / d;
+  if (c <= 0) return 0;
+  return i0 * c * (o[2] / 1000 / d) / (d * d);
+}
+function cableLen(height, armL) {
+  return (armL + 150 + Math.abs(PLAN.box_x) + Math.max(0, PLAN.box_dz)) / 1000 + PLAN.loop_m;
+}
+function washPlan(height, tilt, armL, bright, lmw, wallH, cableM, awg, handN, pullN) {
+  const [o, ax] = lightOrigin(height, tilt, armL);
+  const lumens = PLAN.led_w_cap * bright * lmw * PLAN.glass_t;
+  const i0 = lumens / Math.PI;
+  const step = PLAN.step, gx = PLAN.grid_x;
+  const nx = Math.round(2 * gx / step) + 1;
+  const nz = Math.round(wallH / 1000 / step) + 1;
+  let eMax = 0, zPeak = 0, area = 0, fluxWall = 0, zLo = null, zHi = null;
+  const grid = new Float64Array(nx * nz);
+  for (let j = 0; j < nz; j++) {
+    const pz = j * step;
+    for (let i = 0; i < nx; i++) {
+      const px = -gx + i * step;
+      const e = wallLux(px, pz, o, ax, i0);
+      grid[j * nx + i] = e;
+      fluxWall += e * step * step;
+      if (e > eMax) { eMax = e; zPeak = pz; }
+      if (e >= PLAN.wash_lux) {
+        area += step * step;
+        if (Math.abs(px) < step / 2) {
+          zLo = zLo == null ? pz : Math.min(zLo, pz);
+          zHi = zHi == null ? pz : Math.max(zHi, pz);
+        }
+      }
+    }
+  }
+  let width = 0;
+  for (let i = 0; i < nx; i++) {
+    const px = -gx + i * step;
+    if (wallLux(px, zPeak, o, ax, i0) >= PLAN.wash_lux) width += step;
+  }
+  const ny = Math.round(PLAN.ground_y / step) + 1;
+  let gMax = 0, fluxGround = 0;
+  for (let j = 0; j < ny; j++) {
+    const py = j * step;
+    for (let i = 0; i < nx; i++) {
+      const px = -gx + i * step;
+      const e = groundLux(px, py, o, ax, i0);
+      fluxGround += e * step * step;
+      gMax = Math.max(gMax, e);
+    }
+  }
+  const eLow = wallLux(0, PLAN.low_z, o, ax, i0);
+  const L = cableM == null ? cableLen(height, armL) : cableM;
+  const amps = PLAN.led_w_cap * bright / PLAN.ring_v;
+  const drop = 2 * L * PLAN.ohm_m[String(awg)] * amps;
+  const wN = (PLAN.head_g + PLAN.bracket_g) / 1000 * 9.81;
+  const cg = headPt([0, 0, PLAN.head_cg_z], tilt);
+  const lever = (cg[1] + armL + PLAN.plate_t) / 1000;
+  const moment = (wN + handN) * lever;
+  const perScrew = moment / (PLAN.screw_dz / 1000) / 2;
+  return { origin: o, axis: ax, lumens, i0, e_max: eMax, z_peak: zPeak, area, z_lo: zLo, z_hi: zHi, width, e_low: eLow,
+           wall_share: fluxWall / lumens, ground_share: fluxGround / lumens, g_max: gMax, cable_m: L, amps, drop,
+           v_rings: PLAN.ring_v - drop, drop_ok: drop <= PLAN.drop_max, weight_n: wN, lever_m: lever, moment,
+           per_screw: perScrew, margin: pullN / perScrew, grid, nx, nz };
+}
+
+function plan() {
+  return washPlan(S.height * 1000, S.tilt, S.armL, S.bright / 100, S.lmw, S.wallH * 1000, S.cableM > 0 ? S.cableM : null,
+                  S.awg, S.handN, S.pullN);
+}
+
+// ---------- drawing ----------
+const RAMP = [[7, 6, 5], [58, 34, 16], [163, 96, 42], [240, 184, 110], [255, 244, 220]];
+function colour(u) {
+  u = Math.max(0, Math.min(1, u)) * (RAMP.length - 1);
+  const i = Math.min(RAMP.length - 2, Math.floor(u)), f = u - i;
+  return RAMP[i].map((c, k) => Math.round(c + f * (RAMP[i + 1][k] - c)));
+}
+function drawHeat(p) {
+  const cv = $('heat'), nx = p.nx, nz = p.nz;
+  cv.width = nx; cv.height = nz;
+  const ctx = cv.getContext('2d');
+  const img = ctx.createImageData(nx, nz);
+  const top = Math.max(p.e_max, 0.01), w = PLAN.wash_lux;
+  const at = (i, j) => p.grid[j * nx + i];
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const e = at(i, j);
+    const [r, g, b] = colour(Math.sqrt(e / top));
+    const k = ((nz - 1 - j) * nx + i) * 4;                         // the ground at the bottom
+    const edge = e >= w && ((i > 0 && at(i - 1, j) < w) || (i < nx - 1 && at(i + 1, j) < w) || (j > 0 && at(i, j - 1) < w)
+      || (j < nz - 1 && at(i, j + 1) < w));
+    img.data.set(edge ? [120, 170, 240, 255] : [r, g, b, 255], k);
+  }
+  const ci = Math.round((nx - 1) / 2), cj = Math.min(nz - 1, Math.round(p.origin[2] / 1000 / PLAN.step));
+  img.data.set([255, 255, 255, 255], ((nz - 1 - cj) * nx + ci) * 4);
+  ctx.putImageData(img, 0, 0);
+  $('scaleTop').textContent = `${top.toFixed(0)} lux`;
+  $('heatPill').textContent = p.z_lo == null ? `nowhere over ${w} lux` : `over ${w} lux from ${p.z_lo.toFixed(1)} to ${p.z_hi.toFixed(1)} m up`;
+}
+function drawSide(p) {
+  const W = 900, H = 460, m = 30;
+  const hz = Math.max(S.wallH, S.height) * 1000 + 300, span = 4500;
+  const sc = Math.min((W - 2 * m - 120) / span, (H - 2 * m) / hz);
+  const X = (y) => 120 + y * sc, Y = (z) => H - m - z * sc;
+  const o = p.origin, ax = p.axis, out = [];
+  out.push(`<rect class="ground" x="0" y="${Y(0)}" width="${W}" height="${m}"/>`);
+  out.push(`<rect class="wall" x="${X(-300)}" y="${Y(S.wallH * 1000)}" width="${300 * sc}" height="${S.wallH * 1000 * sc}"/>`);
+  const zb = S.height * 1000 - PLAN.box_dz;
+  out.push(`<rect class="box" x="${X(0)}" y="${Y(zb + 55)}" width="${66 * sc}" height="${110 * sc}"/>`);
+  out.push(`<text class="lbl" x="${X(0) + 70 * sc + 6}" y="${Y(zb)}">box</text>`);
+  const pz = S.height * 1000;
+  out.push(`<line class="arm" x1="${X(0)}" y1="${Y(pz + 54)}" x2="${X(S.armL + PLAN.plate_t)}" y2="${Y(pz + 54)}"/>`);
+  // rays every 15 deg across the half-space in front of the glass, in the side's plane: each to the wall or the ground
+  const ang = Math.atan2(ax[2], ax[1]);
+  for (let k = -6; k <= 6; k++) {
+    const a = ang + k * 15 * Math.PI / 180;
+    const dy = Math.cos(a), dz = Math.sin(a);
+    let t = 8000;
+    if (dy < -1e-6) t = Math.min(t, -o[1] / dy);
+    if (dz < -1e-6) t = Math.min(t, -o[2] / dz);
+    out.push(`<line class="ray" x1="${X(o[1])}" y1="${Y(o[2])}" x2="${X(o[1] + t * dy)}" y2="${Y(o[2] + t * dz)}" style="opacity:${(0.15 + 0.6 * Math.cos(k * 15 * Math.PI / 180)).toFixed(2)}"/>`);
+  }
+  out.push(`<line class="axisl" x1="${X(o[1])}" y1="${Y(o[2])}" x2="${X(o[1] + 1500 * ax[1])}" y2="${Y(o[2] + 1500 * ax[2])}"/>`);
+  out.push(`<circle class="head" cx="${X(o[1] - ax[1] * 40)}" cy="${Y(o[2] - ax[2] * 40)}" r="${Math.max(5, 52 * sc)}"/>`);
+  out.push(`<text class="lbl" x="${X(o[1]) + 12}" y="${Y(o[2]) - 10}">${(o[2] / 1000).toFixed(2)} m up, ${Math.round(o[1])} mm out</text>`);
+  $('side').innerHTML = out.join('');
+  $('sidePill').textContent = S.tilt === -90 ? 'straight down' : `${-(S.tilt + 90)}° toward the wall`;
+}
+
+function update() {
+  localStorage.setItem(KEY, JSON.stringify(S));
+  const p = plan();
+  const f1 = (v) => v.toFixed(1), f2 = (v) => v.toFixed(2);
+  const cards = [
+    ['On the wall', `${Math.round(p.e_max)} lux`, `at best, ${f1(p.z_peak)} m up`],
+    ['A metre down', `${f1(wallLux(0, Math.max(0, p.origin[2] / 1000 - 1), p.origin, p.axis, p.i0))} lux`, `and ${f1(p.e_low)} at ${PLAN.low_z} m up`],
+    ['The lit patch', p.z_lo == null ? 'none' : `${f1(p.z_hi - p.z_lo)} m`, p.z_lo == null ? `nowhere over ${PLAN.wash_lux} lux` : `tall, ${f1(p.width)} m wide, over ${PLAN.wash_lux} lux`],
+    ['On the wall', `${Math.round(100 * p.wall_share)} %`, `of the light · ${Math.round(100 * p.ground_share)} % on the ground`],
+    ['The light', `≈${Math.round(p.lumens)} lm`, `${f1(PLAN.led_w_cap * S.bright / 100)} W of the rings' ${PLAN.led_w_cap} W`],
+    ['At the rings', `${f2(p.v_rings)} V`, `${f2(p.drop)} V lost in ${f1(p.cable_m)} m of ${S.awg} AWG`],
+    ['A top screw', `${Math.round(p.per_screw)} N`, `holds ${f1(p.margin)}× that`],
+  ];
+  $('cards').innerHTML = cards.map(([k, v, s]) => `<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+  for (const el of document.querySelectorAll('.washLux')) el.textContent = PLAN.wash_lux;
+  drawHeat(p);
+  drawSide(p);
+
+  const W = [];
+  const add = (cls, t) => W.push(`<li class="${cls}">${t}</li>`);
+  if (p.e_max < 10) add('warn', `${f1(p.e_max)} lux at best barely shows on a wall. Turn it up, or bring it closer.`);
+  else add('ok', `${Math.round(p.e_max)} lux at best, ${f1(p.z_peak)} m up.`);
+  const ratio = p.e_low > 0 ? p.e_max / p.e_low : Infinity;
+  if (ratio > 30) add('warn', `The wall's foot gets ${f1(p.e_low)} lux, ${ratio === Infinity ? 'none' : Math.round(ratio) + '×'} less than the brightest: a fan from the bracket down, not an even wash. Higher, further out, or straight down evens it.`);
+  if (p.wall_share < 0.4) add('warn', `Only ${Math.round(100 * p.wall_share)} % of the light reaches the wall. Tip it toward the wall a tooth.`);
+  if (!p.drop_ok) add('bad', `${f2(p.drop)} V lost in the cable: the rings get ${f2(p.v_rings)} V and their whites go pink. A thicker cable, or a shorter run.`);
+  else add('ok', `The rings get ${f2(p.v_rings)} V up ${f1(p.cable_m)} m of ${S.awg} AWG.`);
+  if (p.margin < 2) add('bad', `A top screw holds only ${f1(p.margin)}× its load. Longer screws, better plugs, or find solid masonry.`);
+  else add('ok', `Each top screw carries ${Math.round(p.per_screw)} N with a ${S.handN} N pull on the head: ${f1(p.margin)}× under its hold.`);
+  if (S.height * 1000 > S.wallH * 1000 - 150) add('bad', 'The bracket is above the soffit.');
+  if (S.height < 2.1) add('warn', 'Under 2.1 m the head is at head height: put it where nobody walks into it.');
+  $('warns').innerHTML = W.join('');
+
+  $('yaml').textContent = ['substitutions:', `  evening: "${Math.round(S.bright)}"`, '  latitude: "45.0°"            # yours',
+    '  longitude: "0.0°"', '  lights_off: "23:30:00"'].join('\n');
+}
+
+fill();
+update();
+</script>
+</body>
+</html>

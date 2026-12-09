@@ -44,6 +44,8 @@ hardware/cabinet-light/ cabinet_light.py, build_guide.py, worktop planner (indoo
 hardware/desk-lamp/     desk_lamp.py, build_guide.py, desk planner (indoors, PETG, a CCT bar head on a friction arm)
 hardware/hall-light/    hall_light.py, build_guide.py, hall planner (indoors, PETG, the step light's lamp in a stud wall)
 hardware/tree-downlight/ tree_downlight.py, build_guide.py, moon planner (V2 hung in a tree, pointing down, with a snoot)
+hardware/post-cap/      post_cap.py, build_guide.py, fence planner (a lit cap on each fence post, the eave lights' bullets)
+hardware/wall-wash/     wall_wash.py, build_guide.py, wash planner (V2's front and rings in a shallow head on a wall bracket)
 hardware/power-box/     power_box.py, build_guide.py, box planner (ASA, by the supply: fuses, a meter, the border router)
 hardware/flashlight/    flashlight.py, build_guide.py, torch planner (PETG, one 18650: white, black light, cure light)
 hardware/canless-retrofit/ build_guide.py only (shop-bought downlights on ESPHome: firmware and a guide, nothing printed)
@@ -67,19 +69,21 @@ Change a shared piece and rerun everything that uses it.
 
 - `spotlight-v1/spotlight.py` is a library as well as a model: V2, the eave lights, the house numbers, the grow shelf, the
   parking guide, the solar stake, the workshop light, the hardscape light, the step light, the well, paver and pond
-  lights, the motion flood, the under-cabinet light, the desk lamp, the hall light, the tree downlight, the power box
-  and the flashlight all `import spotlight as v1` for
+  lights, the motion flood, the under-cabinet light, the desk lamp, the hall light, the tree downlight, the power box,
+  the flashlight, the post cap light and the wall wash all `import spotlight as v1` for
   shapes, the cable gland, the viewer payload, `PX_HOLE_D` (the 12 mm bullet hole) and `write_3mf`.
 - `spotlight-v2/spotlight_v2.py` is imported by the eave lights, house numbers, grow shelf, parking guide, hardscape light,
-  under-cabinet light and power box for the control board's 3D parts, by the tree downlight for the whole head, and by the workshop light and the desk lamp for the
-  heat-set insert's hole.
+  under-cabinet light and power box for the control board's 3D parts, by the tree downlight for the whole head, by the
+  wall wash for the head's front (seat plate, glass, seals, bezel, screws, inserts), the cup, the rings and the collar,
+  which it moves back onto its own shallow body, and by the workshop light, the desk lamp and the post cap light for
+  the heat-set insert's hole.
   The parts' positions are copied by hand from `board-v2/out/placement.json` (the constants after "electronics: the
   control board"), so update them when a part moves on the board. The printed dummy board reads its outline and holes
   from `board-v2/out/circuit.json` at run time, so build the board first. `board-v2/lib/outline.ts` must match V2's
   bore and rod positions.
-- `eave-lights/eave_lights.py` is imported by the hardscape light, the step light, the paver and pond lights and the
-  hall light for its controller box, lid, glands and the board's place in the box, so a change to the eave box moves
-  theirs too.
+- `eave-lights/eave_lights.py` is imported by the hardscape light, the step light, the paver and pond lights, the
+  hall light, the post cap light and the wall wash for its controller box, lid, glands and the board's place in the
+  box (and by the post cap light for the bullet's hole and clips), so a change to the eave box moves theirs too.
 - `step-light/step_light.py` is imported by the paver and pond lights for the step board (its outline, parts and pads)
   and `chain_plan()`, and by the hall light for the whole lamp and `chain_plan()`, so build the step board first, and
   a change to the board or the chain's sums moves them too.
@@ -92,11 +96,12 @@ Change a shared piece and rerun everything that uses it.
   `grow-shelf/build_guide.py`, `closet-light/build_guide.py`, `parking-guide/build_guide.py`,
   `solar-stake/build_guide.py`, `workshop-light/build_guide.py`, `hardscape-light/build_guide.py`,
   `step-light/build_guide.py` and the well, paver and pond lights', the motion flood's, the under-cabinet light's, the
-  desk lamp's, the hall light's, the can-less retrofit's, the tree downlight's, the power box's and the
-  flashlight's guides load it the same way, for the same helpers.
-  `hardscape_light.py`, `step_light.py`, `paver_light.py`, `pond_light.py`, `flood_light.py` and `hall_light.py` put
-  their own folder first on `sys.path` (and drop any `build_guide` already imported) before `import build_guide`, because the eave
-  lights' or the well light's folder is on the path too and holds a `build_guide.py` of its own.
+  desk lamp's, the hall light's, the can-less retrofit's, the tree downlight's, the power box's, the flashlight's,
+  the post cap light's and the wall wash's guides load it the same way, for the same helpers.
+  `hardscape_light.py`, `step_light.py`, `paver_light.py`, `pond_light.py`, `flood_light.py`, `hall_light.py`,
+  `post_cap.py` and `wall_wash.py` put their own folder first on `sys.path` (and drop any `build_guide` already
+  imported) before `import build_guide`, because the eave lights' or the well light's folder is on the path too and
+  holds a `build_guide.py` of its own.
 - `grow-shelf/shelf_planner_template.html` re-does `grow_shelf.py`'s light sums (`ppfd_grid()`, `bar_ys()`) in
   JavaScript. Keep the two in step: at the defaults both give 156 µmol/m²/s. `closet-light/battery_planner_template.html`
   re-does `battery_plan()` the same way, `solar-stake/solar_planner_template.html` re-does `power_plan()` (145 mAh
@@ -142,6 +147,16 @@ Change a shared piece and rerun everything that uses it.
   places: `breeze()` in `tree_downlight.py`, the viewer's `breeze()` and `moon::breeze()` in
   `firmware/packages/moonlight.h`. Change one, change all three. The model imports V2's for the head; a change to V2's
   rings or its tilting fork moves the downlight too.
+- `post-cap/fence_planner_template.html` re-does `fence_plan()` and its helpers (`bulR()`, `shade()`, `groundLux()`,
+  `chainVolts()`; 11.13 V at the last of eight caps and 1.57 lux at a post's foot at the defaults). The Procession
+  effect is in three places: `procession()` in `post_cap.py`, the viewer's `procession()` and `postcap::procession()` in
+  `firmware/packages/postcap.h`. Change one, change all three. `post-caps.yaml`'s defaults are checked against
+  `fence_plan()`.
+- `wall-wash/wash_planner_template.html` re-does `wash_plan()` and its helpers (`lightOrigin()`, `wallLux()`,
+  `groundLux()`, `cableLen()`; 237 lux on the wall at best and 57 % of the light on it at the defaults). The model's
+  bracket is the tree downlight's arm, copied, not imported: change one, look at the other. Its firmware,
+  `packages/wash.yaml`, is the tree downlight's evening schedule without the Breeze; its defaults are checked against
+  the model.
 - `power-box/box_planner_template.html` re-does `box_plan()` and `fuse_for()` (73.3 W, fuses of 4, 2, 3 and 2 A at the
   defaults). `packages/powerbox.yaml`'s `shunt_ohms`, `max_amps`, `divider` and `blown_frac` are checked against the
   model. The box's own draw is `BOX_W` in `system.py`.
@@ -189,6 +204,8 @@ BOMs, Gerbers. Edit the generator or its `*_template.html`, never the output, th
 | desk-lamp | `desk_lamp.py --quick` | `desk_lamp.py` |
 | hall-light | `hall_light.py --quick` | `hall_light.py` (after the step board's build) |
 | tree-downlight | `tree_downlight.py --quick` | `tree_downlight.py` |
+| post-cap | `post_cap.py --quick` | `post_cap.py` |
+| wall-wash | `wall_wash.py --quick` | `wall_wash.py` |
 | power-box | `power_box.py --quick` | `power_box.py` |
 | flashlight | `flashlight.py --quick` | `flashlight.py` (each `--emitter` writes the same print files) |
 | canless-retrofit | none | `build_guide.py` (after a change to `firmware/canless-tuya.yaml`) |

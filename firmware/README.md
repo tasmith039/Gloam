@@ -33,6 +33,8 @@ ZBT-2. With one of those, every light is Thread only.
 | `pond-light.yaml` | The [pond light](../hardware/pond-light/README.md): step boards cast in epoxy on a pond's shelf, chained on D0, as White and Amber with a Ripple switch. Take its numbers from the pond planner, and set the latitude and longitude. |
 | `flood-light.yaml` | The [motion flood](../hardware/flood-light/README.md): two MR16s dimmed together on D2 through the V2 board's Q1, an NTC on one lamp's back on D1, a PIR on D10 and an LD2410C radar on D8 and D9, with the light's logic on the board. Take its numbers from the coverage planner, and set the latitude and longitude. |
 | `tree-downlight.yaml` | The [tree downlight](../hardware/tree-downlight/README.md): Spotlight V2's five rings (61 pixels) on D0, hung in a tree and pointing down, with the evening's schedule (on at dusk, off at a time) and a Breeze effect. Thread, as a router. Take its numbers from the moon planner. |
+| `post-caps.yaml` | The [post caps](../hardware/post-cap/README.md): a chain of 12 V WS2811 bullets on D0, five to a fence post (four downlights, then the lantern), with a Procession effect. Thread only. Take its numbers from the fence planner. |
+| `wall-wash.yaml` | The [wall wash](../hardware/wall-wash/README.md): Spotlight V2's five rings (61 pixels) on D0 in a shallow head on a house wall, the board in the eave lights' box, with the evening's schedule. Take its numbers from the wash planner, and set the latitude and longitude. |
 | `power-box.yaml` | The [power box](../hardware/power-box/README.md): the yard's 12 V hub. The INA226 and the ADS1115 on I²C (D4, D5), the box's NTC on D1, and the border router (Wi-Fi and Thread). Take its numbers from the box planner. |
 | `cabinet-light.yaml` | The [under-cabinet light](../hardware/cabinet-light/README.md): a 12 V CCT strip's warm and cool whites on D3 and D8 through two MOSFET modules, a push button on D9. Take its numbers from the worktop planner. |
 | `desk-lamp.yaml` | The [desk lamp](../hardware/desk-lamp/README.md): a 24 V CCT strip's warm and cool whites on D8 and D9 through two MOSFETs at 20 kHz, a rotary encoder on D0 and D1 with its push on D2. Take its numbers from the desk planner. |
@@ -60,6 +62,8 @@ ZBT-2. With one of those, every light is Thread only.
 | `packages/glow_ripple.yaml` | The pond light's Ripple switch for the glow chain: each light's level drifts a little, a moment behind the one before. |
 | `packages/flood.yaml`, `flood.h` | The motion flood: the lamps as one dimmable PWM light, the PIR (Motion), the radar (Presence and Distance), and the logic every 200 ms: on when the PIR and the radar both see someone after dark, held while either does, back to the Evening glow or off after Stays on for. Need both, Reach, Lights off at, Follow motion and Someone there, and the well light's heat limit. Uses Home Assistant's time and the `sun` component. The header holds `step()`, the logic. |
 | `packages/moonlight.yaml`, `moonlight.h` | The tree downlight: the rings as one power-capped light, the evening's schedule from the sun, and the Breeze effect, each ring's pixels dimmed by a slow gust that sweeps across them (`moon::breeze()`). |
+| `packages/postcap.yaml`, `postcap.h` | The post caps: the bullet chain, power-capped, with the Procession effect (a glow that walks along the fence a post at a time, each lantern then its downlights: `postcap::procession()`), Lanterns and Downlights, and the eave lights' twinkle, candle and wipe. |
+| `packages/wash.yaml` | The wall wash: the rings as one power-capped light, the evening's schedule from the sun (in a warm white), and Colour drift, Candle and Pulse. |
 | `packages/powerbox.yaml` | The power box: the INA226's current, voltage and power, energy today, the four runs' voltages from the ADS1115, a fuse problem sensor for each run, and the box's temperature. |
 | `packages/torch.yaml` | The flashlight: the workshop light's button and caps (`workshop.h`) for one cell, the AMC7135s' PWM, and the cure timer, hidden unless the build sets `cure_s`. |
 | `packages/cabinet.yaml` | The under-cabinet light: a tunable-white `cwww` light on two PWM outputs at 2 kHz with constant brightness, and the button (press for on and off, hold to dim, press twice to step the colour). |
@@ -164,6 +168,10 @@ A sealed spotlight head stays near 2 W (`max_watts`); the eave lights and house 
 - Hall light, on the V2 board: **D0** the chain through J2, as the step light; on J4, **D8** the far end's LD2410C OUT
   and **D9** the near end's, both radars on J4's V5 and GND.
 - Tree downlight, on the V2 board in its head: **D0** the rings through the level shifter, as Spotlight V2.
+- Post caps, on the V2 board in the eave lights' box: **D0** the bullet chain through the level shifter and J2, as the
+  eave lights.
+- Wall wash, on the V2 board in the eave lights' box with JP1 at 5 V: **D0** the rings through the level shifter and
+  J2, and up a 3-core cable to the head.
 - Power box, on the V2 board: on J4, **D4** (SDA) and **D5** (SCL) to the INA226 (0x40) and the ADS1115 (0x48), each
   run's 47k / 10k divider into the ADS1115's A0 to A3; **D1** the box's 10 k NTC from the board.
 - Flashlight, on its own stripboard: **D0** the cell's divider (two 1 MΩ), **D1** the LED's 10 k NTC, fed through
@@ -223,6 +231,10 @@ A sealed spotlight head stays near 2 W (`max_watts`); the eave lights and house 
   and the fuse sensors, the flashlight's button, AMC7135s and cure timer are untried. `tools/check_parity.py` compiles
   `moonlight.h`'s `breeze()` on the desktop and checks it against the model's; the flashlight's cap is `workshop.h`'s,
   which it already checks.
+- The post caps' `post-caps.yaml` and the wall wash's `wall-wash.yaml` pass `esphome config` on ESPHome 2026.8.2, the
+  same way (2026-12-09). Neither has been compiled, checked on 2026.11 or run on hardware: the Procession on real
+  bullets and the rings in a shallow head are untried. `tools/check_parity.py` compiles `postcap.h`'s `procession()`
+  on the desktop and checks it against the model's.
 
 WLED doesn't support Thread, so these are ESPHome lights only. Each light runs its effects on its own, so lights don't
 animate in step with each other.

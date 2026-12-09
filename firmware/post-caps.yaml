@@ -1,0 +1,22 @@
+# Post caps (hardware/post-cap): a lit cap on each post of a fence, a chain of 12 V WS2811 bullets run from the eave
+# lights' box at the fence's end. Thread only; switch the network package to border_router.yaml if it's out of the
+# mesh's reach.
+#
+# Set up for the fence planner's default: eight posts 1.8 m apart, 40 bullets, every bullet allowed full white
+# (24 W). Replace posts, pixel_count, channel_watts and max_watts with the planner's lines for your fence. To make
+# each stretch of fence a light of its own in Home Assistant, add a partition for it, as eave-lights.yaml does: post
+# n's bullets are 5n - 5 to 5n - 1.
+
+substitutions:
+  name: post-caps
+  friendly_name: Post Caps
+  api_key: !secret post_caps_api_key
+  posts: "8"
+  pixel_count: "40"
+  channel_watts: "8.0"              # 0.2 W per colour per bullet x 40
+  max_watts: "24.0"                 # 0.6 W per bullet x 40, every bullet at full white
+
+packages:
+  base: !include packages/base.yaml
+  network: !include packages/thread.yaml
+  light: !include packages/postcap.yaml

@@ -1,0 +1,19 @@
+# Wall wash (hardware/wall-wash): Spotlight V2's five rings in a shallow head high on a house wall, run from a V2 board
+# in the eave lights' box lower on the wall (JP1 at 5 V). An evening schedule on the board's own clock. Thread only;
+# switch the network package to border_router.yaml if it's out of the mesh's reach.
+#
+# Set up for the wash planner's default: the rings at 80 % of their 6 W cap of an evening, off at 23:30. Put in your
+# latitude and longitude: they set the time of sunset.
+
+substitutions:
+  name: wall-wash
+  friendly_name: Wall Wash
+  api_key: !secret wall_wash_api_key
+  evening: "80"
+  latitude: "45.0°"
+  longitude: "0.0°"
+
+packages:
+  base: !include packages/base.yaml
+  network: !include packages/thread.yaml
+  wash: !include packages/wash.yaml
