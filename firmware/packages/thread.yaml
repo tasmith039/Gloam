@@ -4,3 +4,15 @@
 
 openthread:
   tlv: !secret thread_tlv
+
+sensor:
+  - platform: openthread_info
+    parent_average_rssi:
+      name: Thread signal           # to the light it relays through; blank on a router
+      entity_category: diagnostic
+
+text_sensor:
+  - platform: openthread_info
+    role:
+      name: Thread role             # leader, router or child
+      entity_category: diagnostic

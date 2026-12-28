@@ -246,6 +246,9 @@ BOMs, Gerbers. Edit the generator or its `*_template.html`, never the output, th
 
 - `firmware/packages/` is shared; each light's YAML sets substitutions and picks packages. The power cap
   (`packages/power_cap.h`) limits addressable lights in software, so keep `channel_watts` and `max_watts` honest.
+- Thread diagnostics live in `thread.yaml` and `border_router.yaml`, not `base.yaml`, so `wifi.yaml` can go without them.
+  Only the presence test uses `wifi.yaml`: ESPectre needs Wi-Fi, and ESPHome refuses Wi-Fi beside Thread without
+  `border_router`.
 - To validate, copy `secrets.example.yaml` to `secrets.yaml` with random keys (`openssl rand -base64 32`; ESPHome
   rejects the all-zeros key) and run `esphome config <file>.yaml` for every file. Do it in a scratch copy, or delete
   `secrets.yaml` afterwards.

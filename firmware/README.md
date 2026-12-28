@@ -19,6 +19,7 @@ ZBT-2. With one of those, every light is Thread only.
 | `spotlight-border-router.yaml` | A spotlight that is also the border router: Wi-Fi plus Thread. Pixel insert. |
 | `spotlight.yaml` | Every other spotlight: Thread only. Copy it to each light's own name. |
 | `spotlight-v2-bullets.yaml` | A Spotlight V2 with seven bullets, capped at 2 W. Uses the FPC antenna on the XIAO's U.FL socket (`antenna: ALWAYS_ON`); not yet run with it. |
+| `spotlight-v2-presence.yaml` | A test: the same light, coming on when you get home. Bluetooth hears your tag or phone, and ESPectre holds the light on while something moves. On Wi-Fi, not Thread. See [Coming home](#coming-home-a-test). |
 | `eave-lights.yaml` | The [eave lights](../hardware/eave-lights/README.md) controller: 81 bullets with Front and Garage partitions. Take its numbers from the run planner. |
 | `house-numbers.yaml` | The [lit house numbers](../hardware/house-numbers/README.md): a light per digit, and the street and backlight strips when the sign has them. Take its numbers from the sign designer. |
 | `grow-shelf.yaml` | The [grow light shelf](../hardware/grow-shelf/README.md): three dimmable levels on D3, D8 and D9, with the day schedule. Take its numbers from the shelf planner. |
@@ -44,8 +45,11 @@ ZBT-2. With one of those, every light is Thread only.
 | `canless-c6.yaml` | The can-less retrofit, swapped: a XIAO ESP32-C6 in place of a Bluetooth-only downlight's module, on Thread, its two whites on D8 and D9 to the driver's PWM inputs. |
 | `firmware_page.py` | Writes [`out/firmware.html`](out/firmware.html) from the files here: what each package does, which a light picks, and a builder that writes a light's file and its secret. Rerun it after changing a file. |
 | `secrets.example.yaml` | The secrets the files use. Copy it to `secrets.yaml` (git-ignored) and fill it in. |
-| `packages/base.yaml` | Shared: the XIAO, the API, OTA, the antenna switch, diagnostics. |
-| `packages/thread.yaml`, `border_router.yaml` | The two network setups. |
+| `packages/base.yaml` | Shared: the XIAO, the API, OTA, the antenna switch, the board's temperature. |
+| `packages/thread.yaml`, `border_router.yaml` | The two network setups, with the Thread role and signal. |
+| `packages/wifi.yaml` | Wi-Fi with no Thread, for the presence test only. |
+| `packages/web.yaml` | The light's own web page at `http://<name>.local`, for testing a light on Wi-Fi. No password. |
+| `packages/presence.yaml` | Coming home: the Bluetooth scan, ESPectre's movement sensing, and the arrival logic (Arrival lights, Arrival brightness, Stays on for, Only after dark). Uses Home Assistant's time and the `sun` component. |
 | `packages/pixel.yaml`, `rgbw.yaml`, `ww.yaml` | One per spotlight light engine. Pick it in the light's file. |
 | `packages/eave.yaml` | The eave lights' bullet chain: WS2811 on D0, any length, power-capped, with effects. |
 | `packages/numbers.yaml` | The house numbers' chain: bullets, then any strip pixels, on D0. |
@@ -118,6 +122,32 @@ accepts those routes by default; a Docker install may need IPv6 route advertisem
   - Add a relay: a light, or a bare board in a spare head, partway across.
   - Or fit an external antenna on the XIAO's u.FL connector, inside the head, and set `antenna: ALWAYS_ON` in that
     light's file.
+
+## Coming home: a test
+
+`spotlight-v2-presence.yaml` turns a light on when you get home. Two things sense, and they do different jobs:
+
+- **Bluetooth says who.** The light listens for a tag in the car or on your keys, or for your phone. Heard again after
+  10 minutes away (`away_after`), and after dark, it turns the light on.
+- **[ESPectre](https://esphome.io/components/espectre/) says whether anything is moving**, from how bodies disturb Wi-Fi's
+  signals. It can't tell who, or a person from a branch, so it only holds the light on once Bluetooth has lit it.
+
+ESPectre needs Wi-Fi, and ESPHome allows Wi-Fi beside Thread only on the border router. So this light is on Wi-Fi: it
+leaves the mesh and doesn't relay for the others. Try it on a light the run doesn't depend on.
+
+1. **Find the tag's identity.** An iBeacon tag has a UUID, in its app. A phone changes its Bluetooth address, so it needs
+   its identity resolving key (`irk`). A plain tag may have a fixed address (`mac_address`). The light's file has a line
+   for each. Put it in `secrets.yaml` as `arrival_beacon`.
+2. **Place the light, then restart it** and keep still for about 10 s while ESPectre calibrates. About 3 to 8 m from the
+   Wi-Fi access point is a good start.
+3. **Check Sensing quality.** ESPectre wants about 70 %. Bluetooth takes time from it: a longer `ble_window` hears the tag
+   sooner and senses worse.
+4. **Check Tag 1 signal** from the drive and from indoors. If the tag fades in and out while you're at home, raise
+   `away_after`. If it's heard from too far off, set `min_rssi`.
+5. **Test by day** with Only after dark off: wait 10 minutes after a restart, take the tag out of range for longer than
+   `away_after`, and come back.
+
+Bluetooth tags can be copied, so use this for lights, not for locks or alarms.
 
 ## Power cap
 
@@ -235,6 +265,13 @@ A sealed spotlight head stays near 2 W (`max_watts`); the eave lights and house 
   same way (2026-12-09). Neither has been compiled, checked on 2026.11 or run on hardware: the Procession on real
   bullets and the rings in a shallow head are untried. `tools/check_parity.py` compiles `postcap.h`'s `procession()`
   on the desktop and checks it against the model's.
+- The presence test's `spotlight-v2-presence.yaml` passes `esphome config` on ESPHome 2026.12.2 (2026-12-27); it compiled
+  before `web.yaml` was added. The same packages have run on a seven-bullet V2 test board indoors: a computer
+  advertising a service UUID in place of a tag lit it within about a second of arriving after dark, and it went off
+  after Stays on for. Sensing quality averaged 67 % (55 to 76 %) beside the Bluetooth scan, just under the 70 % ESPectre
+  wants, so Movement drops to unknown for a second or two at a time. It does switch on with people about, though how
+  often it's a false alarm hasn't been measured. A phone is heard by its key from the floor above, at about -83 dBm. A
+  phone's arrival, movement holding the light on, a real tag and a sealed head outdoors are untried. Every other file here passes `esphome config` on 2026.12.2 too.
 
 WLED doesn't support Thread, so these are ESPHome lights only. Each light runs its effects on its own, so lights don't
 animate in step with each other.

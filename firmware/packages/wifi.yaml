@@ -1,0 +1,12 @@
+# Wi-Fi only, no Thread: for a light that needs the radio for something Thread can't share it with. packages/presence.yaml
+# does, as it senses movement from Wi-Fi's own signals. A light on Wi-Fi doesn't join the mesh or relay for the others,
+# so it has to be in good Wi-Fi range itself. Every other light uses thread.yaml.
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+sensor:
+  - platform: wifi_signal
+    name: Wi-Fi signal
+    entity_category: diagnostic

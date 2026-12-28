@@ -322,11 +322,12 @@ function update() {
   $('outName').textContent = `${r.name}.yaml`;
   $('yaml').textContent = r.text;
   $('key').textContent = `${keyName(r.name)}: "${KEYVAL}"`;
+  const wifiOnly = d.packages.some((p) => p.file === 'wifi.yaml');
   const steps = [
-    `Copy <code>secrets.example.yaml</code> to <code>secrets.yaml</code> and fill it in${S.net === 'border_router.yaml' ? ', with your Wi-Fi and your Thread network\'s dataset' : ', with your Thread network\'s dataset'}, and add the line above.`,
+    `Copy <code>secrets.example.yaml</code> to <code>secrets.yaml</code> and fill it in${wifiOnly ? ', with your Wi-Fi' : S.net === 'border_router.yaml' ? ', with your Wi-Fi and your Thread network\'s dataset' : ', with your Thread network\'s dataset'}, and add the line above.`,
     `Check it: <code>esphome config ${r.name}.yaml</code>. It needs ESPHome 2026.11 or newer.`,
     `Plug the XIAO in over USB and install it: <code>esphome run ${r.name}.yaml</code>. Do it before the light is sealed${S.net === 'thread.yaml' ? ', and after the border router is up' : ''}.`,
-    d.sleepy ? 'It sleeps between uses, so it only shows up in Home Assistant while it\'s awake; its file\'s first comment says how to keep it awake for an update.' : 'Home Assistant finds it under ESPHome and asks for its key. Updates after that go over Thread.',
+    d.sleepy ? 'It sleeps between uses, so it only shows up in Home Assistant while it\'s awake; its file\'s first comment says how to keep it awake for an update.' : 'Home Assistant finds it under ESPHome and asks for its key. Updates after that go over ' + (wifiOnly ? 'Wi-Fi.' : 'Thread.'),
   ];
   $('steps').replaceChildren(...steps.map((h) => { const li = document.createElement('li'); li.innerHTML = h; return li; }));
 }
@@ -351,7 +352,8 @@ $('devTable').replaceChildren(...DATA.devices.map((d) => {
   const tr = document.createElement('tr');
   const a = d.project ? `<a href="${DATA.readmes[d.project]}">${d.project}</a>` : '';
   const pk = d.packages.map((p) => `<code>${p.file}</code>${p.alts.length ? ` (or ${p.alts.map((x) => `<code>${x}</code>`).join(', ')})` : ''}`).join(' ');
-  const mesh = d.sleepy ? 'Sleepy end device' : d.packages.some((p) => p.file === 'border_router.yaml') ? 'Border router' : 'Router';
+  const mesh = d.sleepy ? 'Sleepy end device' : d.packages.some((p) => p.file === 'border_router.yaml') ? 'Border router'
+    : d.packages.some((p) => p.file === 'wifi.yaml') ? 'Wi-Fi, not in the mesh' : 'Router';
   tr.innerHTML = `<td><code>${d.file}</code></td><td>${a}</td><td>${pk}</td><td>${mesh}</td>`;
   return tr;
 }));

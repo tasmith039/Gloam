@@ -1,0 +1,166 @@
+# A test of coming-home lights: Bluetooth says who (a tag or a phone has come into range), and ESPectre says whether
+# anything is moving, from how bodies disturb Wi-Fi's signals. Needs packages/wifi.yaml: ESPectre can't sense over
+# Thread, and ESPHome doesn't allow Wi-Fi beside Thread except on the border router.
+#
+# The logic, on the board: when a tag is heard after being away, and it's dark, the light comes on at the Arrival
+# brightness. After Stays on for it goes off, but waits for movement to stop first, for up to hold_max. ESPectre only
+# holds the light on: it sees any movement, a neighbour's or a branch's, so it never turns it on. A light that was
+# already on is left alone. For the first away_after from a restart nothing counts as an arrival, so a reboot or an
+# update with the tag at home doesn't light up.
+#
+# The device file adds the tags: a ble_presence for each, with timeout: ${away_after} and on_press running
+# arrival_seen. See spotlight-v2-presence.yaml. The light package must call its light `spot` (pixel.yaml does).
+#
+# Bluetooth and Wi-Fi share the radio, and scanning makes gaps in what ESPectre hears. These settings (a 5 ms window
+# each 100 ms, coexistence off) are the ones ESPectre's docs measured on an ESP32-S3; they're a starting point on this
+# ESP32-C6. Watch Sensing quality: ESPectre wants about 70 %. A longer ble_window hears a tag sooner and senses worse.
+
+substitutions:
+  away_after: 10min                 # a tag unheard for this long has left; too short, and a weak signal "arrives" again
+  arrival_brightness: "60"          # %, until it's changed in Home Assistant
+  stay_on: "10"                     # minutes, until it's changed
+  hold_max: 20min                   # the longest that movement can hold the light on after that
+  latitude: "45.0°"                 # put in yours, to a degree or so: it sets when it's dark
+  longitude: "0.0°"
+  dusk_elevation: "-2"              # the sun this far under the horizon is dark
+  ble_interval: 100ms
+  ble_window: 5ms
+
+esp32:
+  framework:
+    sdkconfig_options:
+      CONFIG_ESP_COEX_SW_COEXIST_ENABLE: n    # the tracker's own option below doesn't turn it off by itself
+
+espectre:
+  id: csi
+
+esp32_ble_tracker:
+  software_coexistence: false
+  scan_parameters:
+    interval: ${ble_interval}
+    window: ${ble_window}
+    active: false                   # listen only: a tag's advertisement is all it needs
+
+time:
+  - platform: homeassistant
+    id: presence_time
+
+sun:
+  id: presence_sun
+  time_id: presence_time
+  latitude: ${latitude}
+  longitude: ${longitude}
+
+globals:
+  - id: arrivals_armed
+    type: bool
+    initial_value: "false"
+
+esphome:
+  on_boot:
+    then:
+      - delay: ${away_after}
+      - globals.set:
+          id: arrivals_armed
+          value: "true"
+
+binary_sensor:
+  - platform: espectre
+    motion:
+      id: csi_motion
+      name: Movement
+    calibrating:
+      name: Calibrating             # for about 10 s after a restart: keep still, or press Recalibrate later
+
+sensor:
+  - platform: espectre
+    movement:
+      name: Movement score
+      filters:
+        - throttle_average: 2s
+    diagnostics:
+      update_interval: 30s
+      csi_occupancy:
+        name: Sensing quality       # how much of the time ESPectre hears Wi-Fi; it wants about 70 %
+
+number:
+  - platform: espectre
+    threshold:
+      name: Movement threshold      # up for fewer false alarms, down to catch more; back to calibrated on a restart
+  - platform: template
+    id: arrival_level
+    name: Arrival brightness
+    unit_of_measurement: "%"
+    min_value: 5
+    max_value: 100
+    step: 5
+    mode: slider
+    optimistic: true
+    restore_value: true
+    initial_value: ${arrival_brightness}
+    entity_category: config
+  - platform: template
+    id: arrival_minutes
+    name: Stays on for
+    unit_of_measurement: min
+    min_value: 1
+    max_value: 60
+    step: 1
+    mode: box
+    optimistic: true
+    restore_value: true
+    initial_value: ${stay_on}
+    entity_category: config
+
+switch:
+  - platform: espectre
+    sensing:
+      name: Movement sensing        # off to see what Bluetooth hears without it
+  - platform: template
+    id: arrival_lights
+    name: Arrival lights
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+  - platform: template
+    id: arrival_dark_only
+    name: Only after dark           # off to test it by day
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+
+button:
+  - platform: espectre
+    name: Recalibrate
+
+script:
+  - id: arrival_seen
+    then:
+      - if:
+          condition:
+            lambda: |-
+              if (!id(arrivals_armed) || !id(arrival_lights).state) return false;
+              if (id(spot).remote_values.is_on()) return false;
+              if (!id(arrival_dark_only).state) return true;
+              // with no time yet from Home Assistant there's no telling, so leave the light off
+              return id(presence_time).now().is_valid() && id(presence_sun).elevation() < ${dusk_elevation};
+          then:
+            - light.turn_on:
+                id: spot
+                brightness: !lambda return id(arrival_level).state / 100.0f;
+                red: 100%
+                green: 82%
+                blue: 63%
+                transition_length: 2s
+            - script.execute: arrival_hold
+  - id: arrival_hold
+    mode: restart
+    then:
+      - delay: !lambda return (uint32_t) (id(arrival_minutes).state * 60000);
+      - wait_until:
+          condition:
+            binary_sensor.is_off: csi_motion
+          timeout: ${hold_max}
+      - light.turn_off:
+          id: spot
+          transition_length: 5s

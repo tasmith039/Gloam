@@ -1,0 +1,6 @@
+# The light's own web page, at http://<name>.local: every reading and switch, live, with the log. For a light on Wi-Fi
+# that you're testing. It has no password, so anyone on your network can use it; leave it out of a finished light. The
+# page's script comes from ESPHome's site, so the browser needs the internet (local: true puts it on the board instead).
+
+web_server:
+  version: 3

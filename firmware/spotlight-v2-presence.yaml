@@ -1,0 +1,46 @@
+# A test: a Spotlight V2 (hardware/spotlight-v2) with seven bullets that comes on when you get home. Bluetooth listens
+# for a tag in the car or on your keys, and ESPectre senses movement from Wi-Fi to hold the light on. It's on Wi-Fi, not
+# Thread, so it's no part of the mesh while it runs this; install spotlight-v2-bullets.yaml again to go back.
+#
+# Set arrival_beacon in secrets.yaml to your tag's iBeacon UUID, and put in your latitude and longitude. To test by day,
+# turn off Only after dark. It has run on a test board indoors, not yet outdoors.
+
+substitutions:
+  name: spotlight-v2-presence
+  friendly_name: Spotlight V2 Presence
+  api_key: !secret spotlight_v2_presence_api_key
+  pixel_count: "7"
+  channel_watts: "1.4"              # 0.2 W per colour per bullet (an estimate) x 7
+  max_watts: "2.0"
+  antenna: ALWAYS_ON                # the FPC antenna on the divider, on the XIAO's U.FL socket; ALWAYS_OFF if none is fitted
+  latitude: "45.0°"
+  longitude: "0.0°"
+
+packages:
+  base: !include packages/base.yaml
+  network: !include packages/wifi.yaml
+  light: !include packages/pixel.yaml
+  presence: !include packages/presence.yaml
+  web: !include packages/web.yaml        # its own web page, for testing; no password
+
+# The tags, one block each (copy it with its own id and name for a second). Pick one way to know each tag:
+#   ibeacon_uuid:  an iBeacon tag, or a phone app that sends one
+#   mac_address:   a tag whose address never changes
+#   irk:           an iPhone or Android phone, which changes its address: its identity resolving key, as hex
+# A tag's address or key can be used to follow it, so keep them in secrets.yaml.
+binary_sensor:
+  - platform: ble_presence
+    id: tag_1
+    name: Tag 1
+    ibeacon_uuid: !secret arrival_beacon
+    timeout: ${away_after}
+    # min_rssi: -85dB               # only count it when it's this close; take the number from Tag 1 signal
+    on_press:
+      - script.execute: arrival_seen
+
+sensor:
+  - platform: ble_rssi
+    name: Tag 1 signal
+    ibeacon_uuid: !secret arrival_beacon
+    filters:
+      - throttle_average: 10s

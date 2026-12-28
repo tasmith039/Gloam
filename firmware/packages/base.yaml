@@ -1,6 +1,6 @@
 # Shared by every light: the XIAO ESP32-C6, the Home Assistant API, OTA updates and
 # diagnostics. The device file sets `name`, `friendly_name` and `api_key` (its own secret in
-# secrets.yaml), and adds a network package (thread.yaml or border_router.yaml)
+# secrets.yaml), and adds a network package (thread.yaml, border_router.yaml or wifi.yaml)
 # and a light package (rgbw.yaml, ww.yaml or pixel.yaml).
 
 substitutions:
@@ -32,7 +32,7 @@ ota:
 safe_mode:
 
 network:
-  enable_ipv6: true                 # Thread is IPv6 only
+  enable_ipv6: true                 # Thread is IPv6 only; Wi-Fi uses IPv4 as well
 
 switch:
   # The XIAO's antenna switch. GPIO3 low powers it; GPIO14 picks the antenna
@@ -52,16 +52,6 @@ sensor:
   - platform: internal_temperature
     name: Board temperature
     entity_category: diagnostic
-  - platform: openthread_info
-    parent_average_rssi:
-      name: Thread signal           # to the light it relays through; blank on a router
-      entity_category: diagnostic
-
-text_sensor:
-  - platform: openthread_info
-    role:
-      name: Thread role             # leader, router or child
-      entity_category: diagnostic
 
 button:
   - platform: restart
